@@ -42,4 +42,4 @@ Toda inferencia automática se mostrará separada de la validación humana y **n
 - Rutas de la DEMO local dependen de disco persistente; una variante «escenario en memoria + snapshot comprimido» reduciría ~42 MB → ~5 MB por escenario.
 - Tipos de respuesta de RPCs definidos a mano en TypeScript; generar tipos desde SQL (p. ej. `supabase gen types`) para las firmas.
 - Gráficas propias simples; si crecen los requisitos de analítica, evaluar una librería con accesibilidad equivalente.
-- `next.config.ts` usa `'unsafe-inline'` en `script-src` (ver SECURITY.md).
+- Los estilos aún permiten `'unsafe-inline'` (atributos `style` de React); quitarlo exige mover esos estilos a clases.

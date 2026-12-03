@@ -83,6 +83,24 @@ test.describe('public verification surface', () => {
     expect(h['x-powered-by']).toBeUndefined();
   });
 
+  test('pages run only scripts carrying their own fresh nonce', async ({ request }) => {
+    const nonces = new Set<string>();
+    for (const path of ['/', '/login', '/verify', '/login']) {
+      const res = await request.get(path);
+      const csp = res.headers()['content-security-policy'] ?? '';
+      const script = csp.split('; ').find((d) => d.startsWith('script-src ')) ?? '';
+      expect(script, path).not.toContain('unsafe-inline');
+      const nonce = /'nonce-([^']+)'/.exec(script)?.[1];
+      expect(nonce, path).toBeTruthy();
+      nonces.add(nonce!);
+      // Every script tag Next.js renders carries this response's nonce.
+      const tags = [...(await res.text()).matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+      expect(tags.length, path).toBeGreaterThan(0);
+      for (const tag of tags) expect(tag, path).toContain(`nonce="${nonce}"`);
+    }
+    expect(nonces.size).toBe(4);
+  });
+
   test('health endpoint does not leak configuration secrets', async ({ request }) => {
     const body = await (await request.get('/api/health')).text();
     expect(body).not.toMatch(/key|secret|password|eyJ/i);

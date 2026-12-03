@@ -61,7 +61,7 @@ Actores: visitante anónimo, estudiante, compañero de equipo, empresa/superviso
 
 ### 2.4 Cabeceras HTTP
 
-`Content-Security-Policy` (sin scripts de terceros; `frame-ancestors 'none'`; `object-src 'none'`; `form-action 'self'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva, sin `X-Powered-By`. Rutas privadas con `Cache-Control: private, no-store` y `X-Robots-Tag: noindex`.
+`Content-Security-Policy` por petición desde `src/proxy.ts` (`src/lib/csp.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, con un *nonce* aleatorio de 128 bits distinto en cada respuesta que Next.js pone en sus propios scripts, así que ningún script en línea inyectado puede ejecutarse (sin `'unsafe-inline'` en scripts desde el 3 dic; `'unsafe-eval'` sólo en desarrollo). Estilos con `'unsafe-inline'`, porque los atributos `style` de React no admiten *nonce*. Además: sin scripts de terceros, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; las descargas de archivos llevan su propia política con `sandbox`. Todas las páginas se renderizan por petición (requisito del *nonce*). Otras cabeceras: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva, sin `X-Powered-By`. Rutas privadas con `Cache-Control: private, no-store` y `X-Robots-Tag: noindex`.
 
 ### 2.5 Secretos
 
@@ -122,7 +122,6 @@ Hallazgos corregidos durante la revisión:
 
 | Riesgo | Mitigación recomendada |
 |---|---|
-| CSP con `'unsafe-inline'` para scripts (sin nonces) | Implementar CSP con nonce vía `proxy.ts` cuando se estabilice el despliegue. |
 | Sin CAPTCHA en registro, inicio de sesión y recuperación (el límite de intentos compartido está activo en producción desde el 3 nov; sin `RATE_LIMIT_SECRET` y su compuerta, como en la demo, es por instancia) | Agregar Cloudflare Turnstile y activarlo después en Supabase Auth. |
 | Antivirus listo en el código (`20261105000001`, `scanner/`) pero sin escáner desplegado: hasta entonces los archivos se guardan sin revisar | Desplegar `scanner/` (Fly.io), configurar `SCANNER_URL`/`SCANNER_TOKEN` en Vercel y encender `scan_required` (`scanner/README.md`). ClamAV detecta malware conocido; no sustituye a abrir archivos con cuidado. |
 | Políticas de contraseña/confirmación dependen de la configuración de Supabase Auth | Configurar longitud mínima ≥ 10, confirmación de email y protección de contraseñas filtradas. |
