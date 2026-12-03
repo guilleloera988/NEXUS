@@ -73,6 +73,12 @@ Actores: visitante anónimo, estudiante, compañero de equipo, empresa/superviso
 - `.env*` ignorado por git (excepto `.env.example` sin valores). No hay llaves reales en el repositorio.
 - `/api/health` no expone configuración sensible (probado).
 
+### 2.6 Dependencias
+
+- Versiones exactas en `package.json` y `package-lock.json`; Vercel y CI instalan con `npm ci`.
+- CI (`.github/workflows/skillpass-quality.yml`) corre `npm audit` en cada *push*: falla con avisos **altos o críticos** en las dependencias que llegan a producción y con avisos **críticos** en las herramientas de desarrollo. El mismo flujo tiene una ejecución semanal, y `.github/dependabot.yml` propone actualizaciones agrupadas contra la rama de producción; GitHub sólo lee ambas cosas de la rama predeterminada del repositorio (hoy `main`, sin la app), así que se activan cuando esa rama sea la de producción.
+- Actualizaciones por avisos: Next.js 16.3.6 → 16.4.6 (crítico: denegación de servicio con Server Actions, que usan todos los formularios, y ejecuciones remotas de código en funciones que SkillPass no usa), zod 4.6.5 → 4.6.7, vitest 5.0.2 → 5.1.0 y typescript-eslint 8.73.0, con sus dependencias transitivas corregidas; y el 3 dic, cross-spawn 7.0.6 → 7.1.2 (herramienta de desarrollo; crítico sólo en Windows). `npm audit`: sin avisos.
+
 ## 3. Privacidad
 
 - **Minimización**: no se piden atributos sensibles (edad, género, etnia, etc.). El explorador de talento no rankea con criterios opacos (orden alfabético por defecto, filtros por evidencia).
