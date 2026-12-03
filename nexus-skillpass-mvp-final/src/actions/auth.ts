@@ -166,7 +166,7 @@ export async function resetPassword(_prev: ActionState, fd: FormData): Promise<A
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw new AppError('auth_required', 401);
     const { error } = await supabase.auth.updateUser({ password: input.password });
-    if (error) throw new AppError('weak_password', 400);
+    if (error) throw new AppError(error.code === 'same_password' ? 'same_password' : 'weak_password', 400);
   });
   if (result.ok) redirect('/dashboard');
   return result;

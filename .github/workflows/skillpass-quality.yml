@@ -5,6 +5,10 @@ on:
     paths: ['nexus-skillpass-mvp-final/**', '.github/workflows/skillpass-quality.yml']
   pull_request:
     paths: ['nexus-skillpass-mvp-final/**', '.github/workflows/skillpass-quality.yml']
+  # Weekly run so newly published advisories surface without a push. GitHub only schedules
+  # workflows from the default branch, so this starts once that branch carries this file.
+  schedule:
+    - cron: '17 13 * * 1'
 
 permissions:
   contents: read
@@ -36,6 +40,11 @@ jobs:
           cache: npm
           cache-dependency-path: nexus-skillpass-mvp-final/package-lock.json
       - run: npm ci
+      - name: Dependency audit (known vulnerabilities)
+        # High or critical advisories in what ships to production fail the build; in dev tooling, critical ones do.
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit --audit-level=critical
       - name: Lint
         run: npm run lint
       - name: Typecheck

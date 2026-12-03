@@ -659,7 +659,7 @@ const en: Messages = {
     email_rate_limited: 'Too many e-mails were sent in a short time. Try again in a few minutes.',
     email_send_failed_resend: 'We could not send the e-mail right now. Try again later or contact AINDEV.',
     signup_email_unknown: "We don't know which address to resend the link to. Sign in with your email and password and we will offer you a new one.",
-    weak_password: 'The password must have at least 10 characters.', password_mismatch: 'Passwords do not match.', append_only: 'This record is read-only.',
+    weak_password: 'The password must have at least 10 characters.', same_password: 'The new password must be different from the previous one.', password_mismatch: 'Passwords do not match.', append_only: 'This record is read-only.',
     membership_request_closed: 'That request was already resolved or has changed. Reload the page.',
     domain_not_allowed: 'That domain cannot be registered: it is a public e-mail provider (like gmail.com) or a shared domain (like com.mx or edu.mx). Use your institution\'s own domain.',
     domain_in_use: 'Another institution already registered that domain (or one that contains it). If it is yours, ask AINDEV to review it.',

@@ -6,7 +6,7 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 
 | # | Módulo | Estado | Notas |
 |---|---|---|---|
-| 1 | Autenticación (registro, login, recuperación, callback) | **COMPLETE** | Supabase Auth; registro/onboarding/logout/login probados E2E contra Supabase real. Tras el registro, pantalla «Revisa tu correo» con reenvío; enlaces de correo con `token_hash` válidos en cualquier dispositivo (probado el 8 oct contra el Supabase de producción). Recuperación por correo: envío real probado; el cambio de contraseña desde el enlace no se ha recorrido de punta a punta. |
+| 1 | Autenticación (registro, login, recuperación, callback) | **COMPLETE** | Supabase Auth; registro/onboarding/logout/login probados E2E contra Supabase real. Tras el registro, pantalla «Revisa tu correo» con reenvío; enlaces de correo con `token_hash` válidos en cualquier dispositivo (probado el 8 oct contra el Supabase de producción). Recuperación de contraseña probada de punta a punta en producción el 3 dic (OI-09). |
 | 2 | Onboarding por tipo de cuenta | **COMPLETE** | Estudiante, empresa, universidad y personal invitado. La empresa debe indicar su sitio web (https); la universidad puede omitirlo (retroalimentación del 15 oct). |
 | 3 | Dashboard estudiante | **COMPLETE** | Progreso, VATH, competencias, siguiente paso. |
 | 4 | Perfil de talento (declarado vs verificado) | **COMPLETE** | |
@@ -86,7 +86,7 @@ Pendientes técnicos para abrir SkillPass a una universidad, sus estudiantes y e
 | 3 | Límite de intentos compartido y CAPTCHA en registro e inicio de sesión (OI-04) | **En curso.** Límite compartido **hecho y en producción** (3 nov, `20261104000001`, [SECURITY §2.2](SECURITY.md#22-aplicación)): por red y por cuenta en inicio de sesión, registro, reenvío, recuperación, doble factor, subidas y demo; comprobado con un inicio de sesión fallido real (dos contadores, sólo digests). CAPTCHA (Cloudflare Turnstile) pendiente de la *Site Key*. |
 | 4 | Antivirus para archivos subidos (OI-05) | **En curso.** Hecho en el código (`20261105000001`, `scanner/`; probado con ClamAV real y el archivo EICAR, también dentro de un .zip): cada archivo pasa por ClamAV antes de guardarse, los infectados se rechazan y quedan en la bitácora, y los que nunca se revisaron quedan en cuarentena. Migración **aplicada en producción** el 4 nov con el requisito apagado (la plataforma funciona igual). Falta desplegar el escáner en Fly.io (cuenta de AINDEV, `scanner/README.md`), configurarlo en Vercel y encender el requisito. |
 | 5 | Monitoreo de errores y avisos por correo | **En curso.** Avisos por correo hechos en el código y con su migración aplicada en producción el 14 nov (`20261114000001`, mejora B5 de la tabla siguiente); apagados hasta configurar el proveedor. Monitoreo de errores pendiente (B6). |
-| 6 | Prueba completa de recuperación de contraseña (OI-09) | Pendiente |
+| 6 | Prueba completa de recuperación de contraseña (OI-09) | **Hecho** (3 dic, en producción: [QA-REPORT](QA-REPORT.md)). |
 
 Del lado del negocio, sin bloquear lo anterior: planes de pago de Supabase y Vercel (OI-01).
 
@@ -116,13 +116,13 @@ Después: certificación 1EdTech de Open Badges 3.0 (nivel *Issuer Only*; requie
 |---|---|---|---|
 | OI-01 | Media | Producción desplegada (8 oct) pero en planes gratuitos: Supabase Free se pausa tras 7 días sin uso y no tiene respaldos diarios; Vercel Hobby no admite uso comercial. La base de la demo estaba pausada el 24 oct (la verificación pública daba error 500) y se reactivó el 2 nov; desde entonces un cron diario de Vercel (`vercel.json`) abre una página de verificación que consulta la base, en la demo y en producción, para que no vuelvan a pausarse por inactividad. | Pasar Supabase `skillpass-prod` y el equipo de Vercel a Pro antes de abrir a usuarios reales. |
 | OI-02 | Resuelto (8 oct) | URLs de Auth de producción apuntan a `https://skillpass.aindev.com.mx` (y la demo conserva las suyas). | — |
-| OI-03 | Media | CSP con `'unsafe-inline'` en scripts. | Nonces vía `proxy.ts`. |
+| OI-03 | Resuelto (3 dic) | CSP con *nonce* por petición y `'strict-dynamic'`, sin `'unsafe-inline'` en scripts ([SECURITY §2.4](SECURITY.md#24-cabeceras-http)). | — |
 | OI-04 | Media | Límite de intentos compartido activo en producción desde el 3 nov (`20261104000001`, `RATE_LIMIT_SECRET` en Vercel); el proyecto de demo sigue con el límite por instancia. Sin CAPTCHA. | CAPTCHA con Cloudflare Turnstile en registro, inicio de sesión y recuperación. |
 | OI-05 | Media | Antivirus listo en el código pero sin escáner desplegado: en producción los archivos aún se guardan sin revisar. | Desplegar `scanner/` en Fly.io y activarlo (`scanner/README.md`). |
 | OI-06 | Media | Aviso de privacidad y Términos redactados en borrador y construidos en la plataforma (registro de aceptación incluido, migración aplicada en producción), pero sin publicar. | Revisión legal y datos de la entidad; después configurar `LEGAL_*` en Vercel ([LEGAL](LEGAL.md)). |
 | OI-07 | Baja | La DEMO local usa ~42 MB de disco por escenario. | Ajustar límites o implementar snapshot comprimido. |
 | OI-08 | Baja | `Dockerfile` no construido en este entorno. | Construir en CI o en la máquina del operador. |
-| OI-09 | Baja | Cambio de contraseña desde el enlace de recuperación sin prueba de punta a punta (el envío del correo sí se probó). | Recorrerlo en producción con una cuenta de prueba. |
+| OI-09 | Resuelto (3 dic) | Recuperación de contraseña recorrida de punta a punta en producción con una cuenta de prueba (borrada al terminar). | — |
 | OI-10 | Resuelto | Hallazgos de seguridad H-1…H-5 corregidos (`20261007000003`…`07`) con pruebas de regresión y aplicados en la demo. | — |
 | OI-11 | Baja | H-6 corregido (`20261008000001`, con prueba de regresión) y aplicado en producción el 8 oct. Falta en la demo, que ya no acepta cambios desde el entorno de despliegue: no tiene datos reales, pero conviene aplicarla desde el panel de Supabase. Quedan los riesgos bajos R-1…R-6. | Aplicar `20261008000001` en el proyecto de demo; ver SECURITY §6. |
 | OI-12 | Baja | La migración `20261015000001` (retroalimentación del 15 oct) está aplicada en producción (15 oct, 14 de 14 comprobaciones correctas) pero falta en la demo, que ya no acepta cambios desde el entorno de despliegue: mientras falte, la base de la demo no exige tarea y entregable en la evidencia ni sitio web de empresa, y para publicar un reto sólo pide competencias, entregables, supervisor y fechas (la app sí aplica esas reglas). | Aplicarla en la demo desde el panel de Supabase, después de `20261008000001`. |

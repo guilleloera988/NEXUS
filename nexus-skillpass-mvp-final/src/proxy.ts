@@ -1,17 +1,41 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { contentSecurityPolicy, newNonce } from '@/lib/csp';
 import { DEMO_COOKIE, verifyDemoSession } from '@/lib/server/demo-session';
 import { demoMode, supabaseConfig } from '@/lib/server/env';
 
 const PRIVATE = /^\/(dashboard|challenges|workspace|validations|profile|my-skillpass|talent|organization|notifications|admin|onboarding|mfa|legal\/accept)(\/|$)/;
 
+function supabaseOrigin() {
+  try {
+    const config = supabaseConfig();
+    return config ? new URL(config.url).origin : '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Refreshes the Supabase session cookie on every navigation and sends signed-out visitors
  * of private routes to /login. This is a convenience layer: authorization is enforced again
  * by the server (session lookup) and, above all, by RLS and RPC checks in PostgreSQL.
+ * Pages also get their Content-Security-Policy here, with a fresh script nonce (src/lib/csp.ts).
  */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  // API routes answer data or files (file responses carry their own sandbox policy), not pages.
+  const csp = request.nextUrl.pathname.startsWith('/api/') ? null : contentSecurityPolicy({
+    nonce: newNonce(),
+    dev: process.env.NODE_ENV === 'development',
+    supabaseOrigin: supabaseOrigin(),
+  });
+  // Next.js reads the nonce from the request's CSP header while rendering; re-run after cookie
+  // updates so the page also sees the refreshed session.
+  const forward = () => {
+    const headers = new Headers(request.headers);
+    if (csp) headers.set('content-security-policy', csp);
+    return NextResponse.next({ request: { headers } });
+  };
+  let response = forward();
   const isPrivate = PRIVATE.test(request.nextUrl.pathname);
   let authenticated = false;
 
@@ -24,7 +48,7 @@ export async function proxy(request: NextRequest) {
         getAll: () => request.cookies.getAll(),
         setAll: (updates) => {
           for (const { name, value } of updates) request.cookies.set(name, value);
-          response = NextResponse.next({ request });
+          response = forward();
           for (const { name, value, options } of updates) response.cookies.set(name, value, options);
         },
       },
@@ -46,6 +70,7 @@ export async function proxy(request: NextRequest) {
       return redirect;
     }
   }
+  if (csp) response.headers.set('Content-Security-Policy', csp);
   return response;
 }
 

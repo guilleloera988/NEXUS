@@ -61,7 +61,7 @@ Actores: visitante anónimo, estudiante, compañero de equipo, empresa/superviso
 
 ### 2.4 Cabeceras HTTP
 
-`Content-Security-Policy` (sin scripts de terceros; `frame-ancestors 'none'`; `object-src 'none'`; `form-action 'self'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva, sin `X-Powered-By`. Rutas privadas con `Cache-Control: private, no-store` y `X-Robots-Tag: noindex`.
+`Content-Security-Policy` por petición desde `src/proxy.ts` (`src/lib/csp.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, con un *nonce* aleatorio de 128 bits distinto en cada respuesta que Next.js pone en sus propios scripts, así que ningún script en línea inyectado puede ejecutarse (sin `'unsafe-inline'` en scripts desde el 3 dic; `'unsafe-eval'` sólo en desarrollo). Estilos con `'unsafe-inline'`, porque los atributos `style` de React no admiten *nonce*. Además: sin scripts de terceros, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; las descargas de archivos llevan su propia política con `sandbox`. Todas las páginas se renderizan por petición (requisito del *nonce*). Otras cabeceras: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictiva, sin `X-Powered-By`. Rutas privadas con `Cache-Control: private, no-store` y `X-Robots-Tag: noindex`.
 
 ### 2.5 Secretos
 
@@ -72,6 +72,12 @@ Actores: visitante anónimo, estudiante, compañero de equipo, empresa/superviso
 - La app sólo usa la llave **pública** de Supabase. La service-role key y la URL de base de datos se usan exclusivamente en la máquina del operador (`npm run seed -- --supabase`) y nunca se configuran en Vercel.
 - `.env*` ignorado por git (excepto `.env.example` sin valores). No hay llaves reales en el repositorio.
 - `/api/health` no expone configuración sensible (probado).
+
+### 2.6 Dependencias
+
+- Versiones exactas en `package.json` y `package-lock.json`; Vercel y CI instalan con `npm ci`.
+- CI (`.github/workflows/skillpass-quality.yml`) corre `npm audit` en cada *push*: falla con avisos **altos o críticos** en las dependencias que llegan a producción y con avisos **críticos** en las herramientas de desarrollo. El mismo flujo tiene una ejecución semanal, y `.github/dependabot.yml` propone actualizaciones agrupadas contra la rama de producción; GitHub sólo lee ambas cosas de la rama predeterminada del repositorio (hoy `main`, sin la app), así que se activan cuando esa rama sea la de producción.
+- Actualizaciones por avisos: Next.js 16.3.6 → 16.4.6 (crítico: denegación de servicio con Server Actions, que usan todos los formularios, y ejecuciones remotas de código en funciones que SkillPass no usa), zod 4.6.5 → 4.6.7, vitest 5.0.2 → 5.1.0 y typescript-eslint 8.73.0, con sus dependencias transitivas corregidas; y el 3 dic, cross-spawn 7.0.6 → 7.1.2 (herramienta de desarrollo; crítico sólo en Windows). `npm audit`: sin avisos.
 
 ## 3. Privacidad
 
@@ -117,7 +123,6 @@ Hallazgos corregidos durante la revisión:
 
 | Riesgo | Mitigación recomendada |
 |---|---|
-| CSP con `'unsafe-inline'` para scripts (sin nonces) | Implementar CSP con nonce vía `proxy.ts` cuando se estabilice el despliegue. |
 | Sin CAPTCHA en registro, inicio de sesión y recuperación (el límite de intentos compartido está activo en producción desde el 3 nov; sin `RATE_LIMIT_SECRET` y su compuerta, como en la demo, es por instancia) | Agregar Cloudflare Turnstile y activarlo después en Supabase Auth. |
 | Antivirus listo en el código (`20261105000001`, `scanner/`) pero sin escáner desplegado: hasta entonces los archivos se guardan sin revisar | Desplegar `scanner/` (Fly.io), configurar `SCANNER_URL`/`SCANNER_TOKEN` en Vercel y encender `scan_required` (`scanner/README.md`). ClamAV detecta malware conocido; no sustituye a abrir archivos con cuidado. |
 | Políticas de contraseña/confirmación dependen de la configuración de Supabase Auth | Configurar longitud mínima ≥ 10, confirmación de email y protección de contraseñas filtradas. |

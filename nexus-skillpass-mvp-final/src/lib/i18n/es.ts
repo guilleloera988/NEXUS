@@ -658,7 +658,7 @@ const es = {
     email_rate_limited: 'Se enviaron demasiados correos en poco tiempo. Intenta de nuevo en unos minutos.',
     email_send_failed_resend: 'No pudimos enviar el correo en este momento. Intenta más tarde o avisa a AINDEV.',
     signup_email_unknown: 'No sabemos a qué correo reenviar el enlace. Inicia sesión con tu correo y contraseña y te ofreceremos uno nuevo.',
-    weak_password: 'La contraseña debe tener al menos 10 caracteres.', password_mismatch: 'Las contraseñas no coinciden.', append_only: 'Este registro es de sólo lectura.',
+    weak_password: 'La contraseña debe tener al menos 10 caracteres.', same_password: 'La nueva contraseña debe ser distinta de la anterior.', password_mismatch: 'Las contraseñas no coinciden.', append_only: 'Este registro es de sólo lectura.',
     membership_request_closed: 'Esa solicitud ya fue resuelta o cambió. Recarga la página.',
     domain_not_allowed: 'Ese dominio no se puede registrar: es un correo público (como gmail.com) o un dominio compartido (como com.mx o edu.mx). Usa el dominio propio de tu institución.',
     domain_in_use: 'Ese dominio (o uno que lo contiene) ya lo registró otra institución. Si es tuyo, pide a AINDEV que lo revise.',
