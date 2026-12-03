@@ -42,7 +42,7 @@ export function AccountDataCard({ preview, needsPassword }: { preview: DeletionP
             ) : (
               <ActionForm action={deleteMyAccount} className="space-y-4">
                 {needsPassword && <Field label={A.password} name="password" type="password" autoComplete="current-password" required />}
-                <Checkbox name="confirm" label={A.confirm} />
+                <Checkbox name="confirm" label={A.confirm} required />
                 <SubmitButton className="btn-danger w-full" pendingLabel={A.deleting}>{A.submit}</SubmitButton>
               </ActionForm>
             )}

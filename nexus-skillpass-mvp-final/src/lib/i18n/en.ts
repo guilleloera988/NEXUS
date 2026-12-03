@@ -711,7 +711,7 @@ const en: Messages = {
     join_link_invalid: 'This sign-up link is no longer valid. Ask your university for the current one.', join_students_only: 'A university sign-up link is only for student accounts.',
   },
   fields: {
-    full_name: 'name', title: 'title', problem: 'problem', objective: 'objective', motivation: 'motivation', url: 'URL', hours: 'hours', activity: 'activity',
+    full_name: 'name', confirm: 'confirmation', password: 'password', title: 'title', problem: 'problem', objective: 'objective', motivation: 'motivation', url: 'URL', hours: 'hours', activity: 'activity',
     description: 'description', activity_date: 'date', email: 'email', estimated_vath: 'estimated VATH', storage_path: 'file', competencies: 'competencies',
     deliverables: 'deliverables', supervisor_id: 'supervisor', start_date: 'dates', end_date: 'end date', organization_name: 'organization name', website: 'website',
     comment: 'comment', reason: 'reason', verified_hours: 'verified hours', kind: 'evidence type', duration_weeks: 'duration', max_participants: 'participants',

@@ -710,7 +710,7 @@ const es = {
     join_link_invalid: 'Este enlace de registro ya no es válido. Pide a tu universidad el enlace vigente.', join_students_only: 'El enlace de registro de una universidad es sólo para cuentas de estudiante.',
   },
   fields: {
-    full_name: 'nombre', title: 'título', problem: 'problema', objective: 'objetivo', motivation: 'motivación', url: 'URL', hours: 'horas', activity: 'actividad',
+    full_name: 'nombre', confirm: 'confirmación', password: 'contraseña', title: 'título', problem: 'problema', objective: 'objetivo', motivation: 'motivación', url: 'URL', hours: 'horas', activity: 'actividad',
     description: 'descripción', activity_date: 'fecha', email: 'correo', estimated_vath: 'VATH estimadas', storage_path: 'archivo', competencies: 'competencias',
     deliverables: 'entregables', supervisor_id: 'supervisor', start_date: 'fechas', end_date: 'fecha de fin', organization_name: 'nombre de la organización', website: 'sitio web',
     comment: 'comentario', reason: 'motivo', verified_hours: 'horas verificadas', kind: 'tipo de evidencia', duration_weeks: 'duración', max_participants: 'participantes',

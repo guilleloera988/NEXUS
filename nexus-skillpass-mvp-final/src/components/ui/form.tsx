@@ -101,11 +101,11 @@ export function Field(props: FieldProps) {
   );
 }
 
-export function Checkbox({ name, label, help, defaultChecked, value }: { name: string; label: ReactNode; help?: string; defaultChecked?: boolean; value?: string }) {
+export function Checkbox({ name, label, help, defaultChecked, value, required }: { name: string; label: ReactNode; help?: string; defaultChecked?: boolean; value?: string; required?: boolean }) {
   const id = useId();
   return (
     <div className="flex items-start gap-3">
-      <input id={id} type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="checkbox" aria-describedby={help ? `${id}-help` : undefined} />
+      <input id={id} type="checkbox" name={name} value={value} defaultChecked={defaultChecked} required={required} className="checkbox" aria-describedby={help ? `${id}-help` : undefined} />
       <div>
         <label htmlFor={id} className="text-sm font-medium text-ink-900">{label}</label>
         {help && <p id={`${id}-help`} className="help">{help}</p>}
