@@ -13,10 +13,10 @@ import { supabaseServer } from './supabase';
 const READ_RPCS = [
   'sp_me', 'sp_lookups', 'sp_org_overview', 'sp_student_dashboard', 'sp_challenges', 'sp_challenge', 'sp_workspace',
   'sp_validation_queue', 'sp_validation', 'sp_skillpass_me', 'sp_talent_profile', 'sp_talent', 'sp_company_dashboard',
-  'sp_university_dashboard', 'sp_university_requests', 'sp_my_university', 'sp_mfa_status', 'sp_legal_status', 'sp_email_settings', 'sp_admin_overview', 'sp_admin_list', 'sp_notifications', 'sp_evidence_file',
+  'sp_university_dashboard', 'sp_university_requests', 'sp_university_join_link', 'sp_my_university', 'sp_mfa_status', 'sp_legal_status', 'sp_email_settings', 'sp_admin_overview', 'sp_admin_list', 'sp_notifications', 'sp_evidence_file',
 ] as const;
 const WRITE_RPCS = [
-  'sp_decide_university_request', 'sp_set_university_domains', 'sp_log_blocked_upload', 'sp_accept_legal', 'sp_set_email_settings', 'sp_accept_invitations', 'sp_complete_onboarding', 'sp_update_profile', 'sp_update_privacy', 'sp_update_organization',
+  'sp_decide_university_request', 'sp_set_university_domains', 'sp_set_university_join_link', 'sp_join_university', 'sp_log_blocked_upload', 'sp_accept_legal', 'sp_set_email_settings', 'sp_accept_invitations', 'sp_complete_onboarding', 'sp_update_profile', 'sp_update_privacy', 'sp_update_organization',
   'sp_invite_member', 'sp_revoke_invitation', 'sp_remove_member', 'sp_save_challenge', 'sp_set_challenge_status', 'sp_apply',
   'sp_withdraw_application', 'sp_decide_application', 'sp_end_assignment', 'sp_invite_to_challenge', 'sp_save_task',
   'sp_set_task_status', 'sp_delete_task', 'sp_add_evidence', 'sp_update_evidence', 'sp_delete_evidence',
@@ -24,7 +24,7 @@ const WRITE_RPCS = [
   'sp_set_credential_verification', 'sp_revoke_credential', 'sp_admin_set_org_status', 'sp_admin_set_user_role',
   'sp_admin_set_member', 'sp_admin_save_competency', 'sp_report_incident', 'sp_admin_update_incident', 'sp_mark_notifications_read',
 ] as const;
-const PUBLIC_RPCS = ['sp_public_skillpass', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_competencies'] as const;
+const PUBLIC_RPCS = ['sp_public_skillpass', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_competencies', 'sp_public_join_link'] as const;
 
 export type ReadRpc = (typeof READ_RPCS)[number];
 export type WriteRpc = (typeof WRITE_RPCS)[number];

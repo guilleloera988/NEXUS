@@ -7,7 +7,7 @@ type Row = Record<string, unknown>;
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 let db: TestDb;
-const APP_TABLES = 31;
+const APP_TABLES = 32;
 
 const challengeInput = (overrides: Json = {}) => ({
   organization_id: ORGS.nova,
@@ -80,7 +80,7 @@ describe('schema, grants and RLS baseline', () => {
     await expect(sql(db, null, 'select * from public.unrelated_app')).resolves.toEqual([]);
     const fns = await db.query<{ proname: string }>(
       "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'sp\\_%' and has_function_privilege('anon', p.oid, 'execute') order by 1");
-    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_is_public_evidence_object', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_skillpass', 'sp_rate_limit']);
+    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_is_public_evidence_object', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit']);
   });
 
   it('blocks anonymous table reads and private RPCs', async () => {
@@ -1641,5 +1641,148 @@ describe('public competency framework (Open Badges 3.0)', () => {
     const seeded = await rpc<typeof SEED_COMPETENCIES>(db, null, 'sp_public_competencies', {});
     const bySlug = (list: typeof SEED_COMPETENCIES) => [...list].sort((a, b) => a.slug.localeCompare(b.slug));
     expect(bySlug(seeded.filter((k) => SEED_COMPETENCIES.some((s) => s.slug === k.slug)))).toEqual(bySlug(SEED_COMPETENCIES));
+  });
+});
+
+describe('university sign-up link (pilot readiness)', () => {
+  const U = (n: number) => `10000000-0000-4000-8000-0000000010${String(n).padStart(2, '0')}`;
+  const signUp = (id: string, email: string, accountType = 'student') =>
+    db.query('insert into auth.users(id, email, email_confirmed_at, raw_user_meta_data) values ($1, $2, now(), $3::jsonb)',
+      [id, email, JSON.stringify({ full_name: `Persona ${id.slice(-2)}`, account_type: accountType })]);
+  const link = (actor: string, payload: Json = {}) => rpc<Json | null>(db, actor, 'sp_university_join_link', payload);
+  const setLink = (actor: string, payload: Json, organization: string = ORGS.demoUniversity) =>
+    rpc<Json>(db, actor, 'sp_set_university_join_link', { organization_id: organization, ...payload });
+  const join = (actor: string | null, token: unknown) => rpc<Json>(db, actor, 'sp_join_university', { token });
+  const publicLink = (token: unknown) => rpc<Json | null>(db, null, 'sp_public_join_link', { token });
+  const membership = async (id: string) => (await db.query<Row>(
+    `select p.university_id, p.university_verified_via, r.university_id as request_id, r.status as request_status
+     from public.profiles p left join public.university_requests r on r.student_id = p.id where p.id = $1`, [id])).rows[0];
+  const linked = (university: string, via: string) => ({ university_id: university, university_verified_via: via, request_id: null, request_status: null });
+  const requested = (university: string, status: string) => ({ university_id: null, university_verified_via: null, request_id: university, request_status: status });
+  const tokenOf = async () => ((await link(USERS.elena))!.link as Json).token as string;
+
+  beforeAll(async () => {
+    await db.query(`update public.organizations set student_email_domains = '{demo-university.example}' where id = $1`, [ORGS.demoUniversity]);
+    await db.query('delete from public.university_join_links');
+    await signUp(U(1), 'uno@gmail.com');
+    await signUp(U(2), 'dos@alumnos.demo-university.example');
+    await signUp(U(3), 'tres@gmail.com');
+    await signUp(U(4), 'cuatro@gmail.com');
+    await signUp(U(5), 'personal@demo-university.example', 'university');
+    await signUp(U(6), 'empresa@example.com', 'company');
+    await db.query(`insert into public.organization_members(organization_id, user_id, member_role) values ($1, $2, 'staff')`, [ORGS.demoUniversity, U(5)]);
+    await db.query(`update public.profiles set university_id = $2, university_verified_via = 'university', university_verified_at = now() where id = $1`, [U(4), ORGS.tecDemo]);
+  });
+
+  it('only managers (or AINDEV) create and change the link; any member of the university sees it', async () => {
+    for (const actor of [USERS.maria, USERS.laura]) expect(await link(actor, { organization_id: ORGS.demoUniversity })).toBeNull();
+    expect((await link(USERS.luis))?.organization_id).toBe(ORGS.tecDemo); // his own university, not Demo University
+    for (const actor of [USERS.maria, USERS.laura, USERS.luis, U(5)]) await expectError(setLink(actor, { action: 'save' }), /forbidden/);
+    expect(await link(USERS.elena)).toEqual({ organization_id: ORGS.demoUniversity, verified: true, can_manage: true, joined: 0, link: null });
+
+    const created = await setLink(USERS.elena, { action: 'save' });
+    const token = created.link.token as string;
+    expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(created.link).toMatchObject({ auto_approve: false, expired: false });
+    const days = (Date.parse(created.link.expires_at) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThan(30.1);
+    expect(await link(U(5))).toMatchObject({ can_manage: false, link: { token } });
+    expect((await link(USERS.admin, { organization_id: ORGS.demoUniversity }))?.link?.token).toBe(token);
+
+    await expectSpError(setLink(USERS.elena, { action: 'share' }), 'invalid_field', 'action');
+    for (const bad of [0, 91, 2.5, 'x']) await expectSpError(setLink(USERS.elena, { action: 'save', days: bad }), 'invalid_field', 'days');
+    await expectSpError(setLink(USERS.elena, { action: 'save', auto_approve: 'yes' }), 'invalid_field', 'auto_approve');
+    // Changing a setting keeps the same link (and its expiry unless days are given).
+    const updated = await setLink(USERS.elena, { action: 'save', auto_approve: true });
+    expect(updated.link).toMatchObject({ token, auto_approve: true, expires_at: created.link.expires_at });
+    await setLink(USERS.elena, { action: 'save', auto_approve: false });
+  });
+
+  it('is public only while it is valid, and only says which university it belongs to', async () => {
+    const token = await tokenOf();
+    expect(await publicLink(token)).toMatchObject({
+      university: { id: ORGS.demoUniversity, name: 'Demo University', campus: 'Campus Centro', is_demo: true }, domains: ['demo-university.example'], auto_approve: false });
+    expect(Object.keys((await publicLink(token))!).sort()).toEqual(['auto_approve', 'domains', 'expires_at', 'university']);
+    for (const other of ['A'.repeat(22), '', null, 42]) expect(await publicLink(other)).toBeNull();
+
+    await db.query(`update public.university_join_links set expires_at = now() - interval '1 second'`);
+    expect(await publicLink(token)).toBeNull();
+    await expectError(join(U(1), token), /join_link_invalid/);
+    expect((await link(USERS.elena))?.link).toMatchObject({ token, expired: true });
+    const renewed = await setLink(USERS.elena, { action: 'save', days: 7 });
+    expect(renewed.link).toMatchObject({ token, expired: false });
+    expect(await publicLink(token)).not.toBeNull();
+
+    await db.query(`update public.organizations set verification_status = 'pending' where id = $1`, [ORGS.demoUniversity]);
+    try {
+      expect(await publicLink(token)).toBeNull();
+      await expectError(join(U(1), token), /join_link_invalid/);
+      await expectError(setLink(USERS.elena, { action: 'save' }), /university_not_verified/);
+    } finally {
+      await db.query(`update public.organizations set verification_status = 'verified' where id = $1`, [ORGS.demoUniversity]);
+    }
+  });
+
+  it('joins as a pending request, or at once with automatic approval or an institutional e-mail', async () => {
+    const token = await tokenOf();
+    expect(await join(U(1), token)).toEqual({ status: 'pending', university: 'Demo University', via: null });
+    expect(await membership(U(1))).toEqual(requested(ORGS.demoUniversity, 'pending'));
+    expect((await db.query<Row>(`select count(*)::int as n from public.notifications where user_id = $1 and kind = 'university_request'`, [USERS.elena])).rows[0].n).toBeGreaterThan(0);
+    expect(await join(U(2), token)).toEqual({ status: 'linked', university: 'Demo University', via: 'email_domain' });
+    expect(await membership(U(2))).toEqual(linked(ORGS.demoUniversity, 'email_domain'));
+
+    await setLink(USERS.elena, { action: 'save', auto_approve: true });
+    expect(await join(U(1), token)).toEqual({ status: 'linked', university: 'Demo University', via: 'join_link' });
+    expect(await membership(U(1))).toEqual(linked(ORGS.demoUniversity, 'join_link'));
+    expect(await join(U(1), token)).toEqual({ status: 'already', university: 'Demo University', via: 'join_link' });
+    // A student of another university moves, and leaving the first one is recorded.
+    expect(await join(U(4), token)).toMatchObject({ status: 'linked', via: 'join_link' });
+    expect(await membership(U(4))).toEqual(linked(ORGS.demoUniversity, 'join_link'));
+    expect((await db.query<Row>(`select organization_id from public.audit_logs where action = 'university_membership_left' and subject_id = $1`, [U(4)])).rows)
+      .toEqual([{ organization_id: ORGS.tecDemo }]);
+    expect((await link(USERS.elena))?.joined).toBe(3);
+  });
+
+  it('keeps a refusal, and lets only students join', async () => {
+    const token = await tokenOf();
+    await rpc(db, U(3), 'sp_update_profile', { full_name: 'Persona 03', university_id: ORGS.demoUniversity });
+    await rpc(db, USERS.elena, 'sp_decide_university_request', { organization_id: ORGS.demoUniversity, student_id: U(3), decision: 'reject' });
+    expect(await join(U(3), token)).toEqual({ status: 'refused', university: 'Demo University', via: null });
+    expect(await membership(U(3))).toEqual(requested(ORGS.demoUniversity, 'rejected'));
+    await rpc(db, USERS.elena, 'sp_decide_university_request', { organization_id: ORGS.demoUniversity, student_id: U(3), decision: 'approve' });
+    expect(await membership(U(3))).toEqual(linked(ORGS.demoUniversity, 'university'));
+
+    for (const actor of [U(5), U(6), USERS.elena]) await expectError(join(actor, token), /join_students_only/);
+    await expectError(join(null, token), /permission denied/); // anonymous callers cannot even call it
+    for (const bad of ['', 'x', null, 7, `${token}x`]) await expectError(join(U(1), bad), /join_link_invalid/);
+  });
+
+  it('a new link replaces the old one at once; turning it off removes it; nothing logs the token', async () => {
+    const old = await tokenOf();
+    const rotated = await setLink(USERS.elena, { action: 'rotate' });
+    const token = rotated.link.token as string;
+    expect(token).not.toBe(old);
+    expect(rotated.link.auto_approve).toBe(true);
+    expect(await publicLink(old)).toBeNull();
+    await expectError(join(U(1), old), /join_link_invalid/);
+    expect(await publicLink(token)).not.toBeNull();
+
+    expect((await setLink(USERS.elena, { action: 'disable' })).link).toBeNull();
+    expect(await publicLink(token)).toBeNull();
+    await expectError(setLink(USERS.elena, { action: 'rotate' }), /not_found/);
+    expect((await setLink(USERS.elena, { action: 'disable' })).link).toBeNull(); // nothing to turn off: no error
+
+    const audit = (await db.query<Row>(`select action, after from public.audit_logs where organization_id = $1 and action like 'university_join_link_%' and action <> 'university_join_link_used' order by created_at`, [ORGS.demoUniversity])).rows;
+    expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(['university_join_link_created', 'university_join_link_updated', 'university_join_link_rotated', 'university_join_link_disabled']));
+    expect(JSON.stringify(audit)).not.toMatch(new RegExp(`${old}|${token}`));
+  });
+
+  it('keeps the table closed to the API and the token generator internal', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect((await db.query<{ ok: boolean }>(`select has_table_privilege($1, 'public.university_join_links', 'select, insert, update, delete') as ok`, [role])).rows[0].ok).toBe(false);
+      expect((await db.query<{ ok: boolean }>(`select has_function_privilege($1, 'public.sp_new_join_token()', 'execute') as ok`, [role])).rows[0].ok).toBe(false);
+    }
+    expect((await db.query<{ ok: boolean }>(`select has_function_privilege('anon', 'public.sp_join_university(jsonb)', 'execute') as ok`)).rows[0].ok).toBe(false);
   });
 });

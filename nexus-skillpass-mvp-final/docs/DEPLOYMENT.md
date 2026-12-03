@@ -126,6 +126,25 @@ Certificación 1EdTech (nivel *Issuer Only*): requiere ser miembro de 1EdTech; s
 destinatario `conformance@imsglobal.org` (una cuenta de prueba con ese correo, creada por el administrador) y se
 graba un video de cómo el estudiante la descarga.
 
+### 3.3 Enlace de registro por universidad
+
+Cada universidad verificada tiene, en «Mi organización», un enlace para sus estudiantes (`/join/<código>`) con su
+código QR (migración `20261203000001`):
+
+- Quien lo abre ve qué universidad es y cómo funciona la vinculación, y se registra como estudiante (el tipo de
+  cuenta ya viene fijado) o inicia sesión. Al confirmar su correo vuelve al enlace, se une con un botón y sigue al
+  onboarding con su universidad ya elegida.
+- La vinculación queda confirmada al instante si el enlace tiene **aprobación automática** o si el estudiante usa
+  un correo de los dominios institucionales; si no, queda como solicitud que el personal aprueba en su panel. Un
+  rechazo o retiro anterior se respeta: el enlace no lo revierte.
+- Sólo las personas responsables (dueño o gestor) o AINDEV crean el enlace, eligen su vigencia (7, 30 o 90 días
+  a partir de hoy), activan la aprobación automática, lo cambian (el anterior deja de funcionar al instante) o lo
+  desactivan; el resto del personal sólo lo ve para compartirlo. La tarjeta dice cuántos estudiantes se han unido
+  con un enlace de la universidad.
+- La aprobación automática conviene sólo cuando el enlace se comparte con los estudiantes (correo del grupo, aula
+  virtual, clase), no en público: quien tenga el enlace queda vinculado. Si se filtra, basta con cambiarlo; el
+  personal puede retirar a quien no corresponda.
+
 ## 4. Dominio, DNS y SSL (requiere autorización)
 
 1. En Vercel → *Settings → Domains* → agregar `skillpass.aindev.com.mx`.

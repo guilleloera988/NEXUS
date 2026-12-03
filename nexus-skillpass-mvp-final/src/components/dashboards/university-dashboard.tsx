@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Award, BadgeCheck, Building2, Clock, Download, FileText, GraduationCap, Target, Users } from 'lucide-react';
 import { ColumnChart, HBarChart, ParticipationBars } from '@/components/charts';
 import { Alert, Badge, Card, EmptyState, PageHeader, StatCard } from '@/components/ui/primitives';
@@ -52,6 +53,9 @@ export function UniversityDashboard({ data, requests, t, locale }: { data: Unive
               ? fmt(U.domainsActive, { domains: requests.organization.student_email_domains.join(', ') })
               : requests.organization.can_manage ? U.domainsHint : null}
           </p>
+          {requests.organization.verification_status === 'verified' && (
+            <p className="mt-1 text-xs"><Link href="/organization#join-link" className="link">{t.joinLink.dashboardHint}</Link></p>
+          )}
           {requests.requests.length === 0 ? <p className="mt-4 text-sm text-ink-500">{U.requestsEmpty}</p> : (
             <ul className="mt-4 divide-y divide-ink-100">
               {requests.requests.map((r) => (

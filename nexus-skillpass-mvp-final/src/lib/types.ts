@@ -21,7 +21,7 @@ export interface Profile {
   /** Verified university only; a choice the university has not approved is a request (sp_my_university). */
   university_id: string | null;
   /** Absent on databases without migration 20261103000001. */
-  university_verified_via?: 'email_domain' | 'university' | 'admin' | 'seed' | null;
+  university_verified_via?: 'email_domain' | 'university' | 'admin' | 'seed' | 'join_link' | null;
   career: string;
   semester: number | null;
   interests: string[];
@@ -38,7 +38,7 @@ export interface Profile {
 
 /** sp_my_university: the student's verified university and pending or refused request. */
 export interface MyUniversity {
-  university: { id: string; name: string; verified_via: 'email_domain' | 'university' | 'admin' | 'seed' | null } | null;
+  university: { id: string; name: string; verified_via: 'email_domain' | 'university' | 'admin' | 'seed' | 'join_link' | null } | null;
   request: { university_id: string; name: string; status: 'pending' | 'rejected' | 'removed'; requested_at: string } | null;
 }
 
@@ -390,4 +390,21 @@ export interface NotificationItem {
   link: string;
   read_at: string | null;
   created_at: string;
+}
+
+/** A university's sign-up link, as its members see it (sp_university_join_link). */
+export interface UniversityJoinLink {
+  organization_id: string;
+  verified: boolean;
+  can_manage: boolean;
+  joined: number;
+  link: { token: string; auto_approve: boolean; expires_at: string; expired: boolean; created_at: string; updated_at: string } | null;
+}
+
+/** What the public join page may show about a valid link (sp_public_join_link). */
+export interface PublicJoinLink {
+  university: { id: string; name: string; campus: string | null; is_demo: boolean };
+  domains: string[];
+  auto_approve: boolean;
+  expires_at: string;
 }

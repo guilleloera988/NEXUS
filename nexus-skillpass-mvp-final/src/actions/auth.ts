@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ActionState } from '@/lib/action-state';
 import { getLocale } from '@/lib/i18n/server';
+import { JOIN_COOKIE, isJoinToken } from '@/lib/join-link';
 import { LEGAL_VERSION, legalEntity } from '@/lib/legal/config';
 import { fdBool, fdString, runAction } from '@/lib/server/action';
 import { DEMO_COOKIE } from '@/lib/server/demo-session';
@@ -22,6 +23,15 @@ async function rememberSignupEmail(email: string) {
     httpOnly: true, sameSite: 'lax', secure: h.get('x-forwarded-proto') === 'https', path: '/', maxAge: 3600,
   });
 }
+
+/** Where a new account goes after confirming its e-mail: the university link it came from, or onboarding. */
+async function rememberJoinLink(token: string | null) {
+  const h = await headers();
+  const jar = await cookies();
+  if (token) jar.set(JOIN_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: h.get('x-forwarded-proto') === 'https', path: '/', maxAge: 7 * 86_400 });
+  else if (jar.has(JOIN_COOKIE)) jar.delete(JOIN_COOKIE);
+}
+const afterConfirmation = (token: string | null) => (token ? `/join/${token}` : '/onboarding');
 
 async function clearAuthCookies() {
   const jar = await cookies();
@@ -70,6 +80,8 @@ export async function signup(_prev: ActionState, fd: FormData): Promise<ActionSt
     // Where the legal texts are live, the account is created only with their acceptance, and the database
     // records it with the account (legal_acceptances, migration 20261113000001).
     const consent = legalEntity() ? { legal_version: LEGAL_VERSION, legal_locale: await getLocale() } : null;
+    // Signing up from a university link (/join/<token>): after confirming, the account comes back to the link.
+    const joinToken = isJoinToken(fdString(fd, 'join')) ? fdString(fd, 'join') : null;
     if (consent && !fdBool(fd, 'legal')) throw new AppError('legal_required', 400, 'legal');
     await limitAttempts([
       { rule: LIMITS.signupNetwork, id: await clientNetwork() },
@@ -83,7 +95,7 @@ export async function signup(_prev: ActionState, fd: FormData): Promise<ActionSt
       options: {
         // `locale` is the language this person reads: e-mail notices use it until they choose another.
         data: { full_name: input.full_name, account_type: input.account_type, locale: await getLocale(), ...consent },
-        emailRedirectTo: new URL('/auth/callback?next=/onboarding', await origin()).toString(),
+        emailRedirectTo: new URL(`/auth/callback?next=${encodeURIComponent(afterConfirmation(joinToken))}`, await origin()).toString(),
       },
     });
     if (error) {
@@ -97,17 +109,21 @@ export async function signup(_prev: ActionState, fd: FormData): Promise<ActionSt
     }
     if (data.session) {
       await clearAuthCookies();
-      redirect('/onboarding');
+      redirect(afterConfirmation(joinToken));
     }
     // A page of its own (not a message inside the form) survives reloads and works without JavaScript.
     await rememberSignupEmail(input.email);
+    await rememberJoinLink(joinToken);
     redirect('/signup/check-email');
   }, { revalidate: false });
 }
 
 export async function resendConfirmation(): Promise<ActionState> {
   return runAction(async () => {
-    const parsed = forgotSchema.safeParse({ email: (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value ?? '' });
+    const jar = await cookies();
+    const parsed = forgotSchema.safeParse({ email: jar.get(SIGNUP_EMAIL_COOKIE)?.value ?? '' });
+    const joinCookie = jar.get(JOIN_COOKIE)?.value;
+    const joinFromCookie = isJoinToken(joinCookie) ? joinCookie : null;
     await limitAttempts([
       { rule: LIMITS.resendNetwork, id: await clientNetwork() },
       ...(parsed.success ? [{ rule: LIMITS.resendEmail, id: emailIdentity(parsed.data.email) }] : []),
@@ -118,7 +134,7 @@ export async function resendConfirmation(): Promise<ActionState> {
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: parsed.data.email,
-      options: { emailRedirectTo: new URL('/auth/callback?next=/onboarding', await origin()).toString() },
+      options: { emailRedirectTo: new URL(`/auth/callback?next=${encodeURIComponent(afterConfirmation(joinFromCookie))}`, await origin()).toString() },
     });
     if (error) {
       console.error('[skillpass] confirmation resend rejected by Supabase Auth', error.status ?? '', error.code ?? '');

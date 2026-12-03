@@ -25,7 +25,7 @@ export function StudentProfileFields({ profile, lookups, declared, membership }:
   const chosenName = current?.name ?? request?.name;
   if (chosen && chosenName && !options.some((o) => o.value === chosen)) options.unshift({ value: chosen, label: chosenName });
   const verifiedText = current?.verified_via
-    ? { email_domain: M.verified_email_domain, university: M.verified_university, admin: M.verified_admin, seed: M.verified_seed }[current.verified_via]
+    ? { email_domain: M.verified_email_domain, university: M.verified_university, admin: M.verified_admin, seed: M.verified_seed, join_link: M.verified_join_link }[current.verified_via]
     : undefined;
   const status = current
     ? (verifiedText ? { tone: 'text-success-700', text: verifiedText } : null)

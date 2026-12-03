@@ -46,7 +46,11 @@ export function LoginForm({ next, configured, linkInvalid = false }: { next: str
   );
 }
 
-export function SignupForm({ configured, initialType, legal = false }: { configured: boolean; initialType: 'student' | 'company' | 'university'; legal?: boolean }) {
+export function SignupForm({ configured, initialType, legal = false, join = null }: {
+  configured: boolean; initialType: 'student' | 'company' | 'university'; legal?: boolean;
+  /** A university sign-up link: the account is a student of that university. */
+  join?: { token: string; university: string } | null;
+}) {
   const { t } = useI18n();
   const [state, action] = useActionState(signup, IDLE);
   const [type, setType] = useState(initialType);
@@ -62,6 +66,13 @@ export function SignupForm({ configured, initialType, legal = false }: { configu
       <div className="mt-6">
         {!configured && <NotConfigured />}
         <form action={action} className="space-y-4">
+          {join ? (
+            <>
+              <input type="hidden" name="account_type" value="student" />
+              <input type="hidden" name="join" value={join.token} />
+              <Alert tone="gold">{fmt(t.joinLink.signupBanner, { university: join.university })}</Alert>
+            </>
+          ) : (
           <fieldset>
             <legend className="label">{t.auth.accountType}</legend>
             <div className="grid gap-2 sm:grid-cols-3">
@@ -75,6 +86,7 @@ export function SignupForm({ configured, initialType, legal = false }: { configu
               ))}
             </div>
           </fieldset>
+          )}
           <Field label={t.auth.fullName} name="full_name" autoComplete="name" required maxLength={160} />
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />
           <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required help={t.auth.passwordHint} />
@@ -82,7 +94,7 @@ export function SignupForm({ configured, initialType, legal = false }: { configu
           <SubmitButton className="btn-primary w-full" pendingLabel={t.auth.creating}>{t.auth.createAccount}</SubmitButton>
           <FormFeedback state={state} t={t} />
         </form>
-        <p className="mt-4 rounded-xl bg-ink-50 p-3 text-xs text-ink-600">{t.auth.supervisorNote}</p>
+        {!join && <p className="mt-4 rounded-xl bg-ink-50 p-3 text-xs text-ink-600">{t.auth.supervisorNote}</p>}
         <p className="mt-6 text-center text-sm text-ink-500">{t.auth.haveAccount} <Link href="/login" className="link">{t.auth.signIn}</Link></p>
       </div>
     </>
