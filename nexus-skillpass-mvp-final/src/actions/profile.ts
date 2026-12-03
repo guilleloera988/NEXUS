@@ -92,11 +92,26 @@ export async function updateOrganization(_prev: ActionState, fd: FormData): Prom
 
 export async function inviteMember(_prev: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async () => {
-    // Always a pending invitation: the person joins when they sign up or sign in (see SECURITY.md §6, H-1).
+    // Always a pending invitation: the person joins only by accepting it (see SECURITY.md §6, H-1 and R-1).
     await write('sp_invite_member', inviteSchema.parse({
       organization_id: fdString(fd, 'organization_id'), email: fdString(fd, 'email'), member_role: fdString(fd, 'member_role'),
     }));
     return { message: 'invited' };
+  });
+}
+
+export async function respondInvitation(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const accept = fdString(fd, 'accept') === '1';
+    await write('sp_respond_invitation', { invitation_id: fdString(fd, 'invitation_id'), accept });
+    return { message: accept ? 'accepted' : 'declined' };
+  });
+}
+
+export async function leaveOrganization(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    await write('sp_leave_organization', { organization_id: fdString(fd, 'organization_id') });
+    return { message: 'left' };
   });
 }
 

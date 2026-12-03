@@ -27,7 +27,8 @@ export default async function EditChallengePage({ params }: PageProps<'/challeng
     <>
       <PageHeader kicker={data.challenge.title} title={t.challenges.editTitle} />
       <ChallengeForm organizationId={data.challenge.organization_id} organizationVerified={data.challenge.organization?.verification_status === 'verified'}
-        challenge={data.challenge} competencies={data.competencies} deliverables={data.deliverables} catalog={lookups.competencies} supervisors={data.org_members} />
+        challenge={data.challenge} competencies={data.competencies} deliverables={data.deliverables} catalog={lookups.competencies} supervisors={data.org_members}
+        competenciesLocked={(data.counts?.applications ?? 0) > 0} />
     </>
   );
 }

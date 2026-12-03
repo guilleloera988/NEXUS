@@ -27,7 +27,6 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
       : await supabase.auth.exchangeCodeForSession(code ?? '');
     if (!error) {
-      await supabase.rpc('sp_accept_invitations', { p: {} });
       (await cookies()).delete(SIGNUP_EMAIL_COOKIE);
       return relativeRedirect(next);
     }

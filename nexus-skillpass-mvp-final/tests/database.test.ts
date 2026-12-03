@@ -115,6 +115,9 @@ describe('account creation and roles', () => {
     const result = await rpc<Json>(db, USERS.laura, 'sp_invite_member', { organization_id: ORGS.nova, email: 'nuevo.supervisor@test.invalid', member_role: 'supervisor' });
     expect(result.status).toBe('invited');
     await db.query("insert into auth.users(id, email, raw_user_meta_data) values ('10000000-0000-4000-8000-000000000098', 'nuevo.supervisor@test.invalid', '{\"full_name\":\"Nuevo Supervisor\",\"account_type\":\"company\"}')");
+    // Joining takes the person's explicit answer (R-1).
+    const [invitation] = await rpc<Json[]>(db, '10000000-0000-4000-8000-000000000098', 'sp_my_invitations');
+    await rpc(db, '10000000-0000-4000-8000-000000000098', 'sp_respond_invitation', { invitation_id: invitation.id, accept: true });
     const [p] = (await db.query<Row>("select p.role, m.member_role from public.profiles p join public.organization_members m on m.user_id = p.id where p.id = '10000000-0000-4000-8000-000000000098'")).rows;
     expect(p).toEqual({ role: 'supervisor', member_role: 'supervisor' });
   });
@@ -449,6 +452,8 @@ describe('security review regressions (docs/SECURITY.md §6)', () => {
     const manager = '10000000-0000-4000-8000-000000000097';
     await rpc(db, USERS.laura, 'sp_invite_member', { organization_id: ORGS.nova, email: 'gerente.h1@test.invalid', member_role: 'manager' });
     await signUp(manager, 'gerente.h1@test.invalid', 'company', 'Gerente H1');
+    const [invitation] = await rpc<Json[]>(db, manager, 'sp_my_invitations');
+    await rpc(db, manager, 'sp_respond_invitation', { invitation_id: invitation.id, accept: true });
     expect(await memberRole(ORGS.nova, manager)).toBe('manager');
 
     // (a) a manager can neither demote the owner through an invitation nor remove them.
@@ -498,18 +503,24 @@ describe('security review regressions (docs/SECURITY.md §6)', () => {
     await signUp(founder, 'fundadora.h1@test.invalid', 'company', 'Fundadora');
     const [profile] = (await db.query<Row>('select role from public.profiles where id = $1', [founder])).rows;
     expect(profile.role).toBe('company');
-    expect(await rpc<Json>(db, founder, 'sp_accept_invitations')).toEqual({ accepted: 0 });
+    expect(await rpc<Json[]>(db, founder, 'sp_my_invitations')).toEqual([]);
     expect(await memberRole(eveOrg as string, founder)).toBeNull();
 
     await rpc(db, USERS.admin, 'sp_admin_set_org_status', { organization_id: eveOrg, status: 'verified' });
-    expect(await rpc<Json>(db, founder, 'sp_accept_invitations')).toEqual({ accepted: 1 });
+    const [invitation] = await rpc<Json[]>(db, founder, 'sp_my_invitations');
+    expect(invitation.organization_id).toBe(eveOrg);
+    await rpc(db, founder, 'sp_respond_invitation', { invitation_id: invitation.id, accept: true });
+    expect(await memberRole(eveOrg as string, founder)).toBe('supervisor');
   });
 
-  it('H-1 · a company account without an organization joins through its invitation on sign-in', async () => {
+  it('H-1 · a company account without an organization joins only by accepting its invitation', async () => {
     const person = '10000000-0000-4000-8000-000000000095';
     await signUp(person, 'sin.org.h1@test.invalid', 'company', 'Sin Organización');
     await rpc(db, USERS.laura, 'sp_invite_member', { organization_id: ORGS.nova, email: 'sin.org.h1@test.invalid', member_role: 'supervisor' });
-    expect(await rpc<Json>(db, person, 'sp_accept_invitations')).toEqual({ accepted: 1 });
+    expect(await rpc<Json>(db, person, 'sp_accept_invitations')).toEqual({ accepted: 0 });
+    expect(await memberRole(ORGS.nova, person)).toBeNull();
+    const [invitation] = await rpc<Json[]>(db, person, 'sp_my_invitations');
+    await rpc(db, person, 'sp_respond_invitation', { invitation_id: invitation.id, accept: true });
     expect(await memberRole(ORGS.nova, person)).toBe('supervisor');
   });
 
@@ -1784,5 +1795,158 @@ describe('university sign-up link (pilot readiness)', () => {
       expect((await db.query<{ ok: boolean }>(`select has_function_privilege($1, 'public.sp_new_join_token()', 'execute') as ok`, [role])).rows[0].ok).toBe(false);
     }
     expect((await db.query<{ ok: boolean }>(`select has_function_privilege('anon', 'public.sp_join_university(jsonb)', 'execute') as ok`)).rows[0].ok).toBe(false);
+  });
+});
+
+describe('residual risks R-1, R-3 and R-5 (docs/SECURITY.md §6)', () => {
+  const ID = (n: number) => `10000000-0000-4000-8000-0000000006${String(n).padStart(2, '0')}`;
+  const signUp = (id: string, email: string, accountType: string, fullName: string) =>
+    db.query('insert into auth.users(id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)',
+      [id, email, JSON.stringify({ full_name: fullName, account_type: accountType })]);
+  const memberRole = async (org: string, user: string) =>
+    (await db.query<Row>('select member_role from public.organization_members where organization_id = $1 and user_id = $2', [org, user])).rows[0]?.member_role ?? null;
+  const profileRole = async (user: string) => (await db.query<Row>('select role from public.profiles where id = $1', [user])).rows[0]?.role;
+  const notices = async (user: string, kind: string) =>
+    (await db.query<Row>('select params from public.notifications where user_id = $1 and kind = $2 order by created_at', [user, kind])).rows.map((r) => r.params as Json);
+
+  it('R-1 · signing up never joins an organization; the invitation waits for an answer', async () => {
+    await rpc(db, USERS.laura, 'sp_invite_member', { organization_id: ORGS.nova, email: 'r1.supervisora@test.invalid', member_role: 'supervisor' });
+    await signUp(ID(1), 'r1.supervisora@test.invalid', 'company', 'Supervisora R1');
+    expect(await profileRole(ID(1))).toBe('company');
+    expect(await memberRole(ORGS.nova, ID(1))).toBeNull();
+    // Old app versions still call this after sign-in: it accepts nothing.
+    expect(await rpc<Json>(db, ID(1), 'sp_accept_invitations')).toEqual({ accepted: 0 });
+    expect(await memberRole(ORGS.nova, ID(1))).toBeNull();
+
+    const [invitation] = await rpc<Json[]>(db, ID(1), 'sp_my_invitations');
+    expect(invitation).toMatchObject({ organization_id: ORGS.nova, organization_name: expect.any(String), organization_kind: 'company',
+      member_role: 'supervisor', invited_by: expect.any(String), can_accept: true });
+    // Nobody else can see or answer it.
+    expect((await rpc<Json[]>(db, USERS.hector, 'sp_my_invitations')).map((i) => i.id)).not.toContain(invitation.id);
+    await expectSpError(rpc(db, USERS.hector, 'sp_respond_invitation', { invitation_id: invitation.id, accept: true }), 'not_found', '');
+
+    expect(await rpc<Json>(db, ID(1), 'sp_respond_invitation', { invitation_id: invitation.id, accept: true })).toEqual({ status: 'accepted', organization_id: ORGS.nova });
+    expect(await memberRole(ORGS.nova, ID(1))).toBe('supervisor');
+    expect(await profileRole(ID(1))).toBe('supervisor');
+    expect(await rpc<Json[]>(db, ID(1), 'sp_my_invitations')).toEqual([]);
+    await expectSpError(rpc(db, ID(1), 'sp_respond_invitation', { invitation_id: invitation.id, accept: true }), 'not_found', '');
+    expect(await notices(USERS.laura, 'invitation_accepted')).toContainEqual(expect.objectContaining({ person: 'Supervisora R1' }));
+  });
+
+  it('R-1 · a declined invitation attaches nobody, tells the inviter and can be sent again', async () => {
+    await signUp(ID(2), 'r1.declina@test.invalid', 'company', 'Declina R1');
+    await rpc(db, USERS.laura, 'sp_invite_member', { organization_id: ORGS.nova, email: 'r1.declina@test.invalid', member_role: 'manager' });
+    // An account that could accept is told inside the platform.
+    expect(await notices(ID(2), 'organization_invitation')).toEqual([expect.objectContaining({ role: 'manager', invited_by: expect.any(String) })]);
+    const [invitation] = await rpc<Json[]>(db, ID(2), 'sp_my_invitations');
+    expect(await rpc<Json>(db, ID(2), 'sp_respond_invitation', { invitation_id: invitation.id, accept: false })).toEqual({ status: 'declined' });
+    expect(await memberRole(ORGS.nova, ID(2))).toBeNull();
+    expect(await notices(USERS.laura, 'invitation_declined')).toContainEqual(expect.objectContaining({ person: 'Declina R1' }));
+    const [{ status }] = (await db.query<Row>('select status from public.invitations where id = $1', [invitation.id])).rows;
+    expect(status).toBe('declined');
+    expect(await rpc<Json>(db, USERS.laura, 'sp_invite_member', { organization_id: ORGS.nova, email: 'r1.declina@test.invalid', member_role: 'manager' })).toEqual({ status: 'invited' });
+  });
+
+  it('R-1 · students never see staff invitations; members of another organization must leave first', async () => {
+    // Earlier tests may have invited these addresses already.
+    const invite = (email: string) => rpc(db, USERS.laura, 'sp_invite_member', { organization_id: ORGS.nova, email, member_role: 'supervisor' })
+      .catch((e: Error) => { if (!/already_invited/.test(e.message)) throw e; });
+    await invite('maria.torres@demo.skillpass.invalid');
+    expect(await rpc<Json[]>(db, USERS.maria, 'sp_my_invitations')).toEqual([]);
+    expect(await notices(USERS.maria, 'organization_invitation')).toEqual([]);
+
+    await invite('hector.aguilar@demo.skillpass.invalid');
+    const invitation = (await rpc<Json[]>(db, USERS.hector, 'sp_my_invitations')).find((i) => i.organization_id === ORGS.nova)!;
+    expect(invitation.can_accept).toBe(false);
+    await expectSpError(rpc(db, USERS.hector, 'sp_respond_invitation', { invitation_id: invitation.id, accept: true }), 'already_in_organization', '');
+    expect(await memberRole(ORGS.nova, USERS.hector)).toBeNull();
+    expect(await memberRole(ORGS.bajio, USERS.hector)).toBe('supervisor');
+  });
+
+  it('R-1 · a member may leave, except the last owner and a supervisor of an open challenge', async () => {
+    await expectSpError(rpc(db, USERS.laura, 'sp_leave_organization', { organization_id: ORGS.nova }), 'leave_last_owner', '');
+    await expectSpError(rpc(db, USERS.carlos, 'sp_leave_organization', { organization_id: ORGS.nova }), 'leave_supervises_challenges', '');
+    await expectSpError(rpc(db, USERS.maria, 'sp_leave_organization', { organization_id: ORGS.nova }), 'not_found', '');
+
+    expect(await rpc<Json>(db, ID(1), 'sp_leave_organization', { organization_id: ORGS.nova })).toEqual({ id: ORGS.nova });
+    expect(await memberRole(ORGS.nova, ID(1))).toBeNull();
+    const [audit] = (await db.query<Row>("select action, subject_id from public.audit_logs where action = 'member_left' order by created_at desc limit 1")).rows;
+    expect(audit).toEqual({ action: 'member_left', subject_id: ID(1) });
+  });
+
+  it('R-1 · the new functions are callable only by signed-in users, the helpers by nobody', async () => {
+    const can = async (role: string, fn: string) =>
+      (await db.query<{ v: boolean }>("select has_function_privilege($1, $2, 'execute') as v", [role, fn])).rows[0].v;
+    for (const fn of ['public.sp_my_invitations(jsonb)', 'public.sp_respond_invitation(jsonb)', 'public.sp_leave_organization(jsonb)']) {
+      expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: true });
+    }
+    for (const fn of ['public.sp_invitation_fits(text,text)', 'public.sp_publication_rank(text)', 'public.sp_tighten_credential_publication()', 'public.sp_guard_challenge_competencies()']) {
+      expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: false });
+    }
+  });
+
+  it('R-3 · competencies freeze while the challenge has applications that were not withdrawn', async () => {
+    const created = await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title: 'Reto R-3 con competencias fijas' }));
+    await rpc(db, USERS.laura, 'sp_set_challenge_status', { challenge_id: created.id, status: 'recruiting' });
+    // Before anyone applies, competencies change freely.
+    await rpc(db, USERS.laura, 'sp_save_challenge', challengeInput({ id: created.id, title: 'Reto R-3 con competencias fijas',
+      competencies: [{ competency_id: COMP(5), required_level: 3 }, { competency_id: COMP(20), required_level: 4 }] }));
+    const application = await rpc<Json>(db, USERS.jorge, 'sp_apply', { challenge_id: created.id, motivation: 'Quiero participar en el reto de competencias fijas.' });
+
+    const save = (competencies: Json[], extra: Json = {}) =>
+      rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ id: created.id, title: 'Reto R-3 con competencias fijas', competencies, ...extra }));
+    const same = [{ competency_id: COMP(5), required_level: 3 }, { competency_id: COMP(20), required_level: 4 }];
+    // Everything else still saves, with the same competencies.
+    await save(same, { summary: 'Resumen actualizado después de la primera postulación.' });
+    await expectSpError(save([...same, { competency_id: COMP(1), required_level: 3 }]), 'competencies_locked', 'competencies');
+    await expectSpError(save([same[0]]), 'competencies_locked', 'competencies');
+    await expectSpError(save([same[0], { competency_id: COMP(20), required_level: 5 }]), 'competencies_locked', 'competencies');
+    const levels = (await db.query<Row>('select required_level from public.challenge_competencies where challenge_id = $1 order by required_level', [created.id])).rows;
+    expect(levels).toEqual([{ required_level: 3 }, { required_level: 4 }]);
+
+    // AINDEV may still correct them; once every application is withdrawn, the company can too.
+    await rpc(db, USERS.admin, 'sp_save_challenge', challengeInput({ id: created.id, title: 'Reto R-3 con competencias fijas', competencies: same.slice(0, 1) }));
+    await rpc(db, USERS.jorge, 'sp_withdraw_application', { application_id: application.id });
+    await save(same);
+  });
+
+  it('R-5 · a stricter publication policy reaches credentials already issued, and never loosens them', async () => {
+    const title = 'Reto R-5 que se vuelve confidencial';
+    const created = await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title }));
+    await rpc(db, USERS.laura, 'sp_set_challenge_status', { challenge_id: created.id, status: 'recruiting' });
+    const application = await rpc<Json>(db, USERS.camila, 'sp_apply', { challenge_id: created.id, motivation: 'Quiero aportar al reto que luego será confidencial.' });
+    await rpc(db, USERS.laura, 'sp_decide_application', { application_id: application.id, decision: 'accept' });
+    const [{ id: deliverableId }] = (await db.query<{ id: string }>('select id from public.challenge_deliverables where challenge_id = $1', [created.id])).rows;
+    const task = await rpc<Json>(db, USERS.camila, 'sp_save_task', { challenge_id: created.id, title: 'Diagnóstico inicial', deliverable_id: deliverableId });
+    const evidence = await rpc<Json>(db, USERS.camila, 'sp_add_evidence', { challenge_id: created.id, title: 'Diagnóstico publicado', kind: 'link',
+      url: 'https://example.com/diagnostico', task_id: task.id, deliverable_id: deliverableId });
+    const vath = await rpc<Json>(db, USERS.camila, 'sp_save_vath', { challenge_id: created.id, activity_date: '2026-09-26', activity: 'Diagnóstico', description: 'Diagnóstico del proceso con el equipo de planta.', hours: 3, evidence_ids: [evidence.id] });
+    const request = await rpc<Json>(db, USERS.camila, 'sp_submit_for_validation', { challenge_id: created.id });
+    const done = await rpc<Json>(db, USERS.carlos, 'sp_complete_validation', {
+      request_id: request.request_id, vath: [{ id: vath.id, decision: 'verify' }], evidence: [{ id: evidence.id, decision: 'approve' }],
+      competencies: [{ competency_id: COMP(5), level: 4 }, { competency_id: COMP(20), level: 3 }], issue_credential: true,
+    });
+    await rpc(db, USERS.camila, 'sp_set_evidence_visibility', { id: evidence.id, is_public: true });
+    const publicView = async () => (await rpc<Json>(db, null, 'sp_public_credential', { code: done.credential_code })).credential;
+    expect(await publicView()).toMatchObject({ confidential: false, challenge_title: title, public_evidence: [expect.objectContaining({ id: evidence.id })] });
+
+    // The company tightens publication while the challenge is still running.
+    await rpc(db, USERS.laura, 'sp_save_challenge', challengeInput({ id: created.id, title, publication_policy: 'summary_only' }));
+    expect(await publicView()).toMatchObject({ confidential: false, challenge_title: title, public_evidence: [] });
+    await rpc(db, USERS.laura, 'sp_save_challenge', challengeInput({ id: created.id, title, publication_policy: 'confidential', confidentiality: 'confidential' }));
+    const masked = await publicView();
+    expect(masked).toMatchObject({ confidential: true, challenge_title: null, organization_name: null, supervisor_name: null, public_evidence: [] });
+    expect(JSON.stringify(masked)).not.toContain(title);
+    expect((await notices(USERS.camila, 'credential_publication_tightened')).map((p) => p.code)).toEqual([done.credential_code, done.credential_code]);
+    const audit = (await db.query<Row>("select before, after from public.audit_logs where action = 'credential_publication_tightened' and subject_id = $1 order by created_at", [USERS.camila])).rows;
+    expect(audit.map((a) => [(a.before as Json).publication_policy, (a.after as Json).publication_policy])).toEqual([['public_allowed', 'summary_only'], ['summary_only', 'confidential']]);
+
+    // Loosening the challenge again does not unmask what was issued under the stricter rule.
+    await rpc(db, USERS.laura, 'sp_save_challenge', challengeInput({ id: created.id, title, publication_policy: 'public_allowed', confidentiality: 'public' }));
+    expect((await publicView()).confidential).toBe(true);
+
+    // The snapshot stays immutable otherwise: no loosening and no other change, even for the database owner.
+    await expectError(db.query("update public.credentials set snapshot = jsonb_set(snapshot, '{publication_policy}', '\"public_allowed\"') where code = $1", [done.credential_code]), /credential_immutable/);
+    await expectError(db.query("update public.credentials set snapshot = jsonb_set(jsonb_set(snapshot, '{publication_policy}', '\"confidential\"'), '{challenge_title}', '\"Otro\"') where code = 'SKP-2026-4A7C-91D2'"), /credential_immutable/);
   });
 });

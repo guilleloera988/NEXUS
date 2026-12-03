@@ -191,6 +191,19 @@ export interface AuditEntry {
   subject_name: string | null;
 }
 
+/** An organization invitation waiting for the signed-in person's answer (sp_my_invitations). */
+export interface PendingInvitation {
+  id: string;
+  organization_id: string;
+  organization_name: string;
+  organization_kind: 'company' | 'university';
+  member_role: string;
+  invited_by: string | null;
+  created_at: string;
+  /** False while the person already belongs to an organization of that kind. */
+  can_accept: boolean;
+}
+
 export interface ChallengeDetail {
   challenge: Challenge;
   competencies: Competency[];

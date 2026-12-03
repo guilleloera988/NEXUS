@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Building2, QrCode as QrIcon, X } from 'lucide-react';
 import { removeMember, revokeInvitation } from '@/actions/profile';
+import { LeaveOrganizationButton } from '@/components/invitations';
 import { InviteMemberForm, OrganizationForm } from '@/components/profile-client';
 import { QrCode } from '@/components/qr-code';
 import { JoinLinkSettings } from '@/components/university-join-link';
@@ -92,7 +93,8 @@ export default async function OrganizationPage() {
               <UniversityDomainsForm organizationId={org.id} domains={org.student_email_domains} />
             </Card>
           )}
-          <Card title={O.members}>
+          <Card title={O.members} action={data.my_role && (data.my_role !== 'owner' || data.members.filter((m) => m.member_role === 'owner').length > 1)
+            ? <LeaveOrganizationButton organizationId={org.id} organizationName={org.name} /> : undefined}>
             <ul className="space-y-3">
               {data.members.map((m) => (
                 <li key={m.user_id} className="flex items-center gap-3">

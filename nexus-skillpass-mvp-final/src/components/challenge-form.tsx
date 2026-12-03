@@ -73,8 +73,10 @@ function Select({ label, value, onChange, options, required, help, placeholder, 
   );
 }
 
-export function ChallengeForm({ organizationId, organizationVerified, challenge, competencies: initialCompetencies, deliverables: initialDeliverables, catalog, supervisors }: {
+export function ChallengeForm({ organizationId, organizationVerified, challenge, competencies: initialCompetencies, deliverables: initialDeliverables, catalog, supervisors, competenciesLocked = false }: {
   organizationId: string; organizationVerified: boolean; challenge?: Challenge; competencies?: Competency[]; deliverables?: Deliverable[];
+  /** Applicants were scored against these competencies, so they no longer change (security review R-3). */
+  competenciesLocked?: boolean;
   catalog: Competency[]; supervisors: { user_id: string; full_name: string; member_role: string }[];
 }) {
   const { t, locale } = useI18n();
@@ -164,23 +166,24 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
       </Section>
 
       <Section title={S.competencies} note={strict ? t.challenges.requiredNote : pub}>
+        {competenciesLocked && <p className="mb-3 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-700">{F.competenciesLocked}</p>}
         <ul className="space-y-2">
           {comps.map((c, i) => (
             <li key={i} className="grid gap-2 sm:grid-cols-[1fr_14rem_auto]">
               <label className="sr-only" htmlFor={`comp-${i}`}>{t.challenges.competency}</label>
-              <select id={`comp-${i}`} className="select" value={c.competency_id} onChange={(e) => setComps((p) => p.map((x, j) => (j === i ? { ...x, competency_id: e.target.value } : x)))}>
+              <select id={`comp-${i}`} className="select" value={c.competency_id} disabled={competenciesLocked} onChange={(e) => setComps((p) => p.map((x, j) => (j === i ? { ...x, competency_id: e.target.value } : x)))}>
                 <option value="">{t.common.select}</option>
                 {available(c.competency_id).map((k) => <option key={k.id} value={k.id}>{competencyName(locale, k)} · {t.enums.category[k.category]}</option>)}
               </select>
               <label className="sr-only" htmlFor={`lvl-${i}`}>{F.requiredLevel}</label>
-              <select id={`lvl-${i}`} className="select" value={c.required_level} onChange={(e) => setComps((p) => p.map((x, j) => (j === i ? { ...x, required_level: Number(e.target.value) } : x)))}>
+              <select id={`lvl-${i}`} className="select" value={c.required_level} disabled={competenciesLocked} onChange={(e) => setComps((p) => p.map((x, j) => (j === i ? { ...x, required_level: Number(e.target.value) } : x)))}>
                 {([1, 2, 3, 4, 5] as const).map((l) => <option key={l} value={l}>{F.requiredLevel}: {l} · {t.rubric.levels[l].label}</option>)}
               </select>
-              <button type="button" className="btn-ghost" onClick={() => setComps((p) => p.filter((_, j) => j !== i))} aria-label={t.common.remove}><Trash2 className="size-4" aria-hidden /></button>
+              {!competenciesLocked && <button type="button" className="btn-ghost" onClick={() => setComps((p) => p.filter((_, j) => j !== i))} aria-label={t.common.remove}><Trash2 className="size-4" aria-hidden /></button>}
             </li>
           ))}
         </ul>
-        {comps.length < 10 && (
+        {comps.length < 10 && !competenciesLocked && (
           <button type="button" className="btn-outline btn-sm" onClick={() => setComps((p) => [...p, { competency_id: '', required_level: 3 }])}><Plus className="size-4" aria-hidden /> {F.addCompetency}</button>
         )}
       </Section>

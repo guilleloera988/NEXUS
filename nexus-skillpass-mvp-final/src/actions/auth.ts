@@ -66,7 +66,6 @@ export async function login(_prev: ActionState, fd: FormData): Promise<ActionSta
       throw new AppError('invalid_credentials', 401);
     }
     await clearAuthCookies();
-    await supabase.rpc('sp_accept_invitations', { p: {} });
   });
   if (result.ok) redirect(next);
   return result;
