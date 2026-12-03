@@ -191,6 +191,17 @@ export interface AuditEntry {
   subject_name: string | null;
 }
 
+/** What deleting the account would do (sp_account_deletion_preview). */
+export interface DeletionPreview {
+  blockers: string[];
+  active_credentials: number;
+  active_participations: number;
+  open_applications: number;
+  organizations: string[];
+  draft_files: string[];
+  kept_files: number;
+}
+
 /** An organization invitation waiting for the signed-in person's answer (sp_my_invitations). */
 export interface PendingInvitation {
   id: string;

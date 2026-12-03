@@ -29,6 +29,8 @@ export const LIMITS = {
   demo: { name: 'demo', limit: 30, windowSeconds: 60 },
   emailCron: { name: 'email-cron', limit: 4, windowSeconds: 60 },
   openBadge: { name: 'open-badge', limit: 20, windowSeconds: 60 },
+  dataExport: { name: 'data-export', limit: 10, windowSeconds: 3600 },
+  accountDeletion: { name: 'account-delete', limit: 5, windowSeconds: 900 },
 } as const satisfies Record<string, { name: string; limit: number; windowSeconds: number }>;
 
 export interface AttemptCheck {

@@ -26,7 +26,7 @@ Público: `/` (landing), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[cód
 
 ## Paso 2 · Perfil de talento
 
-`/profile`: tarjeta de identidad, mini SkillPass (VATH, proyectos, competencias verificadas), **Competencias verificadas** (con nivel y etiqueta de rúbrica) separadas de **Habilidades declaradas** (sólo las aún no verificadas), intereses, retos con estado y resumen VATH. `?edit=1` abre el formulario. Bajo «Universidad» se ve el estado de la vinculación: verificada (por correo institucional o por la universidad), solicitud pendiente (no cuenta en la analítica de la universidad ni se muestra en el SkillPass público), no aprobada o retirada por la universidad.
+`/profile`: tarjeta de identidad, mini SkillPass (VATH, proyectos, competencias verificadas), **Competencias verificadas** (con nivel y etiqueta de rúbrica) separadas de **Habilidades declaradas** (sólo las aún no verificadas), intereses, retos con estado y resumen VATH. `?edit=1` abre el formulario. Al final, «Tus datos y tu cuenta» (para todos los roles): «Descargar mis datos» (JSON) y «Eliminar mi cuenta», que antes de pedir la contraseña dice qué pasará (credenciales que se revocan, retos y postulaciones que se dejan, organizaciones, lo que se conserva) o qué lo impide. Bajo «Universidad» se ve el estado de la vinculación: verificada (por correo institucional o por la universidad), solicitud pendiente (no cuenta en la analítica de la universidad ni se muestra en el SkillPass público), no aprobada o retirada por la universidad.
 
 ## Paso 3 · Retos y matching
 

@@ -9,6 +9,7 @@ import { LEGAL_VERSION, legalEntity } from '@/lib/legal/config';
 import { fdBool, fdString, runAction } from '@/lib/server/action';
 import { DEMO_COOKIE } from '@/lib/server/demo-session';
 import { SIGNUP_EMAIL_COOKIE } from '@/lib/server/auth-cookies';
+import { read, requireSession, write } from '@/lib/server/backend';
 import { appOrigin, supabaseConfig } from '@/lib/server/env';
 import { AppError } from '@/lib/server/errors';
 import { LIMITS, clientNetwork, emailIdentity, limitAttempts, recordAttempts } from '@/lib/server/rate-limit';
@@ -168,6 +169,35 @@ export async function resetPassword(_prev: ActionState, fd: FormData): Promise<A
     if (error) throw new AppError(error.code === 'same_password' ? 'same_password' : 'weak_password', 400);
   });
   if (result.ok) redirect('/dashboard');
+  return result;
+}
+
+/** "Eliminar mi cuenta": the password confirms it is the person; the database decides what may go (sp_delete_my_account). */
+export async function deleteMyAccount(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const result = await runAction(async () => {
+    const session = await requireSession();
+    await limitAttempts([{ rule: LIMITS.accountDeletion, id: session.userId }]);
+    if (!fdBool(fd, 'confirm')) throw new AppError('field_required', 400, 'confirm');
+    if (session.mode === 'supabase') {
+      if (!session.email) throw new AppError('forbidden', 403);
+      const supabase = await supabaseServer();
+      const { error } = await supabase.auth.signInWithPassword({ email: session.email, password: fdString(fd, 'password') });
+      if (error) throw new AppError('wrong_password', 400, 'password');
+      // Draft files are only the person's; Storage lets the owner delete them (reviewed files stay with the challenge).
+      const preview = await read<{ draft_files: string[] }>('sp_account_deletion_preview');
+      if (preview.draft_files.length > 0) await supabase.storage.from('evidence').remove(preview.draft_files);
+    }
+    await write('sp_delete_my_account', { confirm: 'delete' });
+    await clearAuthCookies();
+    if (session.mode === 'supabase') {
+      try {
+        await (await supabaseServer()).auth.signOut({ scope: 'local' });
+      } catch {
+        /* the user no longer exists; the local session is cleared anyway */
+      }
+    }
+  }, { revalidate: false });
+  if (result.ok) redirect('/login?notice=account_deleted');
   return result;
 }
 

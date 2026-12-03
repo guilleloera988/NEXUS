@@ -1950,3 +1950,144 @@ describe('residual risks R-1, R-3 and R-5 (docs/SECURITY.md §6)', () => {
     await expectError(db.query("update public.credentials set snapshot = jsonb_set(jsonb_set(snapshot, '{publication_policy}', '\"confidential\"'), '{challenge_title}', '\"Otro\"') where code = 'SKP-2026-4A7C-91D2'"), /credential_immutable/);
   });
 });
+
+describe('download my data and delete my account (C11)', () => {
+  const ID = (n: number) => `10000000-0000-4000-8000-0000000005${String(n).padStart(2, '0')}`;
+  const signUp = (id: string, email: string, accountType: string, fullName: string) =>
+    db.query('insert into auth.users(id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)',
+      [id, email, JSON.stringify({ full_name: fullName, account_type: accountType })]);
+  const profile = async (id: string) => (await db.query<Row>('select * from public.profiles where id = $1', [id])).rows[0] ?? null;
+  const authUser = async (id: string) => (await db.query<Row>('select id from auth.users where id = $1', [id])).rows[0] ?? null;
+  const can = async (role: string, fn: string) =>
+    (await db.query<{ v: boolean }>("select has_function_privilege($1, $2, 'execute') as v", [role, fn])).rows[0].v;
+
+  it('exports everything about the caller, and only the caller', async () => {
+    const data = await rpc<Json>(db, USERS.maria, 'sp_export_my_data');
+    expect(data).toMatchObject({ format: 'skillpass-personal-data', version: 1, account: { id: USERS.maria, email: 'maria.torres@demo.skillpass.invalid' } });
+    expect(data.profile).toMatchObject({ id: USERS.maria, full_name: expect.stringContaining('María') });
+    for (const key of ['declared_skills', 'applications', 'participations', 'evidence', 'hours', 'validations', 'competency_assessments', 'credentials', 'audit_log']) {
+      expect(data[key], key).toEqual(expect.any(Array));
+    }
+    expect(data.applications.length).toBeGreaterThan(0);
+    expect(data.evidence.length).toBeGreaterThan(0);
+    expect(data.credentials.map((c: Json) => c.code)).toContain('SKP-2026-4A7C-91D2');
+    // Nothing that belongs to someone else: every evidence row and credential is hers.
+    const own = (await db.query<Row>('select count(*)::int as n from public.evidence where student_id = $1', [USERS.maria])).rows[0].n;
+    expect(data.evidence).toHaveLength(own as number);
+    expect(JSON.stringify(data)).not.toContain('diego.ramirez');
+    // Another person gets their own export.
+    expect((await rpc<Json>(db, USERS.laura, 'sp_export_my_data')).account.id).toBe(USERS.laura);
+  });
+
+  it('only signed-in users may call the three RPCs; the internals stay closed', async () => {
+    for (const fn of ['public.sp_export_my_data(jsonb)', 'public.sp_account_deletion_preview(jsonb)', 'public.sp_delete_my_account(jsonb)']) {
+      expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: true });
+    }
+    for (const fn of ['public.sp_account_deletion_blockers(uuid)', 'public.sp_forget_account(uuid)', 'public.sp_on_auth_user_deleted()']) {
+      expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: false });
+    }
+    await expectError(rpc(db, null, 'sp_export_my_data'), /permission denied/);
+  });
+
+  it('lists what blocks a deletion, and the database enforces it', async () => {
+    const blockers = async (id: string) => (await db.query<{ b: string[] }>('select public.sp_account_deletion_blockers($1) as b', [id])).rows[0].b;
+    expect(await blockers(USERS.laura)).toEqual(expect.arrayContaining(['delete_demo_account', 'delete_last_owner']));
+    expect(await blockers(USERS.carlos)).toEqual(expect.arrayContaining(['delete_supervises_challenges']));
+    expect(await blockers(USERS.admin)).toEqual(expect.arrayContaining(['delete_admin_account']));
+    const preview = await rpc<Json>(db, USERS.maria, 'sp_account_deletion_preview');
+    expect(preview).toMatchObject({ blockers: ['delete_demo_account'], active_credentials: expect.any(Number), organizations: [] });
+    await expectSpError(rpc(db, USERS.maria, 'sp_delete_my_account', { confirm: 'delete' }), 'delete_demo_account', '');
+    await expectSpError(rpc(db, USERS.maria, 'sp_delete_my_account', {}), 'invalid_field', 'confirm');
+    expect(await authUser(USERS.maria)).not.toBeNull();
+  });
+
+  it('deletes an account with no history completely and frees the e-mail address', async () => {
+    await signUp(ID(1), 'c11.sin.historia@test.invalid', 'student', 'Sin Historia C11');
+    expect(await rpc<Json>(db, ID(1), 'sp_delete_my_account', { confirm: 'delete' })).toEqual({ status: 'deleted' });
+    expect(await authUser(ID(1))).toBeNull();
+    expect(await profile(ID(1))).toBeNull();
+    const [audit] = (await db.query<Row>("select actor_id, entity_id from public.audit_logs where action = 'account_deleted' and entity_id = $1", [ID(1)])).rows;
+    expect(audit).toEqual({ actor_id: null, entity_id: ID(1) });
+    await signUp(ID(2), 'c11.sin.historia@test.invalid', 'student', 'Otra persona C11');
+    expect((await profile(ID(2)))?.full_name).toBe('Otra persona C11');
+  });
+
+  it('anonymizes an account with history: work stays with the challenge, the person and their credentials go', async () => {
+    const student = ID(3);
+    await signUp(student, 'c11.con.historia@test.invalid', 'student', 'Con Historia C11');
+    // Onboarding done, with personal fields that must not survive the deletion.
+    await db.query("update public.profiles set onboarding_completed = true, career = 'Ingeniería Industrial', semester = 6, headline = 'Titular personal', bio = 'Biografía personal' where id = $1", [student]);
+    await db.query('insert into public.declared_skills(student_id, competency_id) values ($1, $2)', [student, COMP(5)]);
+    await rpc(db, student, 'sp_update_privacy', { skillpass_public: true });
+    // A finished challenge with a credential, and a second one still in progress.
+    const issue = async (title: string) => {
+      const created = await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title }));
+      await rpc(db, USERS.laura, 'sp_set_challenge_status', { challenge_id: created.id, status: 'recruiting' });
+      const application = await rpc<Json>(db, student, 'sp_apply', { challenge_id: created.id, motivation: 'Quiero participar y aprender con el equipo de planta.' });
+      await rpc(db, USERS.laura, 'sp_decide_application', { application_id: application.id, decision: 'accept' });
+      return created.id as string;
+    };
+    const done = await issue('Reto C11 terminado');
+    const [{ id: deliverableId }] = (await db.query<{ id: string }>('select id from public.challenge_deliverables where challenge_id = $1', [done])).rows;
+    const task = await rpc<Json>(db, student, 'sp_save_task', { challenge_id: done, title: 'Diagnóstico', deliverable_id: deliverableId });
+    const evidence = await rpc<Json>(db, student, 'sp_add_evidence', { challenge_id: done, title: 'Diagnóstico entregado', kind: 'link', url: 'https://example.com/c11', task_id: task.id, deliverable_id: deliverableId });
+    const vath = await rpc<Json>(db, student, 'sp_save_vath', { challenge_id: done, activity_date: '2026-09-27', activity: 'Diagnóstico', description: 'Diagnóstico del proceso con el equipo.', hours: 2, evidence_ids: [evidence.id] });
+    const request = await rpc<Json>(db, student, 'sp_submit_for_validation', { challenge_id: done });
+    const validated = await rpc<Json>(db, USERS.carlos, 'sp_complete_validation', {
+      request_id: request.request_id, vath: [{ id: vath.id, decision: 'verify' }], evidence: [{ id: evidence.id, decision: 'approve' }],
+      competencies: [{ competency_id: COMP(5), level: 4 }, { competency_id: COMP(20), level: 3 }], issue_credential: true,
+    });
+    expect((await rpc<Json>(db, null, 'sp_public_credential', { code: validated.credential_code })).credential).toBeTruthy();
+    const ongoing = await issue('Reto C11 en curso');
+    const draft = await rpc<Json>(db, student, 'sp_add_evidence', { challenge_id: ongoing, title: 'Borrador personal', kind: 'link', url: 'https://example.com/borrador',
+      task_id: (await rpc<Json>(db, student, 'sp_save_task', { challenge_id: ongoing, title: 'Primer avance', deliverable_id:
+        (await db.query<{ id: string }>('select id from public.challenge_deliverables where challenge_id = $1', [ongoing])).rows[0].id })).id,
+      deliverable_id: (await db.query<{ id: string }>('select id from public.challenge_deliverables where challenge_id = $1', [ongoing])).rows[0].id });
+
+    const preview = await rpc<Json>(db, student, 'sp_account_deletion_preview');
+    expect(preview).toMatchObject({ blockers: [], active_credentials: 1, active_participations: expect.any(Number) });
+    expect(await rpc<Json>(db, student, 'sp_delete_my_account', { confirm: 'delete' })).toEqual({ status: 'deleted' });
+
+    expect(await authUser(student)).toBeNull();
+    const p = await profile(student);
+    expect(p).toMatchObject({ full_name: 'Cuenta eliminada', headline: '', bio: '', career: '', semester: null, skillpass_public: false, open_to_opportunities: false });
+    expect((await db.query<Row>('select count(*)::int as n from public.declared_skills where student_id = $1', [student])).rows[0].n).toBe(0);
+    expect(p?.deleted_at).toBeTruthy();
+    expect(p?.slug).toMatch(/^cuenta-eliminada-/);
+    // A leftover access token can no longer act, nor read itself.
+    expect(await rpc(db, student, 'sp_me')).toBeNull();
+    await expectError(rpc(db, student, 'sp_update_privacy', { skillpass_public: true }), /profile_required/);
+    // Credentials are revoked and no longer verifiable.
+    const [credential] = (await db.query<Row>('select status, verification_enabled, revocation_reason from public.credentials where code = $1', [validated.credential_code])).rows;
+    expect(credential).toMatchObject({ status: 'revoked', verification_enabled: false });
+    expect(await rpc(db, null, 'sp_public_credential', { code: validated.credential_code })).toBeNull();
+    // Validated work stays with its challenge; the draft and the open participation go.
+    expect((await db.query<Row>('select status from public.evidence where id = $1', [evidence.id])).rows[0]).toEqual({ status: 'approved' });
+    expect((await db.query<Row>('select id from public.evidence where id = $1', [draft.id])).rows).toEqual([]);
+    expect((await db.query<Row>("select status from public.assignments where student_id = $1 and challenge_id = $2", [student, ongoing])).rows[0]).toEqual({ status: 'withdrawn' });
+    const motivations = (await db.query<Row>('select distinct motivation from public.applications where student_id = $1', [student])).rows;
+    expect(motivations).toEqual([{ motivation: 'Eliminado a petición de su titular.' }]);
+    // The company of the ongoing challenge is told.
+    const told = (await db.query<Row>("select params from public.notifications where user_id = $1 and kind = 'participant_left'", [USERS.laura])).rows;
+    expect(told).toContainEqual({ params: { challenge: 'Reto C11 en curso' } });
+    expect((await db.query<Row>('select count(*)::int as n from public.notifications where user_id = $1', [student])).rows[0].n).toBe(0);
+    const [audit] = (await db.query<Row>("select subject_id from public.audit_logs where action = 'account_anonymized' and entity_id = $1", [student])).rows;
+    expect(audit).toEqual({ subject_id: student });
+  });
+
+  it('deleting an Auth user from the dashboard forgets the account the same way', async () => {
+    const owner = ID(4);
+    await signUp(owner, 'c11.empresa@test.invalid', 'company', 'Empresa C11');
+    await rpc(db, owner, 'sp_complete_onboarding', { full_name: 'Empresa C11', organization_name: 'Empresa temporal C11', website: 'https://c11.example' });
+    const [{ organization_id: org }] = (await db.query<Row>('select organization_id from public.organization_members where user_id = $1', [owner])).rows;
+    await db.query('delete from auth.users where id = $1', [owner]);
+    expect(await authUser(owner)).toBeNull();
+    expect((await db.query<Row>('select count(*)::int as n from public.organization_members where user_id = $1', [owner])).rows[0].n).toBe(0);
+    const p = await profile(owner);
+    // With history (the audit log names the account) it stays as an anonymous record; otherwise it is gone.
+    if (p) expect(p).toMatchObject({ full_name: 'Cuenta eliminada' });
+    // The organization it left empty goes too when nothing else refers to it.
+    const orgRow = (await db.query<Row>('select id from public.organizations where id = $1', [org])).rows[0];
+    if (orgRow) expect((await db.query<Row>('select count(*)::int as n from public.audit_logs where organization_id = $1', [org])).rows[0].n).toBeGreaterThan(0);
+  });
+});

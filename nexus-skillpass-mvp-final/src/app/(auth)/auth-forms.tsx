@@ -21,7 +21,7 @@ function NotConfigured() {
   );
 }
 
-export function LoginForm({ next, configured, linkInvalid = false }: { next: string; configured: boolean; linkInvalid?: boolean }) {
+export function LoginForm({ next, configured, linkInvalid = false, accountDeleted = false }: { next: string; configured: boolean; linkInvalid?: boolean; accountDeleted?: boolean }) {
   const { t } = useI18n();
   const [state, action] = useActionState(login, IDLE);
   return (
@@ -31,6 +31,7 @@ export function LoginForm({ next, configured, linkInvalid = false }: { next: str
       <div className="mt-6">
         {!configured && <NotConfigured />}
         {linkInvalid && <Alert tone="gold" title={t.auth.linkInvalid.title} className="mb-5">{t.auth.linkInvalid.text}</Alert>}
+        {accountDeleted && <Alert tone="success" title={t.auth.accountDeleted.title} className="mb-5">{t.auth.accountDeleted.text}</Alert>}
         <form action={action} className="space-y-4">
           <input type="hidden" name="next" value={next} />
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />

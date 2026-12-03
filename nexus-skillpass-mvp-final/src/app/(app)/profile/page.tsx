@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Award, BadgeCheck, Briefcase, CalendarDays, Clock, GraduationCap, MapPin, Pencil, Sparkles } from 'lucide-react';
+import { AccountDataCard } from '@/components/account-data';
 import { StaffProfileForm, StudentProfileForm } from '@/components/profile-client';
 import { BrandMark } from '@/components/ui/brand';
 import { Avatar, Badge, Card, PageHeader, StatusBadge } from '@/components/ui/primitives';
 import { competencyName, formatHours } from '@/lib/format';
 import { getMessages } from '@/lib/i18n/server';
 import { getMe, read } from '@/lib/server/backend';
-import type { Lookups, MyUniversity, SkillPassMe } from '@/lib/types';
+import type { DeletionPreview, Lookups, MyUniversity, SkillPassMe } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -25,6 +26,11 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
   const { t, locale } = await getMessages();
   const P = t.profile;
   const editing = (await searchParams).edit === '1';
+  // Databases without migration 20261203000003 have no export or self-service deletion: the card is left out.
+  const deletion = editing ? null : await read<DeletionPreview>('sp_account_deletion_preview').catch(() => null);
+  const accountCard = deletion && (
+    <Card title={t.account.title} className="mt-6"><AccountDataCard preview={deletion} needsPassword={me.mode === 'supabase'} /></Card>
+  );
 
   if (me.profile.role !== 'student') {
     return (
@@ -45,6 +51,7 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
             )}
           </Card>
         </div>
+        {accountCard}
       </>
     );
   }
@@ -143,6 +150,7 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
           <Link href="/my-skillpass" className="btn-primary mt-4 w-full">{t.dashboard.student.openSkillpass}</Link>
         </Card>
       </div>
+      {accountCard}
     </>
   );
 }

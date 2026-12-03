@@ -69,10 +69,15 @@ Todas las cuentas aceptan la versión nueva la siguiente vez que entren; las ace
 7. **Responsabilidad y consumo** (términos, secciones 10, 11 y 13): limitación de responsabilidad, servicio
    en piloto y jurisdicción, frente a la Ley Federal de Protección al Consumidor.
 8. **Finalidades adicionales** (aviso, sección 3): novedades y encuestas. Quitarlas si AINDEV no las usará.
-9. **Baja de cuenta y conservación** (aviso, sección 7): hoy la baja se pide por correo y la hace AINDEV a
-   mano; el borrador promete hacerlo normalmente en 30 días. Ojo: la base no deja borrar una cuenta que ya
-   tiene historial (la bitácora es inmutable), así que la baja real consiste en anonimizar; falta construir
-   esa función (mejora C11 de [STATUS](STATUS.md#para-operar-un-piloto-real)).
+9. **Baja de cuenta y conservación** (aviso, sección 7): desde el 3 dic la baja es de autoservicio e
+   inmediata (Mi perfil → «Eliminar mi cuenta»), y también hay «Descargar mis datos» (derecho de acceso). Una
+   cuenta con historial se anonimiza en lugar de borrarse: se conservan, con el nombre «Cuenta eliminada», el
+   trabajo que una empresa ya revisó o validó (horas, evidencias entregadas y sus archivos, decisiones,
+   evaluaciones), la bitácora y el registro inmutable de cada credencial, que guarda el nombre con que se
+   emitió; las credenciales quedan revocadas y sin verificación pública. Confirmar que esa conservación cabe
+   en «obligación legal o para resolver una controversia», o decidir qué más borrar (por ejemplo, los
+   archivos de evidencias revisadas, que hoy sólo AINDEV puede quitar a mano). El aviso puede decir que la baja
+   es inmediata en lugar de «normalmente no mayor a 30 días».
 10. **Avisos e invitaciones por correo** (aviso, secciones 2, 3 y 5): cuando se enciendan los avisos por
     correo, los mensajes llevan el nombre de la persona y el título del reto, salen por Resend y cada quien
     puede apagarlos en Notificaciones. Una invitación llega a alguien que todavía no tiene cuenta ni ha
