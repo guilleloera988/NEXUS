@@ -144,6 +144,8 @@ código QR (migración `20261203000001`):
 - La aprobación automática conviene sólo cuando el enlace se comparte con los estudiantes (correo del grupo, aula
   virtual, clase), no en público: quien tenga el enlace queda vinculado. Si se filtra, basta con cambiarlo; el
   personal puede retirar a quien no corresponda.
+- En producción está activo desde el 3 dic (§9). La demo pública lo mostrará cuando su base reciba las migraciones
+  pendientes ([STATUS OI-13](STATUS.md#problemas-abiertos)).
 
 ## 4. Dominio, DNS y SSL (requiere autorización)
 
