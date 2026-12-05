@@ -8,7 +8,7 @@ import { AppError } from './errors';
 /*
  * Attempt limits shared by every server instance (migration 20261104000001). The counters live in the
  * database behind sp_rate_limit, which only answers callers that hold RATE_LIMIT_SECRET. Without the secret
- * or the migration (local DEMO, the public demo project) the limits are kept in this instance's memory.
+ * or the gate (local DEMO, a database without the migration) the limits are kept in this instance's memory.
  *
  * Per-network limits stay generous: a whole class can sign in from one campus address. The tighter ones
  * follow the account (an e-mail address or a user id).

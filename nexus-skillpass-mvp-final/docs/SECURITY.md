@@ -51,7 +51,7 @@ Actores: visitante anónimo, estudiante, compañero de equipo, empresa/superviso
   | Subir archivos de evidencia | — | 20 / min por usuario |
   | Entrar a la demo | 30 / min | — |
 
-  Sólo el servidor de la app usa `sp_rate_limit`: envía una compuerta derivada de `RATE_LIMIT_SECRET` (la base guarda sólo su SHA-256) y las llaves como HMAC-SHA256 con ese secreto, así que nadie puede consultar ni agotar desde fuera los contadores de otra persona, y la tabla no guarda correos ni IPs. Sin el secreto o sin la compuerta (DEMO local, proyecto de demo, base sin migrar) o si la base falla, la app usa el límite en memoria por instancia y deja de consultar la base durante un minuto. Bloquear por cuenta permite que alguien deje sin acceso unos minutos a otra persona escribiendo mal su contraseña a propósito; el CAPTCHA (pendiente) lo encarece. En Vercel, `x-forwarded-for` lo fija la plataforma y el cliente no puede falsearlo.
+  Sólo el servidor de la app usa `sp_rate_limit`: envía una compuerta derivada de `RATE_LIMIT_SECRET` (la base guarda sólo su SHA-256) y las llaves como HMAC-SHA256 con ese secreto, así que nadie puede consultar ni agotar desde fuera los contadores de otra persona, y la tabla no guarda correos ni IPs. Sin el secreto o sin la compuerta (DEMO local, base sin migrar) o si la base falla, la app usa el límite en memoria por instancia y deja de consultar la base durante un minuto. Bloquear por cuenta permite que alguien deje sin acceso unos minutos a otra persona escribiendo mal su contraseña a propósito; el CAPTCHA (pendiente) lo encarece. En Vercel, `x-forwarded-for` lo fija la plataforma y el cliente no puede falsearlo.
 
 ### 2.3 Sesiones
 
@@ -124,7 +124,7 @@ Hallazgos corregidos durante la revisión:
 
 | Riesgo | Mitigación recomendada |
 |---|---|
-| Sin CAPTCHA en registro, inicio de sesión y recuperación (el límite de intentos compartido está activo en producción desde el 3 nov; sin `RATE_LIMIT_SECRET` y su compuerta, como en la demo, es por instancia) | Agregar Cloudflare Turnstile y activarlo después en Supabase Auth. |
+| Sin CAPTCHA en registro, inicio de sesión y recuperación (el límite de intentos compartido está activo en producción desde el 3 nov y en la demo pública desde el 5 dic; sin `RATE_LIMIT_SECRET` y su compuerta, como en la DEMO local, es por instancia) | Agregar Cloudflare Turnstile y activarlo después en Supabase Auth. |
 | Antivirus listo en el código (`20261105000001`, `scanner/`) pero sin escáner desplegado: hasta entonces los archivos se guardan sin revisar | Desplegar `scanner/` (Fly.io), configurar `SCANNER_URL`/`SCANNER_TOKEN` en Vercel y encender `scan_required` (`scanner/README.md`). ClamAV detecta malware conocido; no sustituye a abrir archivos con cuidado. |
 | Políticas de contraseña/confirmación dependen de la configuración de Supabase Auth | Configurar longitud mínima ≥ 10, confirmación de email y protección de contraseñas filtradas. |
 | Modo DEMO `supabase` comparte estado entre visitantes | Usar un proyecto Supabase exclusivo de demo y re-sembrar periódicamente; nunca en el proyecto productivo. |
