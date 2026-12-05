@@ -8,6 +8,13 @@ export class AppError extends Error {
 }
 
 /**
+ * Supabase Auth refusing a request because too many came from one address. It counts this server's addresses,
+ * which every visitor shares, so it is a busy moment (a whole class signing in), never a wrong password.
+ */
+export const isAuthRateLimit = (error: { status?: number; code?: string } | null | undefined) =>
+  error?.status === 429 || error?.code === 'over_request_rate_limit';
+
+/**
  * Normalizes errors raised by PostgreSQL (PGlite or Supabase/PostgREST).
  * The RPC layer raises messages shaped "sp:<key>" with the field in DETAIL.
  */

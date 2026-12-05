@@ -26,7 +26,10 @@ export const LIMITS = {
   mfaVerifyHour: { name: 'mfa-verify-hour', limit: 20, windowSeconds: 3600 },
   mfaEnroll: { name: 'mfa-enroll', limit: 5, windowSeconds: 600 },
   upload: { name: 'upload', limit: 20, windowSeconds: 60 },
-  demo: { name: 'demo', limit: 30, windowSeconds: 60 },
+  // The public demo signs visitors in to shared demo accounts: a whole class enters, and switches personas,
+  // from one campus address. The local DEMO creates a database for each new visitor, so it stays tighter.
+  demo: { name: 'demo', limit: 120, windowSeconds: 60 },
+  demoLocal: { name: 'demo-local', limit: 30, windowSeconds: 60 },
   emailCron: { name: 'email-cron', limit: 4, windowSeconds: 60 },
   openBadge: { name: 'open-badge', limit: 20, windowSeconds: 60 },
   dataExport: { name: 'data-export', limit: 10, windowSeconds: 3600 },

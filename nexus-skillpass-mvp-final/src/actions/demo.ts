@@ -8,7 +8,7 @@ import { fdString, runAction } from '@/lib/server/action';
 import { createDemoScenario, demoScenarioExists } from '@/lib/server/demo-db';
 import { DEMO_COOKIE, signDemoSession, verifyDemoSession } from '@/lib/server/demo-session';
 import { demoMode, demoTtlHours } from '@/lib/server/env';
-import { AppError } from '@/lib/server/errors';
+import { AppError, isAuthRateLimit } from '@/lib/server/errors';
 import { LIMITS, clientNetwork, limitAttempts } from '@/lib/server/rate-limit';
 import { supabaseServer } from '@/lib/server/supabase';
 import { safeNextPath } from '@/lib/safety';
@@ -25,8 +25,8 @@ export async function enterDemo(_prev: ActionState, fd: FormData): Promise<Actio
   const result = await runAction(async () => {
     if (!DEMO_PERSONA_KEYS.includes(persona)) throw new AppError('invalid_field', 400, 'persona');
     const h = await headers();
-    await limitAttempts([{ rule: LIMITS.demo, id: await clientNetwork() }]);
     const mode = demoMode();
+    await limitAttempts([{ rule: mode === 'local' ? LIMITS.demoLocal : LIMITS.demo, id: await clientNetwork() }]);
     const jar = await cookies();
     if (mode === 'local') {
       const current = await verifyDemoSession(jar.get(DEMO_COOKIE)?.value);
@@ -41,7 +41,7 @@ export async function enterDemo(_prev: ActionState, fd: FormData): Promise<Actio
       if (!password) throw new AppError('demo_disabled', 503);
       const supabase = await supabaseServer();
       const { error } = await supabase.auth.signInWithPassword({ email: DEMO_PERSONAS[persona].email, password });
-      if (error) throw new AppError('demo_disabled', 503);
+      if (error) throw isAuthRateLimit(error) ? new AppError('rate_limited', 429) : new AppError('demo_disabled', 503);
       return;
     }
     throw new AppError('demo_disabled', 503);

@@ -11,7 +11,7 @@ import { DEMO_COOKIE } from '@/lib/server/demo-session';
 import { SIGNUP_EMAIL_COOKIE } from '@/lib/server/auth-cookies';
 import { read, requireSession, write } from '@/lib/server/backend';
 import { appOrigin, supabaseConfig } from '@/lib/server/env';
-import { AppError } from '@/lib/server/errors';
+import { AppError, isAuthRateLimit } from '@/lib/server/errors';
 import { LIMITS, clientNetwork, emailIdentity, limitAttempts, recordAttempts } from '@/lib/server/rate-limit';
 import { supabaseServer } from '@/lib/server/supabase';
 import { forgotSchema, loginSchema, resetSchema, signupSchema } from '@/lib/schemas';
@@ -63,6 +63,8 @@ export async function login(_prev: ActionState, fd: FormData): Promise<ActionSta
         await rememberSignupEmail(input.email);
         redirect('/signup/check-email?pending=1');
       }
+      // Supabase's own per-address limit sees this server, not the visitor: not a failure of this account.
+      if (isAuthRateLimit(error)) throw new AppError('rate_limited', 429);
       await recordAttempts([failures]);
       throw new AppError('invalid_credentials', 401);
     }
