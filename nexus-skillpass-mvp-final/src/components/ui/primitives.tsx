@@ -40,7 +40,7 @@ export function Card({ title, action, children, className = '', bodyClassName = 
   title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; id?: string;
 }) {
   return (
-    <section className={`card ${className}`} id={id} aria-labelledby={title && id ? `${id}-title` : undefined}>
+    <section className={`card min-w-0 ${className}`} id={id} aria-labelledby={title && id ? `${id}-title` : undefined}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-4 sm:px-6">
           {title && <h2 id={id ? `${id}-title` : undefined} className="text-base font-bold">{title}</h2>}

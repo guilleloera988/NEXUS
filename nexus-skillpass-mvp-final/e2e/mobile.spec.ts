@@ -33,3 +33,24 @@ test('core screens fit a phone and the menu works', async ({ page }) => {
   await expect(nav).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('university analytics, the pilot board and an hours certificate fit a phone', async ({ page }) => {
+  // Issues a certificate and the embedded DEMO isolates it; never write to the shared Supabase demo.
+  test.skip(!!process.env.E2E_SUPABASE, 'writes data: embedded DEMO only');
+  test.setTimeout(240_000);
+  const errors = watchConsole(page);
+  await enterDemo(page, 'university');
+  for (const path of ['/dashboard', '/pilot']) {
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  }
+  await enterDemo(page, 'student');
+  await page.goto('/my-skillpass/constancia');
+  await expectNoHorizontalScroll(page);
+  await page.getByRole('button', { name: 'Emitir constancia' }).click();
+  await page.waitForURL(/\/verify\/CST-/);
+  await expect(page.getByRole('heading', { name: 'Constancia vigente' })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  expect(errors).toEqual([]);
+});

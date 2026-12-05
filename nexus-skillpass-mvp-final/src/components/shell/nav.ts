@@ -48,6 +48,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
     case 'university':
       return [
         { href: '/dashboard', label: t.nav.analytics, icon: 'chart' },
+        { href: '/pilot', label: t.nav.pilot, icon: 'list' },
         { href: '/challenges', label: t.nav.challenges, icon: 'target' },
         { href: '/organization', label: t.nav.organization, icon: 'building' },
         { href: '/profile', label: t.nav.profile, icon: 'user' },

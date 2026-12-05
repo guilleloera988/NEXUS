@@ -9,7 +9,7 @@ Los 9 módulos de referencia («Paso 1…9 de 9») están implementados como pan
 | Estudiante | Inicio · Explorar retos · Mis retos · Mi perfil · Mi SkillPass · Notificaciones |
 | Empresa | Inicio · Mis retos · Crear reto · Validaciones · Talento verificado · Mi organización · Notificaciones |
 | Supervisor | Inicio · Validaciones · Retos · Talento verificado · Mi organización · Notificaciones |
-| Universidad | Analítica · Retos · Mi organización · Mi perfil · Notificaciones |
+| Universidad | Analítica · Avance del piloto · Retos · Mi organización · Mi perfil · Notificaciones |
 | Admin AINDEV | Resumen · Usuarios · Organizaciones · Retos · Validaciones · SkillPass/credenciales · Competencias · Incidentes · Bitácora · Talento |
 
 Público: `/` (landing), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`.
@@ -60,6 +60,8 @@ Al completar: mensaje de éxito con el código de credencial y bitácora de deci
 - Acciones: Ver en línea, Copiar enlace, Compartir (nativo), Descargar/Imprimir PDF (hoja de impresión optimizada).
 - `/verify/[código]` (público): estado (válida / revocada / no encontrada), titular, proyecto, organización, periodo, VATH, competencias, validador (en credenciales confidenciales: «Proyecto confidencial», industria y «Responsable de la empresa (confidencial)», sin empresa, fechas ni modalidad), cómo se verificó, aviso de no certificación oficial, QR que apunta a la misma URL.
 - `/skillpass/[slug]` (público, opt-in): experiencia verificada, proyectos, competencias y evidencia publicada.
+- `/my-skillpass/constancia`: vista previa de la constancia de horas (nombre, universidad, cada credencial que incluirá con sus horas, total y avance de la meta), botón **Emitir constancia** y lista de las ya emitidas. Al emitir lleva a la constancia.
+- `/verify/CST-…` (público): estado (vigente / desactualizada / revocada), logo, código, fecha, «SkillPass hace constar que…», carrera, semestre y universidad, total de horas, avance de la meta, QR, tabla de proyectos (en teléfono, un bloque por proyecto) con el estado actual de cada credencial, cómo se verificó y aviso de no certificación oficial. Copiar enlace y Descargar/Imprimir PDF.
 
 ## Paso 8 · Panel empresa
 
@@ -68,6 +70,8 @@ Al completar: mensaje de éxito con el código de credencial y bitácora de deci
 ## Paso 9 · Panel universidad
 
 `/dashboard` (universidad): estudiantes participando, VATH verificadas, competencias verificadas, credenciales; gráficas de VATH por carrera, competencias más verificadas, empresas aliadas en retos y participación por mes (un solo tono dorado, tooltips, **ver como tabla**); tabla por estudiante y exportación CSV. Todo calculado con registros reales (consultas agregadas con RLS), sólo de estudiantes con vinculación verificada. Arriba, **Solicitudes de estudiantes**: quienes eligieron la institución sin correo institucional, con nombre, correo (y si falta confirmarlo), carrera y semestre, y los botones **Aprobar** / **Rechazar**; debajo, plegada, la lista **Rechazados o retirados** de quienes siguen eligiendo la institución, con **Aprobar** por si fue un error; en la tabla de estudiantes, **Quitar** (con confirmación). En `/organization`, dueños y managers registran los **dominios de correo institucional** que vinculan al instante.
+
+`/pilot` (universidad, «Avance del piloto»): **Embudo del piloto** (vinculados → perfil completo → postularon → participan → horas verificadas → credencial → constancia, con porcentaje), **Requiere atención** (cada pendiente con su número; enlaza a las solicitudes), **Meta de horas por estudiante** (alcanzaron, en camino, sin horas; las personas responsables la fijan o la quitan), **Últimas 12 semanas** (horas verificadas y postulaciones por semana, con vista de tabla) y **Estudiantes** (estado, horas, avance de la meta, credenciales, aviso «Sin horas nuevas en 14 días» y enlace a su constancia). Exportar CSV.
 
 ## Admin · Talent OS
 

@@ -7,7 +7,7 @@ type Row = Record<string, unknown>;
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 let db: TestDb;
-const APP_TABLES = 32;
+const APP_TABLES = 33;
 
 const challengeInput = (overrides: Json = {}) => ({
   organization_id: ORGS.nova,
@@ -80,7 +80,7 @@ describe('schema, grants and RLS baseline', () => {
     await expect(sql(db, null, 'select * from public.unrelated_app')).resolves.toEqual([]);
     const fns = await db.query<{ proname: string }>(
       "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'sp\\_%' and has_function_privilege('anon', p.oid, 'execute') order by 1");
-    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_is_public_evidence_object', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit']);
+    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_is_public_evidence_object', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_hour_certificate', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit']);
   });
 
   it('blocks anonymous table reads and private RPCs', async () => {
@@ -2089,5 +2089,142 @@ describe('download my data and delete my account (C11)', () => {
     // The organization it left empty goes too when nothing else refers to it.
     const orgRow = (await db.query<Row>('select id from public.organizations where id = $1', [org])).rows[0];
     if (orgRow) expect((await db.query<Row>('select count(*)::int as n from public.audit_logs where organization_id = $1', [org])).rows[0].n).toBeGreaterThan(0);
+  });
+});
+
+describe('hours certificate and university pilot board (C10)', () => {
+  const CERT = /^CST-\d{4}-[A-F0-9]{4}-[A-F0-9]{4}$/;
+  let mariaCode = '';
+  let andresCode = '';
+  const publicCert = (code: string) => rpc<Json>(db, null, 'sp_public_hour_certificate', { code });
+
+  it('a student issues a certificate from their active, publicly verifiable credentials, and anyone verifies it by code', async () => {
+    const issued = await rpc<Json>(db, USERS.maria, 'sp_issue_hour_certificate');
+    expect(issued).toMatchObject({ code: expect.stringMatching(CERT), existing: false });
+    mariaCode = issued.code;
+    // Nothing changed: the same certificate comes back instead of a duplicate.
+    expect(await rpc<Json>(db, USERS.maria, 'sp_issue_hour_certificate')).toEqual({ code: mariaCode, existing: true });
+
+    const pub = await publicCert(mariaCode.toLowerCase());
+    const [{ hours }] = (await db.query<Row>(`select coalesce(sum((snapshot->>'verified_hours')::numeric), 0)::float as hours from public.credentials
+      where student_id = $1 and status = 'active' and verification_enabled`, [USERS.maria])).rows;
+    expect(pub).toMatchObject({ code: mariaCode, status: 'active', verification: { status: 'valid' } });
+    expect(pub.certificate).toMatchObject({ student_name: expect.stringContaining('María'), university: expect.any(String), issuer: 'SkillPass · AINDEV' });
+    expect(Number(pub.certificate.total_hours)).toBe(hours);
+    expect(pub.certificate.credentials.map((c: Json) => c.code)).toContain('SKP-2026-4A7C-91D2');
+    expect(pub.certificate.credentials[0]).not.toHaveProperty('public_evidence');
+    expect(Object.values(pub.credentials_now)).toEqual(expect.arrayContaining(['valid']));
+    expect(await publicCert('CST-2026-0000-0000')).toBeNull();
+    expect(await publicCert('SKP-2026-4A7C-91D2')).toBeNull();
+
+    const list = await rpc<Json>(db, USERS.maria, 'sp_my_hour_certificates');
+    expect(list.certificates).toEqual([expect.objectContaining({ code: mariaCode, status: 'active' })]);
+    expect(list.preview.credentials.length).toBeGreaterThan(0);
+  });
+
+  it('only students with something to certify may issue one; confidential challenges stay masked', async () => {
+    await expectError(rpc(db, USERS.laura, 'sp_issue_hour_certificate'), /forbidden/);
+    expect(await rpc(db, USERS.laura, 'sp_my_hour_certificates')).toBeNull();
+    const fresh = '10000000-0000-4000-8000-000000000401';
+    await db.query('insert into auth.users(id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)',
+      [fresh, 'c10.sin.credenciales@test.invalid', JSON.stringify({ full_name: 'Sin Credenciales C10', account_type: 'student' })]);
+    await expectSpError(rpc(db, fresh, 'sp_issue_hour_certificate'), 'certificate_no_credentials', '');
+    // Andrés holds the confidential credential of the H-3 test.
+    const andres = await rpc<Json>(db, USERS.andres, 'sp_issue_hour_certificate');
+    andresCode = andres.code;
+    const cert = (await publicCert(andres.code)).certificate;
+    expect(cert.credentials.some((c: Json) => c.confidential && c.challenge_title === null && c.organization_name === null)).toBe(true);
+    expect(JSON.stringify(cert)).not.toMatch(/Reto confidencial|Carlos/);
+  });
+
+  it('a credential later hidden or revoked makes the certificate read as outdated', async () => {
+    // Andrés holds two credentials: the seeded one and the confidential one.
+    const [{ id }] = (await db.query<Row>("select id from public.credentials where code = 'SKP-2026-E05B-3D68'")).rows;
+    await rpc(db, USERS.andres, 'sp_set_credential_verification', { credential_id: id, enabled: false });
+    let pub = await publicCert(andresCode);
+    expect(pub.verification.status).toBe('outdated');
+    expect(pub.credentials_now['SKP-2026-E05B-3D68']).toBe('hidden');
+    // A new certificate leaves the hidden credential out.
+    const again = await rpc<Json>(db, USERS.andres, 'sp_issue_hour_certificate');
+    expect(again.code).not.toBe(andresCode);
+    expect((await publicCert(again.code)).certificate.credentials.map((c: Json) => c.code)).not.toContain('SKP-2026-E05B-3D68');
+    await rpc(db, USERS.andres, 'sp_set_credential_verification', { credential_id: id, enabled: true });
+    pub = await publicCert(andresCode);
+    expect(pub.verification.status).toBe('valid');
+    // Revocation by AINDEV also shows.
+    await rpc(db, USERS.admin, 'sp_revoke_credential', { credential_id: id, reason: 'Prueba de constancia desactualizada.' });
+    pub = await publicCert(andresCode);
+    expect(pub).toMatchObject({ status: 'active', verification: { status: 'outdated' } });
+    expect(pub.credentials_now['SKP-2026-E05B-3D68']).toBe('revoked');
+  });
+
+  it('certificates are read-only records for the holder, their university staff and AINDEV', async () => {
+    const seen = async (actor: string) => (await sql<{ code: string }>(db, actor, 'select code from public.hour_certificates where code = $1', [mariaCode])).map((r) => r.code);
+    expect(await seen(USERS.maria)).toEqual([mariaCode]);
+    expect(await seen(USERS.elena)).toEqual([mariaCode]);
+    expect(await seen(USERS.admin)).toEqual([mariaCode]);
+    expect(await seen(USERS.laura)).toEqual([]);
+    expect(await seen(USERS.diego)).toEqual([]);
+    await expectError(sql(db, null, 'select * from public.hour_certificates'), /permission denied/);
+    await expectError(sql(db, USERS.maria, "update public.hour_certificates set status = 'revoked' where code = $1", [mariaCode]), /permission denied/);
+    await expectError(db.query("update public.hour_certificates set snapshot = '{}'::jsonb where code = $1", [mariaCode]), /certificate_immutable/);
+    await expectError(db.query('delete from public.hour_certificates where code = $1', [mariaCode]), /certificate_immutable/);
+    const can = async (role: string, fn: string) =>
+      (await db.query<{ v: boolean }>("select has_function_privilege($1, $2, 'execute') as v", [role, fn])).rows[0].v;
+    expect(await can('anon', 'public.sp_public_hour_certificate(jsonb)')).toBe(true);
+    for (const fn of ['public.sp_issue_hour_certificate(jsonb)', 'public.sp_my_hour_certificates(jsonb)', 'public.sp_university_pilot(jsonb)', 'public.sp_set_university_hours_goal(jsonb)']) {
+      expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: true });
+    }
+    for (const fn of ['public.sp_certificate_snapshot(uuid)', 'public.sp_new_certificate_code()', 'public.sp_guard_hour_certificate()']) {
+      expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: false });
+    }
+  });
+
+  it('the pilot board shows the university staff its funnel, weeks, attention items and students', async () => {
+    const board = await rpc<Json>(db, USERS.elena, 'sp_university_pilot');
+    const [{ n: linked }] = (await db.query<Row>("select count(*)::int as n from public.profiles where university_id = $1 and role = 'student' and deleted_at is null", [ORGS.demoUniversity])).rows;
+    expect(board.organization).toMatchObject({ id: ORGS.demoUniversity, can_manage: true, hours_goal: null });
+    const f = board.funnel;
+    expect(f.linked).toBe(linked);
+    expect(f.onboarded).toBeLessThanOrEqual(f.linked);
+    expect(f.participating).toBeLessThanOrEqual(f.linked);
+    expect(f.credentialed).toBeLessThanOrEqual(f.participating);
+    expect(f.certified).toBeGreaterThanOrEqual(1);
+    expect(board.weekly).toHaveLength(12);
+    expect(board.attention).toMatchObject({ pending_requests: expect.any(Number), hours_waiting: expect.any(Number), validations_waiting: expect.any(Number),
+      not_applied: expect.any(Number), stalled: expect.any(Number) });
+    expect(board.goal).toBeNull();
+    expect(board.students).toHaveLength(linked as number);
+    const maria = board.students.find((s: Json) => s.id === USERS.maria);
+    expect(maria).toMatchObject({ certificate: { code: expect.stringMatching(CERT) }, progress: null, status: expect.any(String) });
+    // Totals only: no hours entry, evidence or activity of any student travels in the board.
+    expect(JSON.stringify(board)).not.toMatch(/activity_date|storage_path|evidence/);
+    expect(await rpc<Json>(db, USERS.laura, 'sp_university_pilot')).toEqual({ organization: null });
+  });
+
+  it('university managers set the hours goal; it drives the progress of each student', async () => {
+    await expectError(rpc(db, USERS.laura, 'sp_set_university_hours_goal', { organization_id: ORGS.demoUniversity, hours_goal: 480 }), /forbidden/);
+    await expectError(rpc(db, USERS.maria, 'sp_set_university_hours_goal', { organization_id: ORGS.demoUniversity, hours_goal: 480 }), /forbidden/);
+    await expectSpError(rpc(db, USERS.elena, 'sp_set_university_hours_goal', { organization_id: ORGS.demoUniversity, hours_goal: 0 }), 'invalid_field', 'hours_goal');
+    await expectSpError(rpc(db, USERS.elena, 'sp_set_university_hours_goal', { organization_id: ORGS.demoUniversity, hours_goal: 'mucho' }), 'invalid_field', 'hours_goal');
+    expect(await rpc<Json>(db, USERS.elena, 'sp_set_university_hours_goal', { organization_id: ORGS.demoUniversity, hours_goal: 40 })).toMatchObject({ hours_goal: 40 });
+    const board = await rpc<Json>(db, USERS.elena, 'sp_university_pilot');
+    expect(board.goal.hours).toBe(40);
+    expect(board.goal.reached + board.goal.in_progress + board.goal.not_started).toBe(board.funnel.linked);
+    for (const s of board.students) expect(s.progress).toBe(Math.min(100, Math.round(Number(s.verified_hours) * 100 / 40)));
+    // A new certificate records the goal of the student's university.
+    const issued = await rpc<Json>(db, USERS.maria, 'sp_issue_hour_certificate');
+    expect(issued.existing).toBe(false);
+    expect((await publicCert(issued.code)).certificate.hours_goal).toBe(40);
+    await rpc(db, USERS.elena, 'sp_set_university_hours_goal', { organization_id: ORGS.demoUniversity, hours_goal: '' });
+    expect((await rpc<Json>(db, USERS.elena, 'sp_university_pilot')).goal).toBeNull();
+  });
+
+  it('deleting the account revokes its certificates', async () => {
+    const issued = await rpc<Json>(db, USERS.valeria, 'sp_issue_hour_certificate');
+    expect((await publicCert(issued.code)).verification.status).toBe('valid');
+    await db.query('delete from auth.users where id = $1', [USERS.valeria]);
+    const pub = await publicCert(issued.code);
+    expect(pub).toMatchObject({ status: 'revoked', verification: { status: 'revoked' } });
   });
 });

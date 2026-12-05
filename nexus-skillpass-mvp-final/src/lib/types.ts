@@ -407,6 +407,54 @@ export interface PublicVerification {
   verification: { status: 'valid' | 'revoked'; checked_at: string };
 }
 
+/** A credential as frozen in an hours certificate (public verification fields, without evidence or status). */
+export type CertificateCredential = Omit<PublicCredential, 'status' | 'revoked_at' | 'is_demo' | 'issuer' | 'public_evidence'>;
+
+export interface CertificateSnapshot {
+  student_name: string;
+  career: string | null;
+  semester: number | null;
+  university: string | null;
+  hours_goal: number | null;
+  total_hours: number;
+  credentials: CertificateCredential[];
+  issuer: string;
+}
+
+/** sp_public_hour_certificate */
+export interface PublicCertificate {
+  code: string;
+  status: 'active' | 'revoked';
+  issued_at: string;
+  revoked_at: string | null;
+  is_demo: boolean;
+  certificate: CertificateSnapshot;
+  /** Current state of each listed credential, by code. */
+  credentials_now: Record<string, 'valid' | 'revoked' | 'hidden'>;
+  verification: { status: 'valid' | 'outdated' | 'revoked'; checked_at: string };
+}
+
+/** sp_my_hour_certificates */
+export interface MyCertificates {
+  preview: CertificateSnapshot;
+  certificates: { code: string; status: 'active' | 'revoked'; issued_at: string; revoked_at: string | null; total_hours: number; credentials: number }[];
+}
+
+/** sp_university_pilot */
+export interface UniversityPilot {
+  organization: { id: string; name: string; hours_goal?: number | null; can_manage?: boolean; verified_at?: string | null } | null;
+  pending?: boolean;
+  funnel?: Record<'linked' | 'onboarded' | 'applied' | 'participating' | 'hours_verified' | 'credentialed' | 'certified', number>;
+  goal?: { hours: number; reached: number; in_progress: number; not_started: number } | null;
+  weekly?: { week: string; linked: number; applications: number; verified_hours: number; credentials: number }[];
+  attention?: { pending_requests: number; hours_waiting: number; validations_waiting: number; oldest_validation_days: number | null; not_applied: number; stalled: number };
+  students?: {
+    id: string; full_name: string; career: string | null; semester: number | null; is_demo: boolean; verified_hours: number; progress: number | null;
+    credentials: number; status: 'not_started' | 'applied' | 'active' | 'completed'; stalled: boolean;
+    certificate: { code: string; issued_at: string; total_hours: number } | null;
+  }[];
+}
+
 export interface NotificationItem {
   id: string;
   kind: string;
