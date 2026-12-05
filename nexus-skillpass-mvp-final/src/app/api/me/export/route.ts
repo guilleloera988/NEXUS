@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSession, read } from '@/lib/server/backend';
-import { AppError } from '@/lib/server/errors';
+import { failureStatus } from '@/lib/server/error-log';
 import { LIMITS, limitAttempts } from '@/lib/server/rate-limit';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +26,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    const status = error instanceof AppError ? error.status : 500;
+    const status = failureStatus(error, '/api/me/export');
     return fail(status, status === 401 ? 'auth_required' : 'unexpected');
   }
 }

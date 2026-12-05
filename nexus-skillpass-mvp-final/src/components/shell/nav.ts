@@ -2,7 +2,7 @@ import type { Messages } from '@/lib/i18n';
 import type { Role } from '@/lib/types';
 
 export type NavIcon =
-  | 'home' | 'target' | 'plus' | 'user' | 'badge' | 'check' | 'users' | 'building' | 'bell' | 'chart' | 'shield' | 'list' | 'award' | 'alert' | 'book' | 'briefcase';
+  | 'home' | 'target' | 'plus' | 'user' | 'badge' | 'check' | 'users' | 'building' | 'bell' | 'chart' | 'shield' | 'list' | 'award' | 'alert' | 'book' | 'briefcase' | 'activity';
 
 export interface NavItem {
   href: string;
@@ -64,6 +64,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
         { href: '/admin/credentials', label: t.dashboard.admin.sections.credentials, icon: 'award' },
         { href: '/admin/competencies', label: t.dashboard.admin.sections.competencies, icon: 'book' },
         { href: '/admin/incidents', label: t.dashboard.admin.sections.incidents, icon: 'alert' },
+        { href: '/admin/errors', label: t.dashboard.admin.sections.errors, icon: 'activity' },
         { href: '/admin/audit', label: t.dashboard.admin.sections.audit, icon: 'list' },
         { href: '/talent', label: t.nav.talent, icon: 'users' },
       ];

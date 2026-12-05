@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { read } from '@/lib/server/backend';
 import { toCsv } from '@/lib/safety';
-import { AppError } from '@/lib/server/errors';
+import { failureStatus } from '@/lib/server/error-log';
 import type { UniversityPilot } from '@/lib/types';
 
 /** CSV of the pilot board, one row per student (same data and authorization as the board). */
@@ -21,7 +21,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    const status = error instanceof AppError ? error.status : 500;
+    const status = failureStatus(error, '/api/university/pilot.csv');
     return new NextResponse(status === 401 ? 'Unauthorized' : 'Error', { status });
   }
 }

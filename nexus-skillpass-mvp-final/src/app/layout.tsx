@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
+import { ErrorListener } from '@/components/error-listener';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getMessages } from '@/lib/i18n/server';
 import './globals.css';
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {t.common.skipToContent}
         </a>
         <I18nProvider locale={locale} messages={t}>{children}</I18nProvider>
+        <ErrorListener />
       </body>
     </html>
   );

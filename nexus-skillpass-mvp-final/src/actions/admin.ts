@@ -43,3 +43,11 @@ export async function updateIncident(_prev: ActionState, fd: FormData): Promise<
     return { message: 'saved' };
   });
 }
+
+/** Error log: resolve one group, reopen it (resolved=false) or resolve every open one (id=all). */
+export async function resolveAppError(fd: FormData) {
+  await runAction(async () => {
+    const id = fdString(fd, 'id');
+    await write('sp_admin_resolve_app_error', id === 'all' ? { all: true } : { id, resolved: fdString(fd, 'resolved') !== 'false' });
+  });
+}

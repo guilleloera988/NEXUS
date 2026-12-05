@@ -11,6 +11,7 @@ import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import type { Messages } from '@/lib/i18n';
 import { getMe, read } from '@/lib/server/backend';
+import { ADMIN_SECTIONS } from '../sections';
 
 const SECTIONS = ['users', 'organizations', 'challenges', 'applications', 'evidence', 'vath', 'validations', 'competencies', 'credentials', 'incidents', 'audit'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -306,7 +307,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
     <>
       <PageHeader kicker="Talent OS · AINDEV" title={(A.sections as Record<string, string>)[section]} subtitle={fmt(A.total, { n: total })}
         actions={section === 'competencies' ? <CompetencyDialog /> : undefined} />
-      <LinkTabs label="Talent OS" active={section} tabs={SECTIONS.map((s) => ({ key: s, label: (A.sections as Record<string, string>)[s], href: `/admin/${s}` }))} />
+      <LinkTabs label="Talent OS" active={section} tabs={ADMIN_SECTIONS.map((s) => ({ key: s, label: (A.sections as Record<string, string>)[s], href: `/admin/${s}` }))} />
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <form method="get" role="search" className="flex w-full max-w-md gap-2">
           <label htmlFor="admin-q" className="sr-only">{t.common.search}</label>

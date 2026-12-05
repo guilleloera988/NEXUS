@@ -63,18 +63,25 @@ export function HBarChart({ data, tableSummary, columns }: { data: Datum[]; tabl
   );
 }
 
-/** Vertical columns for a short time series (months). Value on the cap of the latest column only. */
-export function ColumnChart({ data, tableSummary, columns, height = 140 }: { data: Datum[]; tableSummary: string; columns: [string, string]; height?: number }) {
+/**
+ * Vertical columns for a short time series (months, weeks, hours). Value on the cap of the latest column only.
+ * `tickEvery` labels one column in n, counting back from the latest (long series on narrow screens); the table view
+ * keeps every label.
+ */
+export function ColumnChart({ data, tableSummary, columns, height = 140, tickEvery = 1 }: {
+  data: Datum[]; tableSummary: string; columns: [string, string]; height?: number; tickEvery?: number;
+}) {
   const [active, setActive] = useState<number | null>(null);
   const max = Math.max(...data.map((d) => d.value), 1);
   const last = data.length - 1;
+  const gap = data.length > 12 ? 'gap-0.5 sm:gap-1' : 'gap-2';
   return (
     <div>
-      <div className="flex items-end justify-between gap-2 border-b border-ink-200 px-1" style={{ height }}>
+      <div className={`flex items-end justify-between ${gap} border-b border-ink-200 px-1`} style={{ height }}>
         {data.map((d, i) => {
           const h = d.value > 0 ? Math.max(4, (d.value / max) * (height - 28)) : 0;
           return (
-            <div key={d.label} className="relative flex flex-1 flex-col items-center justify-end outline-none" style={{ height }} tabIndex={0}
+            <div key={d.label} className="relative flex min-w-0 flex-1 flex-col items-center justify-end outline-none" style={{ height }} tabIndex={0}
               aria-label={`${d.label}: ${d.display}`} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}>
               {(i === last || active === i) && d.value > 0 && <span className="mb-1 text-[11px] font-semibold tabular-nums text-ink-900">{d.display}</span>}
               <span className="relative w-full max-w-6 rounded-t-[4px]" style={{ height: h, background: i === last ? ACCENT : '#c9a85a', filter: active === i ? 'brightness(1.12)' : undefined }}>
@@ -84,8 +91,12 @@ export function ColumnChart({ data, tableSummary, columns, height = 140 }: { dat
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-between gap-2 px-1">
-        {data.map((d) => <span key={d.label} className="flex-1 text-center text-[11px] text-ink-500">{d.label}</span>)}
+      <div className={`mt-1.5 flex justify-between ${gap} px-1`} aria-hidden={tickEvery > 1 ? true : undefined}>
+        {data.map((d, i) => (
+          <span key={d.label} className="relative h-4 min-w-0 flex-1">
+            {(last - i) % tickEvery === 0 && <span className="absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap text-[11px] text-ink-500">{d.label}</span>}
+          </span>
+        ))}
       </div>
       <TableView summary={tableSummary} columns={columns} rows={data.map((d) => [d.label, d.display])} />
     </div>

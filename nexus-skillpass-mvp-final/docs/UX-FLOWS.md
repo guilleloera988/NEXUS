@@ -10,7 +10,7 @@ Los 9 módulos de referencia («Paso 1…9 de 9») están implementados como pan
 | Empresa | Inicio · Mis retos · Crear reto · Validaciones · Talento verificado · Mi organización · Notificaciones |
 | Supervisor | Inicio · Validaciones · Retos · Talento verificado · Mi organización · Notificaciones |
 | Universidad | Analítica · Avance del piloto · Retos · Mi organización · Mi perfil · Notificaciones |
-| Admin AINDEV | Resumen · Usuarios · Organizaciones · Retos · Validaciones · SkillPass/credenciales · Competencias · Incidentes · Bitácora · Talento |
+| Admin AINDEV | Resumen · Usuarios · Organizaciones · Retos · Validaciones · SkillPass/credenciales · Competencias · Incidentes · Errores · Bitácora · Talento |
 
 Público: `/` (landing), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`.
 
@@ -76,6 +76,8 @@ Al completar: mensaje de éxito con el código de credencial y bitácora de deci
 ## Admin · Talent OS
 
 `/dashboard` (admin) con métricas del ecosistema, organizaciones por verificar, incidentes y bitácora reciente; `/admin/[sección]` con búsqueda, filtros por estado, paginación y acciones (cambiar rol, verificar/rechazar organización, revocar credencial con motivo, crear/editar competencias, gestionar incidentes).
+
+`/admin/errors` («Errores»): resumen (abiertos, ocurrencias en 24 h, nuevos en 7 días, última falla), ocurrencias por hora de las últimas 24 h (con vista de tabla), búsqueda por texto o por la «ref» de una página de error, filtros Abiertos / Resueltos / Todos y, por grupo, fuente (Página, API, Acción, Base de datos, Navegador), tipo, ruta, mensaje, cuántas veces y cuándo, «Volvió a ocurrir», detalle (ref, ruta, versión, navegador, pila) y Marcar como resuelto / Reabrir; arriba, «Marcar todos como resueltos». El resumen del admin muestra un aviso con los errores abiertos y enlace a la página.
 
 ## Estados vacíos, errores y feedback
 

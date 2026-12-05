@@ -7,7 +7,7 @@ type Row = Record<string, unknown>;
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 let db: TestDb;
-const APP_TABLES = 33;
+const APP_TABLES = 35;
 
 const challengeInput = (overrides: Json = {}) => ({
   organization_id: ORGS.nova,
@@ -80,7 +80,7 @@ describe('schema, grants and RLS baseline', () => {
     await expect(sql(db, null, 'select * from public.unrelated_app')).resolves.toEqual([]);
     const fns = await db.query<{ proname: string }>(
       "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'sp\\_%' and has_function_privilege('anon', p.oid, 'execute') order by 1");
-    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_is_public_evidence_object', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_hour_certificate', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit']);
+    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_health', 'sp_is_public_evidence_object', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_hour_certificate', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit', 'sp_report_app_error']);
   });
 
   it('blocks anonymous table reads and private RPCs', async () => {
@@ -2226,5 +2226,168 @@ describe('hours certificate and university pilot board (C10)', () => {
     await db.query('delete from auth.users where id = $1', [USERS.valeria]);
     const pub = await publicCert(issued.code);
     expect(pub).toMatchObject({ status: 'revoked', verification: { status: 'revoked' } });
+  });
+});
+
+describe('error log and health check (B6)', () => {
+  const GATE = 'error-log-gate-for-tests';
+  const FP = (n: number) => n.toString(16).padStart(64, 'c');
+  const setGate = (token: string | null) => token === null
+    ? db.query("delete from public.platform_settings where key = 'rate_limit_gate'")
+    : db.query(`insert into public.platform_settings(key, value) values ('rate_limit_gate', to_jsonb(encode(sha256(convert_to($1, 'UTF8')), 'hex')))
+                on conflict (key) do update set value = excluded.value`, [token]);
+  const report = (extra: Json = {}, gate: unknown = GATE, actor: string | null = null) => rpc<Json>(db, actor, 'sp_report_app_error',
+    { gate, fingerprint: FP(1), source: 'render', route: '/verify/[code]', name: 'TypeError', message: 'x is undefined', ...extra });
+  const view = (p: Json = {}) => rpc<Json>(db, USERS.admin, 'sp_admin_app_errors', p);
+  const resolve = (p: Json, actor: string = USERS.admin) => rpc<Json>(db, actor, 'sp_admin_resolve_app_error', p);
+  const notices = async () => (await db.query<{ n: number }>("select count(*)::int as n from public.notifications where kind = 'app_error'")).rows[0].n;
+  const can = async (role: string, fn: string) =>
+    (await db.query<{ ok: boolean }>('select has_function_privilege($1, $2, \'execute\') as ok', [role, fn])).rows[0].ok;
+  const reset = async () => {
+    await db.query('delete from public.app_errors');
+    await db.query("delete from public.platform_settings where key = 'app_error_notice_at'");
+    await db.query("delete from public.notifications where kind = 'app_error'");
+  };
+
+  beforeAll(async () => { await setGate(GATE); await reset(); });
+  afterAll(async () => { await setGate(null); await reset(); });
+
+  it('answers the health check for anyone, with nothing else', async () => {
+    expect(await rpc(db, null, 'sp_health')).toEqual({ ok: true });
+    expect(await rpc(db, USERS.maria, 'sp_health')).toEqual({ ok: true });
+  });
+
+  it('records only what the server sends with its gate', async () => {
+    await setGate(null);
+    await expectError(report(), /sp:error_log_unavailable/);
+    await setGate(GATE);
+    for (const gate of ['wrong-token', '', 7, null]) await expectError(report({}, gate), /sp:error_log_unavailable/);
+    await expectError(rpc(db, null, 'sp_record_app_error', { fingerprint: FP(1), source: 'render' }), /permission denied/);
+    await expectError(rpc(db, USERS.admin, 'sp_record_app_error', { fingerprint: FP(1), source: 'render' }), /permission denied/);
+    expect((await db.query('select 1 from public.app_errors')).rows).toEqual([]);
+  });
+
+  it('groups reports by fingerprint, keeps the latest example and counts them per hour', async () => {
+    const first = await report({ digest: 'd1', path: '/verify/SKP-2026-AAAA-BBBB', release: 'abc1234' });
+    expect(first).toMatchObject({ new: true, reopened: false });
+    const again = await report({ digest: 'd2', count: 3, browser: 'Chrome 131 · Android' }, GATE, USERS.maria);
+    expect(again).toMatchObject({ id: first.id, new: false, reopened: false });
+    const [row] = (await db.query<Row>('select occurrences, digest, path, browser, release from public.app_errors where id = $1', [first.id])).rows;
+    expect(row).toEqual({ occurrences: 4, digest: 'd2', path: '/verify/SKP-2026-AAAA-BBBB', browser: 'Chrome 131 · Android', release: 'abc1234' });
+    expect((await db.query<Row>('select hits from public.app_error_hours where error_id = $1', [first.id])).rows).toEqual([{ hits: 4 }]);
+  });
+
+  it('validates what it stores and cuts long fields instead of refusing them', async () => {
+    const bad: [Json, string][] = [
+      [{ fingerprint: 'abc' }, 'fingerprint'], [{ fingerprint: FP(2).toUpperCase() }, 'fingerprint'], [{ fingerprint: null }, 'fingerprint'],
+      [{ source: 'sql' }, 'source'], [{ source: null }, 'source'],
+      [{ count: 0 }, 'count'], [{ count: 10001 }, 'count'], [{ count: '2' }, 'count'], [{ count: 1.5 }, 'count'],
+    ];
+    for (const [extra, field] of bad) await expectSpError(report(extra), 'invalid_data', field);
+    const long = await report({ fingerprint: FP(3), name: 'RangeError', message: 'm'.repeat(5000), stack: 's'.repeat(9000), route: 'r'.repeat(500) });
+    const [row] = (await db.query<Row>(
+      'select char_length(message) as m, char_length(stack) as s, char_length(route) as r from public.app_errors where id = $1', [long.id])).rows;
+    expect(row).toEqual({ m: 600, s: 4000, r: 200 });
+  });
+
+  it('shows AINDEV the log and lets an admin search, resolve and reopen it', async () => {
+    for (const actor of [USERS.maria, USERS.elena, USERS.laura, USERS.carlos]) {
+      await expectError(rpc(db, actor, 'sp_admin_app_errors'), /sp:admin_only/);
+      await expectError(resolve({ all: true }, actor), /sp:admin_only/);
+    }
+    await expectError(rpc(db, null, 'sp_admin_app_errors'), /permission denied/);
+    const open = await view();
+    expect(open.summary).toMatchObject({ open: 2, resolved: 0, new_7d: 2, occurrences_24h: 5 });
+    expect(open.hourly).toHaveLength(24);
+    expect(open.hourly.at(-1).hits).toBe(5);
+    const target = open.errors.find((e: Json) => e.name === 'TypeError');
+    expect(target).toMatchObject({ source: 'render', route: '/verify/[code]', occurrences: 4, hits_24h: 4, digest: 'd2', resolved_at: null });
+    expect((await view({ q: 'd2' })).errors.map((e: Json) => e.id)).toEqual([target.id]);
+    expect((await view({ q: 'X IS undefined' })).errors.map((e: Json) => e.id)).toEqual([target.id]);
+    expect((await view({ q: 'nothing like this' })).errors).toEqual([]);
+    await expectSpError(view({ status: 'nope' }), 'invalid_field', 'status');
+    for (const limit of [-1, 101, '5', 2.5]) await expectSpError(view({ limit }), 'invalid_field', 'limit');
+    expect(await view({ limit: 0 })).toMatchObject({ summary: { open: 2 }, errors: [] });
+    expect((await view({ limit: 1 })).errors).toHaveLength(1);
+
+    expect(await resolve({ id: target.id })).toEqual({ id: target.id, resolved: true });
+    expect((await view()).errors.map((e: Json) => e.id)).not.toContain(target.id);
+    expect((await view({ status: 'resolved' })).errors).toMatchObject([{ id: target.id, resolved_by: 'Equipo AINDEV (DEMO)' }]);
+    expect((await view({ status: 'all' })).errors).toHaveLength(2);
+    expect((await db.query<Row>("select action, actor_id from public.audit_logs where entity_type = 'app_error' and entity_id = $1", [target.id])).rows)
+      .toEqual([{ action: 'app_error_resolved', actor_id: USERS.admin }]);
+    await expectSpError(resolve({ id: 'nope' }), 'invalid_field', 'id');
+    await expectSpError(resolve({ id: target.id, resolved: 'no' }), 'invalid_field', 'resolved');
+    await expectSpError(resolve({ id: '00000000-0000-4000-8000-000000000000' }), 'not_found', '');
+
+    // It happens again: open once more, flagged as back.
+    expect(await report()).toMatchObject({ id: target.id, new: false, reopened: true });
+    expect((await view()).errors.find((e: Json) => e.id === target.id)).toMatchObject({ resolved_at: null, resolved_by: null });
+    expect((await view()).errors.find((e: Json) => e.id === target.id).reopened_at).not.toBeNull();
+
+    expect(await resolve({ all: true })).toEqual({ resolved: 2 });
+    expect((await view()).summary).toMatchObject({ open: 0, resolved: 2 });
+    expect(await resolve({ id: target.id, resolved: false })).toEqual({ id: target.id, resolved: false });
+    expect((await view()).errors.map((e: Json) => e.id)).toEqual([target.id]);
+    await expectSpError(resolve({ all: true, resolved: false }), 'invalid_field', 'all');
+  });
+
+  it('tells the admins about new and returning errors at most every 30 minutes, by e-mail too once it is on', async () => {
+    await reset();
+    const admins = (await db.query<{ id: string }>("select id from public.profiles where role = 'admin' and deleted_at is null")).rows.map((r) => r.id);
+    expect(admins).toContain(USERS.admin);
+    await report({ fingerprint: FP(10) });
+    expect(await notices()).toBe(admins.length);
+    const [notice] = (await db.query<Row>("select params, link from public.notifications where kind = 'app_error' and user_id = $1", [USERS.admin])).rows;
+    expect(notice).toEqual({ params: { name: 'TypeError', route: '/verify/[code]' }, link: '/admin/errors' });
+    await report({ fingerprint: FP(11), name: '', route: '' });
+    expect(await notices()).toBe(admins.length);
+
+    await db.query("update public.platform_settings set value = to_jsonb(now() - interval '31 minutes') where key = 'app_error_notice_at'");
+    await db.query(`insert into public.platform_settings(key, value) values ('email_gate', to_jsonb(encode(sha256(convert_to('mail-gate', 'UTF8')), 'hex')))
+                    on conflict (key) do update set value = excluded.value`);
+    try {
+      await report({ fingerprint: FP(12), name: '', route: '' });
+      expect(await notices()).toBe(admins.length * 2);
+      const mails = (await db.query<Row>("select user_id, params, link from public.email_outbox where kind = 'app_error' order by user_id")).rows;
+      expect(mails).toHaveLength(admins.length);
+      expect(mails.find((m) => m.user_id === USERS.admin)).toMatchObject({ params: { name: 'Error', route: '/' }, link: '/admin/errors' });
+    } finally {
+      await db.query("delete from public.platform_settings where key = 'email_gate'");
+      await db.query("delete from public.email_outbox where kind = 'app_error'");
+    }
+  });
+
+  it('counts a flood of different errors in one group and forgets old ones', async () => {
+    await reset();
+    await db.query(`insert into public.app_errors(fingerprint, source, occurrences) select lpad(to_hex(g), 64, 'd'), 'client', 1 from generate_series(1, 60) g`);
+    const flood = await report({ fingerprint: FP(20), message: 'detalle 1', stack: 'at x' });
+    const overflow = async () => (await db.query<Row>('select fingerprint, name, message, stack, occurrences from public.app_errors where id = $1', [flood.id])).rows[0];
+    expect(await overflow()).toMatchObject({ fingerprint: 'f'.repeat(64), name: 'TooManyErrors', stack: '', occurrences: 1 });
+    expect((await overflow()).message).not.toContain('detalle');
+    expect(await report({ fingerprint: FP(21), count: 2, message: 'detalle 2' })).toMatchObject({ id: flood.id, new: false });
+    expect(await overflow()).toMatchObject({ occurrences: 3, name: 'TooManyErrors' });
+    expect(await report({ fingerprint: FP(20) })).toMatchObject({ id: flood.id });
+
+    await db.query("update public.app_errors set first_seen_at = now() - interval '200 days', last_seen_at = now() - interval '100 days' where fingerprint like 'ddd%'");
+    await db.query(`insert into public.app_error_hours(error_id, hour, hits) values ($1, date_trunc('hour', now(), 'UTC') - interval '40 days', 5)`, [flood.id]);
+    expect(await report({ fingerprint: FP(22) })).toMatchObject({ new: true });
+    expect((await db.query<{ n: number }>("select count(*)::int as n from public.app_errors where fingerprint like 'ddd%'")).rows[0].n).toBe(0);
+    expect((await db.query<{ n: number }>("select count(*)::int as n from public.app_error_hours where hour < now() - interval '30 days'")).rows[0].n).toBe(0);
+  });
+
+  it('keeps the tables closed to the API and the recorder internal', async () => {
+    for (const table of ['app_errors', 'app_error_hours']) {
+      await expectError(sql(db, USERS.admin, `select * from public.${table}`), /permission denied/);
+      await expectError(sql(db, null, `select * from public.${table}`), /permission denied/);
+      await expectError(sql(db, USERS.admin, `delete from public.${table}`), /permission denied/);
+    }
+    expect({
+      health: [await can('anon', 'public.sp_health(jsonb)'), await can('authenticated', 'public.sp_health(jsonb)')],
+      report: [await can('anon', 'public.sp_report_app_error(jsonb)'), await can('authenticated', 'public.sp_report_app_error(jsonb)')],
+      record: [await can('anon', 'public.sp_record_app_error(jsonb)'), await can('authenticated', 'public.sp_record_app_error(jsonb)')],
+      view: [await can('anon', 'public.sp_admin_app_errors(jsonb)'), await can('authenticated', 'public.sp_admin_app_errors(jsonb)')],
+      resolve: [await can('anon', 'public.sp_admin_resolve_app_error(jsonb)'), await can('authenticated', 'public.sp_admin_resolve_app_error(jsonb)')],
+    }).toEqual({ health: [true, true], report: [true, true], record: [false, false], view: [false, true], resolve: [false, true] });
   });
 });

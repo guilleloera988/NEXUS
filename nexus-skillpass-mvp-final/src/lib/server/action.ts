@@ -6,6 +6,7 @@ import type { ActionState } from '@/lib/action-state';
 import { dictionaries } from '@/lib/i18n';
 import { scheduleEmailDispatch } from './email';
 import { AppError } from './errors';
+import { currentRequestContext, reportError } from './error-log';
 
 const KNOWN_ERRORS = new Set(Object.keys(dictionaries.es.errors));
 
@@ -31,6 +32,7 @@ export async function runAction(fn: () => Promise<Partial<ActionState> | void>, 
       return { ok: false, error: KNOWN_ERRORS.has(error.key) ? error.key : 'generic', field: error.field, at: Date.now() };
     }
     console.error('[skillpass] action failed', error instanceof Error ? error.message : error);
+    reportError(error, { source: 'action', ...(await currentRequestContext()) });
     return { ok: false, error: 'unexpected', at: Date.now() };
   }
 }

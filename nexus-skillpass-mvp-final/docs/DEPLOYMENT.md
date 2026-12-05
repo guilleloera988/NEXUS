@@ -200,7 +200,7 @@ Cada escenario ocupa ~42 MB de disco; `NEXUS_DEMO_MAX_SESSIONS × 42 MB` debe ca
 ## 7. Operación
 
 - **Backups**: diarios en Supabase (PITR en planes superiores). Exportar el bucket `evidence` periódicamente si se requiere retención propia.
-- **Monitoreo**: Vercel Analytics/Logs; logs de Postgres y Auth en Supabase. Los errores de servidor se registran con el prefijo `[skillpass]` sin datos personales.
+- **Monitoreo**: revisión de caídas cada 15 minutos y registro de errores en Talent OS ([§10](#10-monitoreo-caídas-y-errores)); además, Vercel Logs y los logs de Postgres y Auth en Supabase. Los errores de servidor también se escriben en los logs con el prefijo `[skillpass]`, sin datos personales.
 - **Rotación de secretos**: rotar la llave pública/`service_role` desde Supabase si se expone; `NEXUS_DEMO_SECRET` invalida las cookies DEMO al cambiar.
 - **Migraciones nuevas**: agregar archivos `supabase/migrations/<timestamp>_<nombre>.sql`; probar con `npm test` y `npm run test:pg`; aplicar con `supabase db push`.
 
@@ -273,3 +273,28 @@ No existe cuenta admin por registro (por diseño). Para crear la primera:
 
 Primer admin creado el 8 oct (`guilleloera977@gmail.com`). Como el SMTP aún fallaba, se activó `mailer_autoconfirm` durante ~2 minutos para ese registro y se volvió a desactivar; en ese lapso no se creó ninguna otra cuenta. Desde ahí se verifican organizaciones y se gestionan roles; los demás admins se crean igual (paso 2), nunca desde la app.
 
+## 10. Monitoreo: caídas y errores
+
+**Caídas.** El workflow `.github/workflows/skillpass-uptime.yml` corre `scripts/uptime.mjs` cada 15 minutos desde GitHub Actions, fuera de Vercel y de Supabase, así que avisa aunque la plataforma entera esté caída:
+
+- Revisa **producción** (`https://skillpass.aindev.com.mx`) y la **demo pública** (`https://skillpass-demo.vercel.app`). `/api/health` debe responder 200 con `"status": "ok"` y `"database": "ok"` (la ruta llama a `sp_health` en la base, con 4 s de límite, y responde 503 si la base no contesta) y `/` debe mostrar la página; cada una en menos de 15 s. Si algo falla, lo intenta dos veces más (20 y 40 s después) antes de darlo por caído.
+- Revisa el certificado TLS del dominio propio: con menos de 14 días de vigencia, avisa.
+- Cada problema abre **un issue con la etiqueta `uptime`** que menciona al dueño del repositorio, y GitHub le manda un correo. Mientras el problema dura, el issue se actualiza sin volver a notificar; cuando se resuelve, recibe un comentario con lo que duró y se cierra solo. Para avisar a otras personas: variable del repositorio `UPTIME_NOTIFY` (Settings → Secrets and variables → Actions → Variables) con sus usuarios de GitHub separados por comas.
+- Correrlo a mano: Actions → «SkillPass uptime» → *Run workflow*. En local, sin tocar GitHub: `node scripts/uptime.mjs --dry-run`.
+- El repositorio es público y los issues también: sólo dicen si el sitio responde y en cuánto tiempo, nunca detalles internos.
+- GitHub puede retrasar unos minutos las ejecuciones programadas y, en un repositorio público, las pausa tras 60 días sin actividad (se reactivan en la misma pantalla de Actions).
+
+Qué revisar ante una caída (también va en cada aviso):
+
+1. [Estado de Vercel](https://www.vercel-status.com) y el último despliegue del proyecto (un despliegue fallido no reemplaza al que estaba funcionando).
+2. Si `/api/health` dice `"database": "error"`: [estado de Supabase](https://status.supabase.com) y si el proyecto está pausado (el plan gratuito lo pausa tras 7 días sin uso; se reanuda desde el panel).
+3. Si sólo falla el dominio propio: el CNAME `skillpass → cname.vercel-dns.com` en HostGator y Vercel → Settings → Domains.
+
+**Errores.** La app registra cada falla inesperada en su base (migración `20261205000002`):
+
+- **Del servidor**: lo que Next.js atrapa al renderizar páginas, en rutas de API, acciones y el proxy (`src/instrumentation.ts`); las llamadas a la base que fallan sin ser una respuesta del dominio (por ejemplo, una función que falta porque no se aplicó una migración), y las acciones y rutas que responden 500.
+- **Del navegador**: errores no atrapados y promesas rechazadas que vienen de los archivos de la app, y lo que atrapa una página de error sin referencia del servidor. Llegan por `/api/client-errors` (sólo del mismo sitio, hasta 30 reportes por red cada 10 minutos). Se ignora el ruido que no es de SkillPass: extensiones del navegador, conexiones perdidas, peticiones canceladas y archivos de una versión anterior.
+- Se **agrupan** por huella (dónde pasó, tipo de error y mensaje sin ids, números ni valores entre comillas) y se guardan **sin datos personales**: correos, tokens, consultas de las URL, valores de filas y el nombre que lleva la dirección de un SkillPass público se borran antes de enviar. Como mucho 60 grupos nuevos por hora (los demás se cuentan en uno solo); los grupos que no se ven en 90 días y los conteos por hora de más de 30 días se borran solos.
+- AINDEV los ve en **Talent OS → Errores** (`/admin/errors`): abiertos y resueltos, búsqueda (también por la «ref» que muestra la página de error), ocurrencias por hora de las últimas 24 h y, por grupo, cuántas veces pasó, la ruta, la pila sin datos personales, la versión y el navegador. Marcar como resuelto o reabrir queda en la bitácora; un grupo resuelto que vuelve a ocurrir se reabre solo. El resumen del admin avisa cuántos hay abiertos.
+- Un grupo nuevo, o uno que vuelve, notifica a los admins en la campana (y por correo cuando los avisos por correo estén encendidos, [§3.1](#31-avisos-por-correo)), como mucho una vez cada 30 minutos.
+- Escribe con la misma compuerta que el límite de intentos (`RATE_LIMIT_SECRET` en Vercel, `platform_settings.rate_limit_gate` en la base), que producción y la demo ya tienen. Sin ella, los errores sólo quedan en los logs de Vercel. En la demo local cada escenario guarda los suyos.

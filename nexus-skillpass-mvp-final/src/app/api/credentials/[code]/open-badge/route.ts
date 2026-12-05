@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { failureStatus } from '@/lib/server/error-log';
 import { buildOpenBadge } from '@/lib/credentials/open-badge';
 import { getLocale } from '@/lib/i18n/server';
 import { legalEntity } from '@/lib/legal/config';
@@ -74,6 +75,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   } catch (error) {
     if (error instanceof AppError) return fail(error.status, error.key);
     console.error('[skillpass] open badge failed:', error instanceof Error ? error.message : error);
-    return fail(500, 'generic');
+    return fail(failureStatus(error, '/api/credentials/[code]/open-badge'), 'generic');
   }
 }

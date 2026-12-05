@@ -7,13 +7,14 @@ import { demoRpc } from './demo-db';
 import { DEMO_COOKIE, verifyDemoSession, type DemoSession } from './demo-session';
 import { demoMode, supabaseConfig } from './env';
 import { AppError, fromDatabaseError } from './errors';
+import { reportError } from './error-log';
 import { supabaseServer } from './supabase';
 
 /** Every RPC the application may call. Anything else is rejected before reaching the database. */
 const READ_RPCS = [
   'sp_me', 'sp_lookups', 'sp_org_overview', 'sp_student_dashboard', 'sp_challenges', 'sp_challenge', 'sp_workspace',
   'sp_validation_queue', 'sp_validation', 'sp_skillpass_me', 'sp_talent_profile', 'sp_talent', 'sp_company_dashboard',
-  'sp_university_dashboard', 'sp_university_requests', 'sp_university_join_link', 'sp_my_university', 'sp_mfa_status', 'sp_legal_status', 'sp_email_settings', 'sp_my_invitations', 'sp_export_my_data', 'sp_account_deletion_preview', 'sp_my_hour_certificates', 'sp_university_pilot', 'sp_admin_overview', 'sp_admin_list', 'sp_notifications', 'sp_evidence_file',
+  'sp_university_dashboard', 'sp_university_requests', 'sp_university_join_link', 'sp_my_university', 'sp_mfa_status', 'sp_legal_status', 'sp_email_settings', 'sp_my_invitations', 'sp_export_my_data', 'sp_account_deletion_preview', 'sp_my_hour_certificates', 'sp_university_pilot', 'sp_admin_overview', 'sp_admin_app_errors', 'sp_admin_list', 'sp_notifications', 'sp_evidence_file',
 ] as const;
 const WRITE_RPCS = [
   'sp_decide_university_request', 'sp_set_university_domains', 'sp_set_university_join_link', 'sp_join_university', 'sp_log_blocked_upload', 'sp_accept_legal', 'sp_set_email_settings', 'sp_respond_invitation', 'sp_leave_organization', 'sp_delete_my_account', 'sp_issue_hour_certificate', 'sp_set_university_hours_goal', 'sp_complete_onboarding', 'sp_update_profile', 'sp_update_privacy', 'sp_update_organization',
@@ -22,7 +23,7 @@ const WRITE_RPCS = [
   'sp_set_task_status', 'sp_delete_task', 'sp_add_evidence', 'sp_update_evidence', 'sp_delete_evidence',
   'sp_set_evidence_visibility', 'sp_save_vath', 'sp_delete_vath', 'sp_submit_for_validation', 'sp_complete_validation',
   'sp_set_credential_verification', 'sp_revoke_credential', 'sp_admin_set_org_status', 'sp_admin_set_user_role',
-  'sp_admin_set_member', 'sp_admin_save_competency', 'sp_report_incident', 'sp_admin_update_incident', 'sp_mark_notifications_read',
+  'sp_admin_set_member', 'sp_admin_save_competency', 'sp_report_incident', 'sp_admin_update_incident', 'sp_admin_resolve_app_error', 'sp_mark_notifications_read',
 ] as const;
 const PUBLIC_RPCS = ['sp_public_skillpass', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_competencies', 'sp_public_join_link', 'sp_public_hour_certificate'] as const;
 
@@ -57,8 +58,15 @@ async function call<T>(session: Session, fn: string, payload: unknown): Promise<
     if (error) throw error;
     return data as T;
   } catch (error) {
-    throw fromDatabaseError(error);
+    throw logged(error, fn, session.mode === 'demo' ? session.demo.id : null);
   }
+}
+
+/** Maps a database error for the app; failures that are not domain answers also go to the error log. */
+function logged(error: unknown, fn: string, demoId: string | null): AppError {
+  const appError = fromDatabaseError(error);
+  if (appError.key === 'unexpected') reportError(error, { source: 'rpc', route: fn, demoId });
+  return appError;
 }
 
 export async function requireSession(): Promise<Session> {
@@ -92,7 +100,7 @@ export async function publicRead<T>(fn: PublicRpc, payload: Record<string, unkno
     if (error) throw error;
     return (data ?? null) as T | null;
   } catch (error) {
-    const appError = fromDatabaseError(error);
+    const appError = logged(error, fn, demoId ?? null);
     if (appError.key === 'demo_expired') return null;
     throw appError;
   }

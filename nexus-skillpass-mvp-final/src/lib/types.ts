@@ -480,3 +480,18 @@ export interface PublicJoinLink {
   auto_approve: boolean;
   expires_at: string;
 }
+
+/** Error log (migration 20261205000002): one group of identical failures, as AINDEV sees it. */
+export interface AppErrorGroup {
+  id: string;
+  source: 'render' | 'route' | 'action' | 'proxy' | 'rpc' | 'client';
+  route: string; name: string; message: string; stack: string; digest: string; path: string; release: string; browser: string;
+  occurrences: number; hits_24h: number;
+  first_seen_at: string; last_seen_at: string; resolved_at: string | null; reopened_at: string | null; resolved_by: string | null;
+}
+
+export interface AppErrorLog {
+  summary: { open: number; resolved: number; new_7d: number; occurrences_24h: number; last_seen_at: string | null };
+  hourly: { hour: string; hits: number }[];
+  errors: AppErrorGroup[];
+}

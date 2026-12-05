@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { AlertTriangle, Award, BadgeCheck, Building2, CheckCircle2, ClipboardCheck, Clock, FileText, Target, Users } from 'lucide-react';
 import { setOrganizationStatus } from '@/actions/admin';
-import { Badge, Card, PageHeader, StatCard } from '@/components/ui/primitives';
+import { Alert, Badge, Card, PageHeader, StatCard } from '@/components/ui/primitives';
 import { formatHours, formatNumber, formatRelative } from '@/lib/format';
-import type { Locale, Messages } from '@/lib/i18n';
+import { fmt, type Locale, type Messages } from '@/lib/i18n';
+import type { AppErrorLog } from '@/lib/types';
 
 export interface AdminOverview {
   stats: {
@@ -19,12 +20,20 @@ export interface AdminOverview {
 
 const sum = (r: Record<string, number> | null) => Object.values(r ?? {}).reduce((a, b) => a + Number(b), 0);
 
-export function AdminDashboard({ data, t, locale }: { data: AdminOverview; t: Messages; locale: Locale }) {
+export function AdminDashboard({ data, errors, t, locale }: { data: AdminOverview; errors?: AppErrorLog['summary'] | null; t: Messages; locale: Locale }) {
   const A = t.dashboard.admin;
   const s = data.stats;
   return (
     <>
       <PageHeader kicker="AINDEV" title={A.title} subtitle={A.subtitle} />
+      {errors && errors.open > 0 && (
+        <Alert tone="warning" className="mb-4">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{fmt(errors.open === 1 ? t.adminErrors.dashboardAlertOne : t.adminErrors.dashboardAlert, { n: formatNumber(locale, errors.open), hits: formatNumber(locale, errors.occurrences_24h) })}</span>
+            <Link href="/admin/errors" className="font-semibold underline">{t.adminErrors.dashboardLink}</Link>
+          </span>
+        </Alert>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={<Users className="size-5" />} label={A.users} value={formatNumber(locale, sum(s.users))}
           hint={Object.entries(s.users ?? {}).map(([k, v]) => `${t.roles[k as keyof typeof t.roles] ?? k}: ${v}`).join(' · ')} href="/admin/users" />

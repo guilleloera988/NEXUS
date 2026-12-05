@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { UniversityData } from '@/components/dashboards/university-dashboard';
 import { read } from '@/lib/server/backend';
 import { toCsv } from '@/lib/safety';
-import { AppError } from '@/lib/server/errors';
+import { failureStatus } from '@/lib/server/error-log';
 
 /** CSV export of the university's aggregated student results (same data as the dashboard, same authorization). */
 export async function GET() {
@@ -20,7 +20,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    const status = error instanceof AppError ? error.status : 500;
+    const status = failureStatus(error, '/api/university/students.csv');
     return new NextResponse(status === 401 ? 'Unauthorized' : 'Error', { status });
   }
 }

@@ -1,7 +1,11 @@
 'use client';
 
+import { useEffect } from 'react';
+import { sendClientError } from '@/lib/client-error';
+
 // Last-resort boundary (renders outside the root layout, so no i18n provider is available).
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { if (!error.digest) sendClientError(error, 'boundary'); }, [error]);
   return (
     <html lang="es">
       <body style={{ fontFamily: 'system-ui, sans-serif', display: 'grid', placeItems: 'center', minHeight: '100vh', margin: 0, background: '#f7f7f5' }}>

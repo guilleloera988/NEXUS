@@ -168,6 +168,21 @@ export async function demoRpc<T>(id: string, actor: string | null, fn: string, p
   return job;
 }
 
+/**
+ * Records an error in the scenario's own log (lib/server/error-log.ts). The embedded database belongs to this
+ * server, so it writes as the owner: sp_record_app_error has no API grant and sp_report_app_error's gate only
+ * exists with Supabase. Nothing else runs this way.
+ */
+export async function demoRecordAppError(id: string, payload: Record<string, unknown>): Promise<void> {
+  const entry = await openScenario(id);
+  const job = entry.queue.catch(() => undefined).then(async () => {
+    const db = await entry.db;
+    await db.query('select public.sp_record_app_error($1::jsonb)', [JSON.stringify(payload)]);
+  });
+  entry.queue = job.catch(() => undefined);
+  return job;
+}
+
 /** Test/maintenance helper: removes every local demo scenario (server must be stopped). */
 export async function resetDemoScenarios() {
   await rm(sessionsDir(), { recursive: true, force: true });

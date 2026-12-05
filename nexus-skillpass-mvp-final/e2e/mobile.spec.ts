@@ -54,3 +54,15 @@ test('university analytics, the pilot board and an hours certificate fit a phone
   await expectNoHorizontalScroll(page);
   expect(errors).toEqual([]);
 });
+
+test('the error log fits a phone', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watchConsole(page);
+  await enterDemo(page, 'admin');
+  for (const path of ['/dashboard', '/admin/errors']) {
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  }
+  expect(errors).toEqual([]);
+});

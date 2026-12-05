@@ -34,6 +34,7 @@ export const LIMITS = {
   openBadge: { name: 'open-badge', limit: 20, windowSeconds: 60 },
   dataExport: { name: 'data-export', limit: 10, windowSeconds: 3600 },
   accountDeletion: { name: 'account-delete', limit: 5, windowSeconds: 900 },
+  clientErrors: { name: 'client-error', limit: 30, windowSeconds: 600 },
 } as const satisfies Record<string, { name: string; limit: number; windowSeconds: number }>;
 
 export interface AttemptCheck {
@@ -53,6 +54,8 @@ function secret() {
   const value = process.env.RATE_LIMIT_SECRET?.trim();
   return value && value.length >= 32 ? value : null;
 }
+/** The server secret, also the error log's (lib/server/error-log.ts): null when unset or too short. */
+export const rateLimitSecret = secret;
 
 /** The token sp_rate_limit checks; the database keeps only its SHA-256 (platform_settings 'rate_limit_gate'). */
 export const rateLimitGate = (key: string) => createHmac('sha256', key).update(GATE_CONTEXT).digest('hex');
@@ -96,7 +99,8 @@ function unavailable(reason: string) {
 }
 
 let client: { url: string; key: string; instance: SupabaseClient } | null = null;
-function anonymousClient(url: string, key: string) {
+/** One anonymous client per instance, shared with the error log and the health check. */
+export function anonymousClient(url: string, key: string) {
   // Anonymous on purpose: the counters never depend on, or refresh, the visitor's session.
   if (client?.url !== url || client.key !== key) {
     client = { url, key, instance: createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) };

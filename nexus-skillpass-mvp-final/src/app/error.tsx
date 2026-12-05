@@ -3,11 +3,16 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { sendClientError } from '@/lib/client-error';
 import { useI18n } from '@/lib/i18n/client';
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const { t } = useI18n();
-  useEffect(() => { console.error('[skillpass] render error', error.digest ?? error.message); }, [error]);
+  useEffect(() => {
+    console.error('[skillpass] render error', error.digest ?? error.message);
+    // With a digest the server already recorded it (instrumentation.ts); without one it happened in the browser.
+    if (!error.digest) sendClientError(error, 'boundary');
+  }, [error]);
   const expired = /demo_expired/.test(error.message);
   return (
     <main id="main" className="grid min-h-[70vh] place-items-center px-4">

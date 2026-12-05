@@ -7,7 +7,7 @@ import { UniversityDashboard, type UniversityData, type UniversityRequests } fro
 import { InvitationsPanel } from '@/components/invitations';
 import { getMessages } from '@/lib/i18n/server';
 import { getMe, read } from '@/lib/server/backend';
-import type { PendingInvitation } from '@/lib/types';
+import type { AppErrorLog, PendingInvitation } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -34,6 +34,8 @@ export default async function DashboardPage() {
         // Databases without migration 20261103000001 have no membership requests yet.
         requests={await read<UniversityRequests>('sp_university_requests').catch(() => null)} /></>;
     case 'admin':
-      return <AdminDashboard t={t} locale={locale} data={await read<AdminOverview>('sp_admin_overview')} />;
+      return <AdminDashboard t={t} locale={locale} data={await read<AdminOverview>('sp_admin_overview')}
+        // Databases without migration 20261205000002 have no error log.
+        errors={(await read<AppErrorLog>('sp_admin_app_errors', { status: 'open', limit: 0 }).catch(() => null))?.summary ?? null} />;
   }
 }
