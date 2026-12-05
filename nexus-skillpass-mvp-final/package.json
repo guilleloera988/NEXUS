@@ -16,18 +16,18 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.5.8",
+    "@electric-sql/pglite": "0.6.1",
     "@supabase/ssr": "0.12.7",
-    "@supabase/supabase-js": "2.117.2",
-    "@tailwindcss/postcss": "4.3.3",
+    "@supabase/supabase-js": "2.120.0",
+    "@tailwindcss/postcss": "4.3.5",
     "jsonld": "9.0.0",
-    "lucide-react": "1.48.0",
+    "lucide-react": "1.86.0",
     "next": "16.4.6",
     "qrcode": "1.5.4",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "server-only": "0.0.1",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -39,12 +39,12 @@
     "@digitalbazaar/vc": "7.3.0",
     "@digitalbazaar/vc-bitstring-status-list": "2.0.1",
     "@digitalcredentials/open-badges-context": "3.0.0",
-    "@playwright/test": "1.63.0",
-    "@types/node": "26.6.3",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
     "@types/pngjs": "6.0.5",
     "@types/qrcode": "1.5.6",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "did-context": "3.1.1",
     "eslint": "9.39.5",
@@ -53,7 +53,7 @@
     "pg": "8.23.1",
     "pngjs": "7.0.0",
     "typescript": "6.0.3",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "type": "module",
   "engines": {
