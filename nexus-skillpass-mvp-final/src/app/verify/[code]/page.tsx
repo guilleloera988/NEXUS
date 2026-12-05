@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CheckCircle2, ExternalLink, FileText, FlaskConical, Info, SearchX, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { CredentialCard } from '@/components/credential-card';
+import { HoursCertificate } from '@/components/hours-certificate';
 import { PublicDemoGuide } from '@/components/public-demo-guide';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { CopyButton, PrintButton } from '@/components/ui/interactive';
@@ -12,9 +13,17 @@ import { getMessages } from '@/lib/i18n/server';
 import { publicRead } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
 import { publicUrl } from '@/lib/server/urls';
-import type { PublicVerification } from '@/lib/types';
+import type { PublicCertificate, PublicVerification } from '@/lib/types';
 
 const CODE = /^SKP-\d{4}-[A-F0-9]{4}-[A-F0-9]{4}$/;
+/** Hours certificates (constancias) have their own code and are verified on the same page. */
+const CERTIFICATE = /^CST-\d{4}-[A-F0-9]{4}-[A-F0-9]{4}$/;
+
+async function loadCertificate(code: string, demo: string | null) {
+  if (!CERTIFICATE.test(code)) return null;
+  // Databases without migration 20261205000001 have no certificates.
+  return publicRead<PublicCertificate>('sp_public_hour_certificate', { code }, demo).catch(() => null);
+}
 
 async function load(code: string, demo: string | null) {
   if (!CODE.test(code)) return null;
@@ -25,6 +34,14 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/ver
   const { t } = await getMessages();
   const code = decodeURIComponent((await params).code).toUpperCase();
   const demo = (await searchParams).demo;
+  if (CERTIFICATE.test(code)) {
+    const cert = await loadCertificate(code, typeof demo === 'string' && isUuid(demo) ? demo : null);
+    return {
+      title: `${t.certificate.title} · ${code}`,
+      description: cert ? `${cert.certificate.student_name} · ${cert.certificate.total_hours} h` : t.publicPages.notFound,
+      robots: { index: false, follow: false },
+    };
+  }
   const data = await load(code, typeof demo === 'string' && isUuid(demo) ? demo : null).catch(() => null);
   return {
     title: `${t.publicPages.verifyTitle} · ${code}`,
@@ -41,6 +58,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Pag
   const demo = typeof demoParam === 'string' && isUuid(demoParam) ? demoParam : null;
   const { t, locale } = await getMessages();
   const P = t.publicPages;
+  if (CERTIFICATE.test(code)) return <CertificatePage code={code} demo={demo} />;
   const data = await load(code, demo);
   const url = await publicUrl(`/verify/${code}`, demo);
 
@@ -111,6 +129,42 @@ export default async function VerifyCredentialPage({ params, searchParams }: Pag
                 )}
               </section>
             </div>
+          </>
+        )}
+      </main>
+      <PublicFooter />
+      <PublicDemoGuide />
+    </>
+  );
+}
+
+async function CertificatePage({ code, demo }: { code: string; demo: string | null }) {
+  const { t, locale } = await getMessages();
+  const P = t.publicPages;
+  const data = await loadCertificate(code, demo);
+  const url = await publicUrl(`/verify/${code}`, demo);
+  return (
+    <>
+      <PublicHeader />
+      <main id="main" className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+        {data?.is_demo && (
+          <p className="no-print mb-4 flex items-center gap-2 rounded-xl border border-gold-300 bg-gold-50 px-4 py-2 text-sm font-semibold text-gold-800"><FlaskConical className="size-4" aria-hidden /> {P.demoNotice}</p>
+        )}
+        {!data ? (
+          <section className="card p-8 text-center">
+            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-ink-100 text-ink-600"><SearchX className="size-7" aria-hidden /></span>
+            <h1 className="mt-4 text-2xl font-extrabold">{P.notFound}</h1>
+            <p className="mx-auto mt-2 max-w-md text-ink-500">{P.notFoundText}</p>
+            <p className="mt-3 font-mono text-sm text-ink-600">{code}</p>
+            <Link href="/verify" className="btn-primary mt-6">{P.enterCode}</Link>
+          </section>
+        ) : (
+          <>
+            <div className="no-print mb-4 flex flex-wrap justify-end gap-2">
+              <CopyButton value={url} label={t.skillpass.copyLink} />
+              <PrintButton label={t.certificate.print} className="btn-primary btn-sm" />
+            </div>
+            <HoursCertificate data={data} url={url} t={t} locale={locale} />
           </>
         )}
       </main>

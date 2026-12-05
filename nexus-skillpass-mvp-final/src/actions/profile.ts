@@ -115,6 +115,26 @@ export async function leaveOrganization(_prev: ActionState, fd: FormData): Promi
   });
 }
 
+/** Freezes the student's verified hours into a verifiable certificate and opens it. */
+export async function issueHourCertificate(): Promise<ActionState> {
+  const result = await runAction(async () => {
+    const issued = await write<{ code: string }>('sp_issue_hour_certificate', {});
+    return { id: issued.code };
+  });
+  if (result.ok && result.id) {
+    const me = await getMe();
+    redirect(`/verify/${result.id}${me?.mode === 'demo' && me.demoId ? `?demo=${me.demoId}` : ''}`);
+  }
+  return result;
+}
+
+export async function setUniversityHoursGoal(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    await write('sp_set_university_hours_goal', { organization_id: fdString(fd, 'organization_id'), hours_goal: fdString(fd, 'hours_goal') });
+    return { message: 'saved' };
+  });
+}
+
 export async function revokeInvitation(fd: FormData) {
   await runAction(async () => { await write('sp_revoke_invitation', { invitation_id: fdString(fd, 'invitation_id') }); });
 }

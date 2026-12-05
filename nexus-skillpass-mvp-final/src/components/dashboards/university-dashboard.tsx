@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Award, BadgeCheck, Building2, Clock, Download, FileText, GraduationCap, Target, Users } from 'lucide-react';
+import { Award, BadgeCheck, Building2, Clock, Download, FileText, Flag, GraduationCap, Target, Users } from 'lucide-react';
 import { ColumnChart, HBarChart, ParticipationBars } from '@/components/charts';
 import { Alert, Badge, Card, EmptyState, PageHeader, StatCard } from '@/components/ui/primitives';
 import { RemoveStudentButton, UniversityRequestActions } from '@/components/university-membership';
@@ -43,7 +43,10 @@ export function UniversityDashboard({ data, requests, t, locale }: { data: Unive
   return (
     <>
       <PageHeader kicker={t.roles.university} title={data.organization.name} subtitle={U.subtitle}
-        actions={<a href="/api/university/students.csv" className="btn-outline"><Download className="size-4" aria-hidden /> {U.exportCsv}</a>} />
+        actions={<>
+          <Link href="/pilot" className="btn-primary"><Flag className="size-4" aria-hidden /> {t.pilot.title}</Link>
+          <a href="/api/university/students.csv" className="btn-outline"><Download className="size-4" aria-hidden /> {U.exportCsv}</a>
+        </>} />
 
       {requests?.organization && (
         <Card title={`${U.requestsTitle} (${requests.requests.length})`} className="mb-6">

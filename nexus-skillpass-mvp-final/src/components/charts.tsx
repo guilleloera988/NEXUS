@@ -50,10 +50,10 @@ export function HBarChart({ data, tableSummary, columns }: { data: Datum[]; tabl
             <span className="truncate text-xs text-ink-600" title={d.label}>{d.label}</span>
             <span className="relative flex items-center gap-2 outline-none" tabIndex={0} aria-label={`${d.label}: ${d.display}`}
               onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}>
-              <span className="relative h-3.5 min-w-[3px] rounded-r-[4px] transition-[filter]" style={{ width: `${(d.value / max) * 85}%`, background: ACCENT, filter: active === i ? 'brightness(1.15)' : undefined }}>
+              <span className="relative h-3.5 min-w-[3px] rounded-r-[4px] transition-[filter]" style={{ width: `calc(${(d.value / max).toFixed(4)} * (100% - 6rem))`, background: ACCENT, filter: active === i ? 'brightness(1.15)' : undefined }}>
                 <Tooltip visible={active === i}><strong className="font-bold">{d.display}</strong> <span className="text-ink-300">· {d.label}</span></Tooltip>
               </span>
-              <span className="text-xs font-semibold tabular-nums text-ink-900">{d.display}</span>
+              <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-ink-900">{d.display}</span>
             </span>
           </li>
         ))}

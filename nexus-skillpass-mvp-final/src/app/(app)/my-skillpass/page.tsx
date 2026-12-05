@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Award, BadgeCheck, Clock, Download, ExternalLink, Eye, EyeOff, Globe, Lock, Share2, Users } from 'lucide-react';
+import { Award, BadgeCheck, Clock, Download, ExternalLink, Eye, EyeOff, FileCheck2, Globe, Lock, Share2, Users } from 'lucide-react';
 import { setCredentialVerification } from '@/actions/profile';
 import { CredentialCard } from '@/components/credential-card';
 import { PrivacyForm } from '@/components/skillpass-client';
@@ -52,6 +52,7 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
         actions={<>
           {p.skillpass_public && <a href={skillpassUrl} target="_blank" rel="noopener" className="btn-primary"><ExternalLink className="size-4" aria-hidden /> {S.viewOnline}</a>}
           <CopyButton value={skillpassUrl} label={S.copyLink} className="btn-outline" />
+          <Link href="/my-skillpass/constancia" className="btn-outline"><FileCheck2 className="size-4" aria-hidden /> {t.certificate.title}</Link>
         </>} />
 
       <Alert tone={p.skillpass_public ? 'success' : 'warning'} className="mb-5">
