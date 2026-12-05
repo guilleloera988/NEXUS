@@ -2,7 +2,7 @@
 
 Objetivo: **`https://skillpass.aindev.com.mx`** en Vercel + Supabase.
 
-> Estado (8 oct 2026): **producción** en **https://skillpass.aindev.com.mx** (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, sin datos demo; ver §9). La **demo pública** sigue en **https://skillpass-demo.vercel.app** (Vercel `skillpass-demo` + Supabase `pezqzunbvtfvwwnfybxy`, datos ficticios; ver §8). Ningún secreto está en el repositorio. La migración `20261015000001_feedback_required_fields.sql` (retroalimentación del producto, [STATUS](STATUS.md#retroalimentación-del-15-oct-2026)) se aplicó en producción el 15 oct y falta en el proyecto de demo (§8).
+> Estado (8 oct 2026): **producción** en **https://skillpass.aindev.com.mx** (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, sin datos demo; ver §9). La **demo pública** sigue en **https://skillpass-demo.vercel.app** (Vercel `skillpass-demo` + Supabase `pezqzunbvtfvwwnfybxy`, datos ficticios; ver §8). Ningún secreto está en el repositorio. Desde el 5 dic la base de la demo tiene las mismas 24 migraciones que producción (§8).
 
 ## 1. Topología recomendada
 
@@ -144,8 +144,8 @@ código QR (migración `20261203000001`):
 - La aprobación automática conviene sólo cuando el enlace se comparte con los estudiantes (correo del grupo, aula
   virtual, clase), no en público: quien tenga el enlace queda vinculado. Si se filtra, basta con cambiarlo; el
   personal puede retirar a quien no corresponda.
-- En producción está activo desde el 3 dic (§9). La demo pública lo mostrará cuando su base reciba las migraciones
-  pendientes ([STATUS OI-13](STATUS.md#problemas-abiertos)).
+- En producción está activo desde el 3 dic (§9) y en la demo pública desde el 5 dic (§8): ahí la Dra. Elena
+  Vázquez ve la tarjeta de Demo University en «Mi organización».
 
 ## 4. Dominio, DNS y SSL (requiere autorización)
 
@@ -224,7 +224,12 @@ Cómo se cargó (equivalente a `npm run seed -- --supabase --confirm-demo-projec
 
 Migraciones posteriores aplicadas en la demo (7–8 oct 2026, misma vía y registradas en `supabase_migrations`): `20261007000001_rls_initplan.sql`, `20261007000002_fk_indexes.sql` y las correcciones de seguridad `20261007000003`…`20261007000007` (SECURITY §6). Comprobado tras aplicarlas: el listado anónimo del bucket devuelve `[]`, la descarga de la evidencia publicada en `SKP-2026-4A7C-91D2` sigue funcionando (redirección a URL firmada → 200) y la evidencia no pública devuelve 404. En un servidor con la DEMO local (opción B), correr `npm run demo:reset` tras desplegar migraciones nuevas: los escenarios existentes conservan las funciones anteriores hasta que expiran.
 
-Faltan en la demo `20261008000001` (H-6) y `20261015000001` (retroalimentación del 15 oct): el proyecto ya no acepta cambios desde el entorno de despliegue, así que hay que aplicarlas en ese orden desde el SQL editor del panel y registrarlas en `supabase_migrations.schema_migrations` como las anteriores. Las organizaciones ya sembradas conservan su sitio web vacío (el seed no actualiza filas existentes): al guardar «Mi organización» de una empresa habrá que escribirlo.
+Puesta al día (5 dic 2026). Del 8 oct al 5 dic la demo no recibió migraciones: el token de Supabase del entorno de despliegue sólo cubría `skillpass-prod` (la demo siempre estuvo en la misma organización). Con un token que cubre los dos proyectos, la demo recibió en **una sola transacción** las 12 que le faltaban, de `20261008000001` a `20261203000003`, por la misma API:
+
+- Antes: la huella del esquema de la demo (funciones, tablas, columnas, restricciones, índices, políticas, *triggers* y vistas) era idéntica a la de una copia con las 12 migraciones del 8 oct y el seed del 7 oct, y los 12 textos registrados eran los del repositorio (sin el salto de línea final).
+- El script exigía esas 12 versiones y esa huella; aplicaba las 12 migraciones tal cual, cada una con su fila en `supabase_migrations.schema_migrations`, y ponía el sitio web `.example` de las tres empresas demo (el seed lo tiene desde el 15 oct; las empresas lo necesitan desde `20261015000001`). Al final exigía una huella **idéntica a la de producción**, los mismos conteos de datos, `mfa_required` y `scan_required` en `false`, los 8 estudiantes demo vinculados por `seed` y una autoprueba revertida (enlace de registro, baja de una cuenta sin historial, cuenta demo que no se puede eliminar). Se probó antes en un PostgreSQL 16 desechable: una segunda ejecución y una base alterada abortan sin escribir.
+- Resultado: 24 migraciones, esquema idéntico al de producción, conteos sin cambios, sin restos de la autoprueba y Security Advisor igual al de producción (sin errores). En la demo en vivo, la universidad ve su tarjeta de enlace de registro, «Mi perfil» ofrece «Tus datos y tu cuenta» y las empresas ya tienen sitio web. `security`, `guided-demo` y `mobile` con `E2E_SUPABASE=1`: 13 correctas, 2 omitidas y 1 que no pudo abrir `demo.skillpass.aindev.com.mx` porque la red del entorno de pruebas bloquea ese dominio; el mismo recorrido por `skillpass-demo.vercel.app` descarga la evidencia publicada (200).
+- Desde ahora, cada migración nueva se aplica también en la demo, con las mismas comprobaciones. La demo sigue con el límite de intentos por instancia: le falta su propio `RATE_LIMIT_SECRET` ([STATUS OI-04](STATUS.md#problemas-abiertos)).
 
 Limpieza de datos de prueba (8 oct 2026): se borraron las 31 filas que dejó la corrida de E2E del 7 oct (reto «E2E MUYC0NAT», su aplicación, evidencia, VATH, validación, la credencial `SKP-2026-FC08-7CCE`, un incidente, 7 notificaciones y 11 entradas de bitácora) en una sola transacción con conteos verificados, desactivando momentáneamente los *triggers* de inmutabilidad, y el PDF de prueba se borró de Storage con la sesión de su dueña. Todas las tablas volvieron a los conteos del seed. Las corridas E2E posteriores contra la demo sólo usaron especificaciones de lectura (seguridad, demo guiada, móvil).
 
