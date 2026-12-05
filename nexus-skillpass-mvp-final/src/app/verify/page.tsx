@@ -28,6 +28,7 @@ export default async function VerifyPage({ searchParams }: PageProps<'/verify'>)
             <input id="code" name="code" required placeholder={P.codePlaceholder} className="input font-mono uppercase tracking-wide" maxLength={40} autoComplete="off" />
             <button type="submit" className="btn-primary">{P.verifyButton}</button>
           </form>
+          <p className="mt-3 text-sm text-ink-600">{t.certificate.verifyHint}</p>
           <p className="mt-4 text-xs text-ink-500">{P.notOfficial}</p>
         </div>
       </main>

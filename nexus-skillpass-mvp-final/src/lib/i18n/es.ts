@@ -247,6 +247,8 @@ const es = {
     title: 'Constancia de horas', kicker: 'Constancia de horas verificadas',
     subtitle: 'Un documento verificable con tus horas y competencias validadas por empresas, para tu universidad o para quien lo necesite.',
     unavailable: 'La constancia de horas todavía no está disponible.',
+    verifyHint: 'También verifica constancias de horas: su código empieza con CST.',
+    notFound: 'Constancia no encontrada', notFoundText: 'El código no existe o fue escrito incorrectamente. Revisa que empiece con CST.',
     nothingYet: 'Aún no tienes horas que certificar',
     nothingYetText: 'La constancia reúne tus credenciales vigentes con verificación pública activada. Termina un reto validado o revisa tu privacidad.',
     previewTitle: 'Lo que dirá tu constancia', previewText: 'Se congela al emitirla: si después obtienes más credenciales, emite una nueva.',

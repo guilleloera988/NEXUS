@@ -61,3 +61,12 @@ test('the university follows its pilot, sets an hours goal and exports the board
 test('anonymous visitors cannot read the pilot board export', async ({ request }) => {
   expect([401, 403]).toContain((await request.get('/api/university/pilot.csv')).status());
 });
+
+test('the verification form also takes certificate codes', async ({ page }) => {
+  await page.goto('/verify');
+  await expect(page.getByText('También verifica constancias de horas')).toBeVisible();
+  await page.getByLabel('Ingresa un ID de credencial').fill('cst-2026-0000-0000');
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await page.waitForURL('**/verify/CST-2026-0000-0000');
+  await expect(page.getByRole('heading', { name: 'Constancia no encontrada' })).toBeVisible();
+});

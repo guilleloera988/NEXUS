@@ -248,6 +248,8 @@ const en: Messages = {
     title: 'Hours certificate', kicker: 'Certificate of verified hours',
     subtitle: 'A verifiable document with your hours and competencies validated by companies, for your university or anyone who needs it.',
     unavailable: 'The hours certificate is not available yet.',
+    verifyHint: 'Hours certificates work here too: their code starts with CST.',
+    notFound: 'Certificate not found', notFoundText: 'The code does not exist or was mistyped. Check that it starts with CST.',
     nothingYet: 'You have no hours to certify yet',
     nothingYetText: 'The certificate gathers your active credentials with public verification on. Finish a validated challenge or check your privacy settings.',
     previewTitle: 'What your certificate will say', previewText: 'It is frozen when issued: if you earn more credentials later, issue a new one.',

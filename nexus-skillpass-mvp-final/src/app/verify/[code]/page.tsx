@@ -38,7 +38,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/ver
     const cert = await loadCertificate(code, typeof demo === 'string' && isUuid(demo) ? demo : null);
     return {
       title: `${t.certificate.title} · ${code}`,
-      description: cert ? `${cert.certificate.student_name} · ${cert.certificate.total_hours} h` : t.publicPages.notFound,
+      description: cert ? `${cert.certificate.student_name} · ${cert.certificate.total_hours} h` : t.certificate.notFound,
       robots: { index: false, follow: false },
     };
   }
@@ -153,8 +153,8 @@ async function CertificatePage({ code, demo }: { code: string; demo: string | nu
         {!data ? (
           <section className="card p-8 text-center">
             <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-ink-100 text-ink-600"><SearchX className="size-7" aria-hidden /></span>
-            <h1 className="mt-4 text-2xl font-extrabold">{P.notFound}</h1>
-            <p className="mx-auto mt-2 max-w-md text-ink-500">{P.notFoundText}</p>
+            <h1 className="mt-4 text-2xl font-extrabold">{t.certificate.notFound}</h1>
+            <p className="mx-auto mt-2 max-w-md text-ink-500">{t.certificate.notFoundText}</p>
             <p className="mt-3 font-mono text-sm text-ink-600">{code}</p>
             <Link href="/verify" className="btn-primary mt-6">{P.enterCode}</Link>
           </section>
