@@ -6,6 +6,7 @@ import { Building2, GraduationCap, Inbox, MailCheck, RotateCw, UserRound } from 
 import { forgotPassword, login, resendConfirmation, resetPassword, signup } from '@/actions/auth';
 import { LegalConsent } from '@/components/legal-consent';
 import { Field, FormFeedback, SubmitButton } from '@/components/ui/form';
+import { SupportLine } from '@/components/support-line';
 import { Alert } from '@/components/ui/primitives';
 import { IDLE } from '@/lib/action-state';
 import { fmt } from '@/lib/i18n';
@@ -42,6 +43,7 @@ export function LoginForm({ next, configured, linkInvalid = false, accountDelete
         </form>
         <p className="mt-6 text-center text-sm text-ink-500">{t.auth.noAccount} <Link href="/signup" className="link">{t.auth.createAccount}</Link></p>
         <p className="mt-2 text-center text-sm"><Link href="/demo" className="text-ink-600 underline underline-offset-4 hover:text-ink-950">{t.auth.tryDemo}</Link></p>
+        <p className="mt-4 text-center text-xs text-ink-500">{t.auth.trouble} <Link href="/help#account" className="link">{t.errors.getHelp}</Link></p>
       </div>
     </>
   );
@@ -156,6 +158,7 @@ export function CheckEmailPanel({ email, pending }: { email: string | null; pend
       ) : <p className="mt-6 text-sm text-ink-600">{c.noEmailHint}</p>}
       <Link href="/login" className="btn-primary mt-6 w-full">{c.goToLogin}</Link>
       <p className="mt-4 text-center text-sm text-ink-500">{c.wrongEmail} <Link href="/signup" className="link">{c.signupAgain}</Link></p>
+      <p className="mt-3 text-center text-xs text-ink-500"><SupportLine template={c.support} subject={t.help.contact.mailSubject} /></p>
     </div>
   );
 }

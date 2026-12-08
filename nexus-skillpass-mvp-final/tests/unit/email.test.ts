@@ -87,6 +87,9 @@ describe('templates', () => {
     expect(mail.text).toContain('Fuiste asignado al reto «Línea 3 sin paros».');
     expect(mail.text).toContain(`Abrir en SkillPass: ${ORIGIN}/workspace/abc`);
     expect(mail.text).toContain(dictionaries.es.email.footer);
+    // Who to write to (and where replies go): the support mailbox.
+    expect(mail.text).toContain('¿Dudas? Responde a este correo o escríbenos a soporte@aindev.com.mx.');
+    expect(mail.html).toContain('<a href="mailto:soporte@aindev.com.mx"');
     expect(mail.html).toContain(`href="${ORIGIN}/workspace/abc"`);
     expect(mail.html).toContain('<html lang="es">');
     expect(mail.html).toContain('Fuiste asignado al reto «Línea 3 sin paros».');
@@ -154,8 +157,9 @@ describe('templates', () => {
   it('has a sentence in both languages for every kind the database queues', () => {
     const queued = ['application_received', 'application_shortlisted', 'application_rejected', 'challenge_assigned', 'validation_requested', 'validation_completed',
       'credential_issued', 'credential_revoked', 'challenge_invitation', 'organization_membership', 'organization_status', 'assignment_ended', 'university_request',
-      'university_membership_approved', 'university_membership_rejected', 'university_membership_removed'];
-    const migration = readFileSync('supabase/migrations/20261114000001_email_outbox.sql', 'utf8');
+      'university_membership_approved', 'university_membership_rejected', 'university_membership_removed', 'app_error'];
+    // The latest version of the trigger function (20261205000002 added the error alerts).
+    const migration = readFileSync('supabase/migrations/20261205000002_error_log.sql', 'utf8');
     for (const kind of queued) {
       expect(migration, kind).toContain(`'${kind}'`);
       for (const locale of ['es', 'en'] as const) expect((dictionaries[locale].notifications.kinds as Record<string, string>)[kind], `${locale} ${kind}`).toBeTruthy();
@@ -197,7 +201,7 @@ describe('dispatcher', () => {
     expect(JSON.stringify(rpcCalls)).not.toContain(SECRET);
     expect(requests.map((r) => r.url)).toEqual(['https://api.resend.com/emails', 'https://api.resend.com/emails']);
     expect(headers(requests[0].init)).toMatchObject({ authorization: `Bearer ${KEY}`, 'idempotency-key': '11111111-1111-4111-8111-111111111111', 'content-type': 'application/json' });
-    expect(requests[0].body).toMatchObject({ from: 'SkillPass <noreply@aindev.com.mx>', to: ['ana@example.com'], subject: 'Fuiste asignado al reto «Línea 3 sin paros»' });
+    expect(requests[0].body).toMatchObject({ from: 'SkillPass <noreply@aindev.com.mx>', to: ['ana@example.com'], reply_to: 'soporte@aindev.com.mx', subject: 'Fuiste asignado al reto «Línea 3 sin paros»' });
     expect(String(requests[0].body.html)).toContain(`${ORIGIN}/workspace/abc`);
     expect(String(requests[0].body.text)).toContain('Hola, Ana:');
     expect(String(requests[0].body.text)).not.toContain('/legal/privacy');

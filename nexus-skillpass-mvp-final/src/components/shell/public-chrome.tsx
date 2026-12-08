@@ -4,6 +4,7 @@ import { BrandLink } from '@/components/ui/brand';
 import { getMe } from '@/lib/server/backend';
 import { getMessages } from '@/lib/i18n/server';
 import { legalEntity } from '@/lib/legal/config';
+import { SUPPORT_EMAIL, supportMailto } from '@/lib/support';
 import { LocaleSwitch } from './locale-switch';
 
 export async function PublicHeader({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
@@ -49,6 +50,7 @@ export async function PublicFooter() {
           <Link href="/verify" className="text-ink-700 hover:text-ink-950">{t.nav.verify}</Link>
           <Link href="/signup" className="text-ink-700 hover:text-ink-950">{t.nav.signUp}</Link>
           <Link href="/login" className="text-ink-700 hover:text-ink-950">{t.nav.signIn}</Link>
+          <Link href="/help" className="text-ink-700 hover:text-ink-950">{t.nav.help}</Link>
           {legalEntity() && (
             <>
               <Link href="/legal/privacy" className="text-ink-700 hover:text-ink-950">{t.legal.privacy}</Link>
@@ -56,7 +58,10 @@ export async function PublicFooter() {
             </>
           )}
         </nav>
-        <p className="text-xs leading-relaxed text-ink-500">{t.landing.footerDisclaimer} {t.vath.disclaimer}</p>
+        <div className="text-xs leading-relaxed text-ink-500">
+          <p>{t.landing.footerDisclaimer} {t.vath.disclaimer}</p>
+          <p className="mt-3">{t.help.footerSupport}: <a href={supportMailto(t.help.contact.mailSubject)} className="font-semibold text-ink-700 underline underline-offset-4 hover:text-ink-950">{SUPPORT_EMAIL}</a></p>
+        </div>
       </div>
       <div className="border-t border-ink-100 py-4 text-center text-xs text-ink-400">© {new Date().getFullYear()} AINDEV TECH · SkillPass by AINDEV NEXUS</div>
     </footer>

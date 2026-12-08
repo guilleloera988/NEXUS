@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto';
 import { after } from 'next/server';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { renderEmail, type EmailBatch } from '@/lib/email/render';
+import { SUPPORT_EMAIL } from '@/lib/support';
 import { legalEntity } from '@/lib/legal/config';
 import { getMe, read } from './backend';
 import { appOrigin, supabaseConfig } from './env';
@@ -51,7 +52,8 @@ async function send(config: NonNullable<ReturnType<typeof emailConfig>>, batch: 
       method: 'POST',
       // The batch id makes a retry of the same request harmless on the provider's side.
       headers: { authorization: `Bearer ${config.apiKey}`, 'content-type': 'application/json', 'idempotency-key': batch.batch_id },
-      body: JSON.stringify({ from: config.from, to: [batch.to], subject: message.subject, html: message.html, text: message.text }),
+      // Replies reach a person: the support mailbox (improvement B7), not the no-reply sender.
+      body: JSON.stringify({ from: config.from, to: [batch.to], reply_to: SUPPORT_EMAIL, subject: message.subject, html: message.html, text: message.text }),
       signal: AbortSignal.timeout(8_000),
       cache: 'no-store',
     });

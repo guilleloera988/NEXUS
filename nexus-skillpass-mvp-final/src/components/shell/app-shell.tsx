@@ -29,6 +29,7 @@ export async function AppShell({ me, children, legal = false }: { me: Me; childr
     ...(role === 'student' ? [{ href: '/profile', label: t.nav.profile }, { href: '/my-skillpass', label: t.nav.mySkillpass }] : [{ href: '/profile', label: t.nav.profile }]),
     ...(['company', 'supervisor', 'university'].includes(role) ? [{ href: '/organization', label: t.nav.organization }] : []),
     { href: '/notifications', label: t.nav.notifications },
+    { href: '/help', label: t.nav.helpSupport },
     ...(legal ? [{ href: '/legal/privacy', label: t.legal.privacy }, { href: '/legal/terms', label: t.legal.terms }] : []),
   ];
 

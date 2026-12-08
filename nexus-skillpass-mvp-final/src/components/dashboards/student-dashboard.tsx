@@ -110,7 +110,7 @@ export function StudentDashboard({ me, data, t, locale }: { me: Me; data: Studen
         </div>
 
         <div className="space-y-6">
-          <Card title={S.progressTitle}>
+          <Card title={S.progressTitle} action={<Link href="/help#student" className="link text-xs">{t.help.studentLink}</Link>}>
             <div className="flex items-center gap-5">
               <ProgressRing value={done} max={steps.length} label={`${Math.round((done / steps.length) * 100)}%`} sublabel="SkillPass" size={112} />
               <div className="min-w-0 flex-1">

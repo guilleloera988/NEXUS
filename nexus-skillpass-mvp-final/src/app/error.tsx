@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { SupportLine } from '@/components/support-line';
 import { sendClientError } from '@/lib/client-error';
+import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -21,6 +23,12 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <h1 className="text-2xl font-extrabold">{t.errors.title}</h1>
         <p className="mt-2 text-ink-500">{expired ? t.errors.demoExpired : t.errors.text}</p>
         {error.digest && <p className="mt-2 font-mono text-xs text-ink-400">ref: {error.digest}</p>}
+        {/* The ref in the subject lets AINDEV find the error in Talent OS → Errores. */}
+        {!expired && (
+          <p className="mt-3 text-xs text-ink-500">
+            <SupportLine template={t.errors.support} subject={error.digest ? fmt(t.errors.supportSubject, { ref: error.digest }) : t.errors.supportSubjectNoRef} />
+          </p>
+        )}
         <div className="mt-6 flex justify-center gap-2">
           <button type="button" onClick={reset} className="btn-primary">{t.common.retry}</button>
           <Link href={expired ? '/demo' : '/'} className="btn-outline">{expired ? t.nav.demo : t.errors.goHome}</Link>

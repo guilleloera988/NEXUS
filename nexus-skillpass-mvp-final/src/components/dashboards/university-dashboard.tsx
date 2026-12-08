@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Award, BadgeCheck, Building2, Clock, Download, FileText, Flag, GraduationCap, Target, Users } from 'lucide-react';
 import { ColumnChart, HBarChart, ParticipationBars } from '@/components/charts';
 import { Alert, Badge, Card, EmptyState, PageHeader, StatCard } from '@/components/ui/primitives';
@@ -26,14 +27,15 @@ export interface UniversityRequests {
   refused?: { student_id: string; full_name: string; email: string | null; kind: 'rejected' | 'removed'; decided_at: string }[];
 }
 
-export function UniversityDashboard({ data, requests, t, locale }: { data: UniversityData; requests: UniversityRequests | null; t: Messages; locale: Locale }) {
+export function UniversityDashboard({ data, requests, t, locale, guide }: { data: UniversityData; requests: UniversityRequests | null; t: Messages; locale: Locale; guide?: ReactNode }) {
   const U = t.dashboard.university;
   if (!data.organization) return <><PageHeader title={t.nav.analytics} /><EmptyState title={U.noOrg} /></>;
   if (data.pending || !data.stats) {
     return (
       <>
         <PageHeader kicker={t.roles.university} title={data.organization.name} subtitle={U.subtitle} />
-        <Alert tone="warning">{U.pending}</Alert>
+        <Alert tone="warning" className="mb-5">{U.pending}</Alert>
+        {guide}
       </>
     );
   }
@@ -47,6 +49,8 @@ export function UniversityDashboard({ data, requests, t, locale }: { data: Unive
           <Link href="/pilot" className="btn-primary"><Flag className="size-4" aria-hidden /> {t.pilot.title}</Link>
           <a href="/api/university/students.csv" className="btn-outline"><Download className="size-4" aria-hidden /> {U.exportCsv}</a>
         </>} />
+
+      {guide}
 
       {requests?.organization && (
         <Card title={`${U.requestsTitle} (${requests.requests.length})`} className="mb-6">
