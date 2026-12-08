@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { emailConfig } from '@/lib/server/email';
 import { credentialIssuer } from '@/lib/server/open-badges';
 import { siteOrigin } from '@/lib/server/urls';
-import { demoMode, supabaseConfig } from '@/lib/server/env';
+import { captchaSiteKey, demoMode, supabaseConfig } from '@/lib/server/env';
 import { anonymousClient } from '@/lib/server/rate-limit';
 import { scannerStatus } from '@/lib/server/scanner';
 
@@ -38,7 +38,7 @@ export async function GET() {
   return NextResponse.json(
     {
       status: db.database === 'error' ? 'degraded' : 'ok', ...db, supabase: Boolean(supabaseConfig()), demoMode: demoMode(),
-      antivirus: await scannerStatus(), email: emailConfig() ? 'on' : 'off', openBadges: credentialIssuer(await siteOrigin()) ? 'on' : 'off',
+      antivirus: await scannerStatus(), captcha: captchaSiteKey() ? 'on' : 'off', email: emailConfig() ? 'on' : 'off', openBadges: credentialIssuer(await siteOrigin()) ? 'on' : 'off',
       release: (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7) || null, time: new Date().toISOString(),
     },
     { status: db.database === 'error' ? 503 : 200, headers: { 'Cache-Control': 'no-store' } },

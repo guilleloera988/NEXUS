@@ -14,6 +14,17 @@ describe('content security policy', () => {
     for (const rule of ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) expect(csp).toContain(rule);
   });
 
+  it('lets Cloudflare Turnstile (the CAPTCHA) in only while it is on', () => {
+    const off = contentSecurityPolicy({ nonce: 'n' });
+    expect(off).not.toContain('challenges.cloudflare.com');
+    expect(directive(off, 'frame-src')).toBe('');
+    const on = contentSecurityPolicy({ nonce: 'n', captcha: true });
+    expect(directive(on, 'script-src')).toBe("script-src 'self' 'nonce-n' 'strict-dynamic' https://challenges.cloudflare.com");
+    expect(directive(on, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com');
+    expect(directive(on, 'connect-src')).toBe("connect-src 'self'");
+    for (const rule of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "form-action 'self'"]) expect(on).toContain(rule);
+  });
+
   it('allows eval only in development', () => {
     expect(directive(contentSecurityPolicy({ nonce: 'n', dev: true }), 'script-src')).toContain("'unsafe-eval'");
   });

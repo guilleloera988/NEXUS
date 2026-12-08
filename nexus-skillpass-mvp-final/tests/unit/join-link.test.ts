@@ -67,7 +67,7 @@ describe('sign-up from a university link', () => {
     expect(nextOf(signUps[0].options.emailRedirectTo)).toBe(`/join/${TOKEN}`);
     expect(jar.get('sp_join')).toMatchObject({ value: TOKEN, options: { httpOnly: true, sameSite: 'lax', secure: true, maxAge: 604800 } });
     expect(jar.get(SIGNUP_EMAIL_COOKIE)?.value).toBe(account.email);
-    await resendConfirmation();
+    await resendConfirmation({ ok: false }, new FormData());
     expect(nextOf(resends[0].options.emailRedirectTo)).toBe(`/join/${TOKEN}`);
   });
 
@@ -79,7 +79,7 @@ describe('sign-up from a university link', () => {
       expect(nextOf(signUps[0].options.emailRedirectTo), join).toBe('/onboarding');
     }
     expect(jar.has('sp_join')).toBe(false);
-    await resendConfirmation();
+    await resendConfirmation({ ok: false }, new FormData());
     expect(nextOf(resends[0].options.emailRedirectTo)).toBe('/onboarding');
   });
 });

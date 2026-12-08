@@ -14,6 +14,10 @@ export class AppError extends Error {
 export const isAuthRateLimit = (error: { status?: number; code?: string } | null | undefined) =>
   error?.status === 429 || error?.code === 'over_request_rate_limit';
 
+/** Supabase Auth refusing the CAPTCHA token (missing, expired, already used or invalid): the visitor repeats the check. */
+export const isCaptchaFailure = (error: { code?: string; message?: string } | null | undefined) =>
+  error?.code === 'captcha_failed' || /captcha/i.test(error?.message ?? '');
+
 /**
  * Normalizes errors raised by PostgreSQL (PGlite or Supabase/PostgREST).
  * The RPC layer raises messages shaped "sp:<key>" with the field in DETAIL.

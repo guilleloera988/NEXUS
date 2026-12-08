@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { supabaseConfig } from '@/lib/server/env';
+import { captchaSiteKey, supabaseConfig } from '@/lib/server/env';
 import { getMessages } from '@/lib/i18n/server';
 import { ForgotForm } from '../auth-forms';
 
@@ -9,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ForgotPasswordPage() {
-  return <ForgotForm configured={Boolean(supabaseConfig())} />;
+  return <ForgotForm configured={Boolean(supabaseConfig())} captchaSiteKey={captchaSiteKey()} />;
 }

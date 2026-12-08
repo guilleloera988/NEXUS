@@ -150,6 +150,11 @@ const es = {
     footerDisclaimer: 'SkillPass registra experiencia verificada dentro de la plataforma. No sustituye títulos, créditos académicos ni certificaciones oficiales.',
   },
   auth: {
+    captcha: {
+      label: 'Verificación de seguridad',
+      loadFailed: 'No se pudo cargar la verificación de seguridad de Cloudflare. Revisa tu conexión o desactiva el bloqueador de contenido y recarga la página.',
+      failed: 'La verificación de seguridad no pudo completarse. Se reintentará sola; si sigue fallando, recarga la página.',
+    },
     mfa: {
       title: 'Verificación en dos pasos', subtitle: 'Tu cuenta administra o valida credenciales, así que pedimos un segundo paso además de tu contraseña.',
       enrollTitle: 'Configura tu app de autenticación', enrollText: 'Usa Google Authenticator, Microsoft Authenticator, 1Password u otra app compatible. Sólo se configura una vez.',
@@ -773,7 +778,7 @@ const es = {
     already_in_organization: 'Ya perteneces a una organización de este tipo. Para unirte a otra, primero sal de la tuya en «Mi organización».', competencies_locked: 'Las competencias ya no se pueden cambiar: el reto tiene postulaciones calculadas con ellas.',
     credential_not_active: 'La credencial no está vigente.', user_role_incompatible: 'Esa cuenta no puede unirse a esta organización.', already_invited: 'Ya existe una invitación.', already_member: 'Esa persona ya es miembro de la organización.',
     invitation_closed: 'La invitación ya no está pendiente.', last_owner: 'La organización necesita al menos un responsable.', member_supervises_challenges: 'La persona supervisa retos activos.',
-    student_not_in_talent_pool: 'El estudiante no está disponible en Talento verificado.', admin_role_protected: 'Ese rol está protegido.', rate_limited: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.', rate_limit_unavailable: 'El servicio no está disponible por ahora. Inténtalo de nuevo en unos minutos.', email_unavailable: 'El envío de correos no está disponible por ahora.', error_log_unavailable: 'El registro de errores no está disponible por ahora.', legal_required: 'Para continuar, marca la casilla de aceptación del Aviso de privacidad y los Términos y condiciones.',
+    student_not_in_talent_pool: 'El estudiante no está disponible en Talento verificado.', admin_role_protected: 'Ese rol está protegido.', rate_limited: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.', captcha_required: 'Espera a que termine la verificación de seguridad y vuelve a intentarlo.', captcha_failed: 'La verificación de seguridad no fue válida o ya venció. Espera a que se complete otra vez e inténtalo de nuevo.', rate_limit_unavailable: 'El servicio no está disponible por ahora. Inténtalo de nuevo en unos minutos.', email_unavailable: 'El envío de correos no está disponible por ahora.', error_log_unavailable: 'El registro de errores no está disponible por ahora.', legal_required: 'Para continuar, marca la casilla de aceptación del Aviso de privacidad y los Términos y condiciones.',
     supabase_not_configured: 'Las cuentas reales no están configuradas en este entorno.', demo_disabled: 'La demo no está habilitada en este entorno.', demo_expired: 'El escenario DEMO expiró. Inicia uno nuevo.',
     invalid_credentials: 'Correo o contraseña incorrectos.', signup_failed: 'No pudimos crear la cuenta. Revisa los datos.',
     email_send_failed: 'No pudimos enviar el correo de confirmación, así que la cuenta no se creó. Intenta más tarde o avisa a AINDEV.',

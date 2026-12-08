@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { contentSecurityPolicy, newNonce } from '@/lib/csp';
 import { DEMO_COOKIE, verifyDemoSession } from '@/lib/server/demo-session';
-import { demoMode, supabaseConfig } from '@/lib/server/env';
+import { captchaSiteKey, demoMode, supabaseConfig } from '@/lib/server/env';
 
 const PRIVATE = /^\/(dashboard|challenges|workspace|validations|profile|my-skillpass|talent|organization|notifications|admin|onboarding|mfa|legal\/accept|pilot)(\/|$)/;
 
@@ -27,6 +27,7 @@ export async function proxy(request: NextRequest) {
     nonce: newNonce(),
     dev: process.env.NODE_ENV === 'development',
     supabaseOrigin: supabaseOrigin(),
+    captcha: Boolean(captchaSiteKey()),
   });
   // Next.js reads the nonce from the request's CSP header while rendering; re-run after cookie
   // updates so the page also sees the refreshed session.

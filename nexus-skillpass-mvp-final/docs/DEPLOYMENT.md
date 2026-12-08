@@ -57,6 +57,7 @@ La DEMO `local` **no** funciona en funciones serverless (no hay disco persistent
    | `CREDENTIAL_PREVIOUS_KEYS` | Opcional. Llaves **públicas** (`z6Mk…`) anteriores, separadas por comas, para que las credenciales firmadas antes de una rotación sigan verificando. |
    | `LINKEDIN_ORGANIZATION_ID` | Opcional. Número de la página de empresa de AINDEV en LinkedIn: «Agregar a LinkedIn» enlaza la credencial a esa página en vez de escribir el nombre. |
    | `RATE_LIMIT_SECRET` | ≥ 32 caracteres aleatorios (`openssl rand -hex 32`), sólo Production. Después de aplicar `20261104000001`, guardar su compuerta en la base con el SQL que imprime `RATE_LIMIT_SECRET=… node scripts/rate-limit-gate.mjs` (y repetirlo si el secreto cambia). Sin ella el límite de intentos es por instancia. |
+   | `TURNSTILE_SITE_KEY` | CAPTCHA ([§3.4](#34-captcha-cloudflare-turnstile)): *Site Key* de un widget de Cloudflare Turnstile, sólo Production. Es pública (va en la página). Con ella, iniciar sesión, registrarse, reenviar la confirmación, recuperar la contraseña y confirmar la contraseña antes de eliminar la cuenta piden la verificación y mandan su token a Supabase Auth. La *Secret Key* nunca va en Vercel: sólo en Supabase. `/api/health` informa `captcha`: `on` u `off`. |
 
    **Nunca** configurar `SUPABASE_SERVICE_ROLE_KEY` ni `SUPABASE_DB_URL` en Vercel.
 3. Las variables `NEXT_PUBLIC_*` se fijan en build: tras cambiarlas, volver a desplegar.
@@ -146,6 +147,43 @@ código QR (migración `20261203000001`):
   personal puede retirar a quien no corresponda.
 - En producción está activo desde el 3 dic (§9) y en la demo pública desde el 5 dic (§8): ahí la Dra. Elena
   Vázquez ve la tarjeta de Demo University en «Mi organización».
+
+### 3.4 CAPTCHA (Cloudflare Turnstile)
+
+Listo en la app desde el 8 dic y **apagado** hasta configurar la *Site Key*. Encendido, cada intento de iniciar
+sesión, registrarse, reenviar la confirmación, recuperar la contraseña o confirmar la contraseña antes de eliminar la
+cuenta lleva un token de Turnstile de un solo uso, que Supabase Auth verifica con Cloudflare. Quien prueba
+contraseñas llamando a Supabase directamente, sin pasar por los límites de la app, tiene que resolver la
+verificación en cada intento. Detalle en [SECURITY §2.2](SECURITY.md#22-aplicación).
+
+Para encenderlo, en este orden (con el CAPTCHA activo en Supabase y la app sin *Site Key*, nadie puede iniciar
+sesión):
+
+1. **Cloudflare** (cuenta gratuita; no hace falta tocar el DNS): *Turnstile → Add widget*, modo *Managed*, con los
+   dominios `skillpass.aindev.com.mx` y `skillpass-prod.vercel.app`. Cloudflare da una *Site Key* (pública) y una
+   *Secret Key* (secreta).
+2. **Vercel** (producción): `TURNSTILE_SITE_KEY` con la *Site Key*, sólo Production, y volver a desplegar.
+   Comprobar `/api/health` → `"captcha": "on"`, abrir `/login` (aparece «Verificación de seguridad» y el botón se
+   habilita cuando termina) e iniciar sesión con una cuenta real. Supabase todavía no exige el token: si algo falla,
+   basta con quitar la variable y volver a desplegar.
+3. **Supabase** (producción): *Authentication → Attack Protection* (en versiones anteriores del panel, *Bot and
+   Abuse Protection*) → *Enable CAPTCHA protection*, proveedor *Cloudflare Turnstile*, y pegar ahí la *Secret
+   Key*. Es el único lugar donde va: ni en Vercel, ni en el repositorio, ni en el chat.
+4. **Comprobar** en seguida: iniciar sesión con una cuenta real (debe entrar) y pedir un enlace de recuperación;
+   una llamada directa a `/auth/v1/token?grant_type=password` sin token debe responder `captcha_failed`. Si el
+   inicio de sesión falla, desactivar el CAPTCHA en Supabase y revisar antes de volver a intentarlo.
+5. Con el CAPTCHA activo, el límite propio de Supabase para iniciar sesión (`rate_limit_token_refresh`) puede
+   quedarse en 900 por 5 min, sin subirlo y bajarlo en cada sesión grupal (§9).
+
+Para apagarlo, al revés: primero desactivarlo en Supabase y después quitar `TURNSTILE_SITE_KEY` y volver a
+desplegar.
+
+- La demo pública no lleva CAPTCHA: su proyecto de Supabase no lo exige y la entrada como persona demo inicia
+  sesión desde el servidor, sin token. No activarlo en el Supabase de la demo.
+- Quien bloquee `challenges.cloudflare.com` (algunos bloqueadores de contenido lo hacen) ve «No se pudo cargar la
+  verificación de seguridad…» y el botón queda deshabilitado hasta que lo permita.
+- Un *preview* de Vercel que use la base de producción no podrá iniciar sesión con el CAPTCHA activo, salvo que
+  también tenga la *Site Key* y su dominio esté en el widget.
 
 ## 4. Dominio, DNS y SSL (requiere autorización)
 

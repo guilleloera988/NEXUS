@@ -9,6 +9,7 @@ import { Avatar, Badge, Card, PageHeader, StatusBadge } from '@/components/ui/pr
 import { competencyName, formatHours } from '@/lib/format';
 import { getMessages } from '@/lib/i18n/server';
 import { getMe, read } from '@/lib/server/backend';
+import { captchaSiteKey } from '@/lib/server/env';
 import type { DeletionPreview, Lookups, MyUniversity, SkillPassMe } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,7 +30,7 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
   // Databases without migration 20261203000003 have no export or self-service deletion: the card is left out.
   const deletion = editing ? null : await read<DeletionPreview>('sp_account_deletion_preview').catch(() => null);
   const accountCard = deletion && (
-    <Card title={t.account.title} className="mt-6"><AccountDataCard preview={deletion} needsPassword={me.mode === 'supabase'} /></Card>
+    <Card title={t.account.title} className="mt-6"><AccountDataCard preview={deletion} needsPassword={me.mode === 'supabase'} captchaSiteKey={captchaSiteKey()} /></Card>
   );
 
   if (me.profile.role !== 'student') {

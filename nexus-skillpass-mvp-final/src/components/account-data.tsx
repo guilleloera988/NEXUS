@@ -1,16 +1,36 @@
 'use client';
 
+import { useActionState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import { deleteMyAccount } from '@/actions/auth';
-import { ActionForm, Checkbox, Field, SubmitButton } from '@/components/ui/form';
+import { useCaptcha } from '@/components/captcha';
+import { Checkbox, Field, FormFeedback, SubmitButton } from '@/components/ui/form';
 import { Dialog } from '@/components/ui/interactive';
 import { Alert } from '@/components/ui/primitives';
+import { IDLE } from '@/lib/action-state';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { DeletionPreview } from '@/lib/types';
 
+/** The deletion form. Checking the password signs in again through Supabase Auth, so it carries the CAPTCHA too. */
+function DeleteAccountForm({ needsPassword, captchaSiteKey }: { needsPassword: boolean; captchaSiteKey: string | null }) {
+  const { t } = useI18n();
+  const A = t.account;
+  const [state, action] = useActionState(deleteMyAccount, IDLE);
+  const captcha = useCaptcha(needsPassword ? captchaSiteKey : null, state.at);
+  return (
+    <form action={action} className="space-y-4">
+      {needsPassword && <Field label={A.password} name="password" type="password" autoComplete="current-password" required />}
+      <Checkbox name="confirm" label={A.confirm} required />
+      {captcha.field}
+      <SubmitButton className="btn-danger w-full" pendingLabel={A.deleting} disabled={!captcha.ready}>{A.submit}</SubmitButton>
+      <FormFeedback state={state} t={t} />
+    </form>
+  );
+}
+
 /** Right of access (download) and of cancellation (delete the account), on the profile page. */
-export function AccountDataCard({ preview, needsPassword }: { preview: DeletionPreview; needsPassword: boolean }) {
+export function AccountDataCard({ preview, needsPassword, captchaSiteKey = null }: { preview: DeletionPreview; needsPassword: boolean; captchaSiteKey?: string | null }) {
   const { t } = useI18n();
   const A = t.account;
   const errors = t.errors as Record<string, string>;
@@ -40,11 +60,7 @@ export function AccountDataCard({ preview, needsPassword }: { preview: DeletionP
                 <ul className="list-disc space-y-1 pl-5">{preview.blockers.map((b) => <li key={b}>{errors[b] ?? errors.generic}</li>)}</ul>
               </Alert>
             ) : (
-              <ActionForm action={deleteMyAccount} className="space-y-4">
-                {needsPassword && <Field label={A.password} name="password" type="password" autoComplete="current-password" required />}
-                <Checkbox name="confirm" label={A.confirm} required />
-                <SubmitButton className="btn-danger w-full" pendingLabel={A.deleting}>{A.submit}</SubmitButton>
-              </ActionForm>
+              <DeleteAccountForm needsPassword={needsPassword} captchaSiteKey={captchaSiteKey} />
             )}
           </div>
         </Dialog>

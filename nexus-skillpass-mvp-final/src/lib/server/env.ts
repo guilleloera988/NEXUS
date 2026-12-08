@@ -37,6 +37,17 @@ export function publicDemoUrl() {
   }
 }
 
+/**
+ * Cloudflare Turnstile site key: a public value (the secret key lives only in Supabase Auth). While it is set, the
+ * forms that reach Supabase Auth show the check and send its token; Supabase verifies the token once its own
+ * CAPTCHA protection is on (docs/DEPLOYMENT.md §3.4). Read on each request, not baked into the build (on Vercel a
+ * changed variable still takes a redeploy). Anything that is not a plausible key is ignored, never put in the page.
+ */
+export function captchaSiteKey() {
+  const key = process.env.TURNSTILE_SITE_KEY?.trim();
+  return key && /^[0-9A-Za-z_-]{10,100}$/.test(key) ? key : null;
+}
+
 export const maxUploadBytes = () => Math.min(Math.max(Number(process.env.MAX_UPLOAD_MB) || 4, 1), 10) * 1024 * 1024;
 
 /** Absolute origin for links that leave the app (QR codes, e-mails, share URLs). */

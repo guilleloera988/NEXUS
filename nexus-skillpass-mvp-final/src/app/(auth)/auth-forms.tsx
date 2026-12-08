@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState, useState, useSyncExternalStore } from 'react';
 import { Building2, GraduationCap, Inbox, MailCheck, RotateCw, UserRound } from 'lucide-react';
 import { forgotPassword, login, resendConfirmation, resetPassword, signup } from '@/actions/auth';
+import { useCaptcha } from '@/components/captcha';
 import { LegalConsent } from '@/components/legal-consent';
 import { Field, FormFeedback, SubmitButton } from '@/components/ui/form';
 import { Alert } from '@/components/ui/primitives';
@@ -21,9 +22,12 @@ function NotConfigured() {
   );
 }
 
-export function LoginForm({ next, configured, linkInvalid = false, accountDeleted = false }: { next: string; configured: boolean; linkInvalid?: boolean; accountDeleted?: boolean }) {
+export function LoginForm({ next, configured, captchaSiteKey = null, linkInvalid = false, accountDeleted = false }: {
+  next: string; configured: boolean; captchaSiteKey?: string | null; linkInvalid?: boolean; accountDeleted?: boolean;
+}) {
   const { t } = useI18n();
   const [state, action] = useActionState(login, IDLE);
+  const captcha = useCaptcha(captchaSiteKey, state.at);
   return (
     <>
       <h1 className="text-2xl font-extrabold">{t.auth.loginTitle}</h1>
@@ -37,7 +41,8 @@ export function LoginForm({ next, configured, linkInvalid = false, accountDelete
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />
           <Field label={t.auth.password} name="password" type="password" autoComplete="current-password" required />
           <div className="flex justify-end"><Link href="/forgot-password" className="text-sm font-semibold text-ink-700 hover:text-ink-950">{t.auth.forgot}</Link></div>
-          <SubmitButton className="btn-primary w-full" pendingLabel={t.auth.signingIn}>{t.auth.signIn}</SubmitButton>
+          {captcha.field}
+          <SubmitButton className="btn-primary w-full" pendingLabel={t.auth.signingIn} disabled={!captcha.ready}>{t.auth.signIn}</SubmitButton>
           <FormFeedback state={state} t={t} />
         </form>
         <p className="mt-6 text-center text-sm text-ink-500">{t.auth.noAccount} <Link href="/signup" className="link">{t.auth.createAccount}</Link></p>
@@ -47,13 +52,14 @@ export function LoginForm({ next, configured, linkInvalid = false, accountDelete
   );
 }
 
-export function SignupForm({ configured, initialType, legal = false, join = null }: {
-  configured: boolean; initialType: 'student' | 'company' | 'university'; legal?: boolean;
+export function SignupForm({ configured, captchaSiteKey = null, initialType, legal = false, join = null }: {
+  configured: boolean; captchaSiteKey?: string | null; initialType: 'student' | 'company' | 'university'; legal?: boolean;
   /** A university sign-up link: the account is a student of that university. */
   join?: { token: string; university: string } | null;
 }) {
   const { t } = useI18n();
   const [state, action] = useActionState(signup, IDLE);
+  const captcha = useCaptcha(captchaSiteKey, state.at);
   const [type, setType] = useState(initialType);
   const options = [
     { value: 'student' as const, icon: UserRound, ...t.auth.accountTypes.student },
@@ -92,7 +98,8 @@ export function SignupForm({ configured, initialType, legal = false, join = null
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />
           <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required help={t.auth.passwordHint} />
           {legal ? <LegalConsent /> : <p className="text-xs text-ink-500">{t.auth.terms}</p>}
-          <SubmitButton className="btn-primary w-full" pendingLabel={t.auth.creating}>{t.auth.createAccount}</SubmitButton>
+          {captcha.field}
+          <SubmitButton className="btn-primary w-full" pendingLabel={t.auth.creating} disabled={!captcha.ready}>{t.auth.createAccount}</SubmitButton>
           <FormFeedback state={state} t={t} />
         </form>
         {!join && <p className="mt-4 rounded-xl bg-ink-50 p-3 text-xs text-ink-600">{t.auth.supervisorNote}</p>}
@@ -112,10 +119,11 @@ const clockNow = () => Math.floor(Date.now() / 1000) * 1000;
 const noClock = () => null;
 
 /** Shown right after sign-up (and to unconfirmed accounts that try to sign in). */
-export function CheckEmailPanel({ email, pending }: { email: string | null; pending: boolean }) {
+export function CheckEmailPanel({ email, pending, captchaSiteKey = null }: { email: string | null; pending: boolean; captchaSiteKey?: string | null }) {
   const { t } = useI18n();
   const c = t.auth.checkEmail;
   const [state, action] = useActionState(resendConfirmation, IDLE);
+  const captcha = useCaptcha(captchaSiteKey, state.at);
   const [openedAt] = useState(() => Date.now());
   const now = useSyncExternalStore(subscribeClock, clockNow, noClock);
   const lastSent = state.at ?? (pending ? null : openedAt);
@@ -148,7 +156,8 @@ export function CheckEmailPanel({ email, pending }: { email: string | null; pend
       {email ? (
         <form action={action} className="mt-6">
           <p className="text-sm font-semibold text-ink-700">{c.resendPrompt}</p>
-          <SubmitButton className="btn-outline mt-2 w-full" pendingLabel={c.resending} disabled={wait > 0}>
+          {captcha.field && <div className="mt-2">{captcha.field}</div>}
+          <SubmitButton className="btn-outline mt-2 w-full" pendingLabel={c.resending} disabled={wait > 0 || !captcha.ready}>
             <RotateCw className="size-4" aria-hidden />{wait > 0 ? fmt(c.resendIn, { seconds: wait }) : c.resend}
           </SubmitButton>
           <FormFeedback state={state} t={t} success={c.resent} />
@@ -160,9 +169,10 @@ export function CheckEmailPanel({ email, pending }: { email: string | null; pend
   );
 }
 
-export function ForgotForm({ configured }: { configured: boolean }) {
+export function ForgotForm({ configured, captchaSiteKey = null }: { configured: boolean; captchaSiteKey?: string | null }) {
   const { t } = useI18n();
   const [state, action] = useActionState(forgotPassword, IDLE);
+  const captcha = useCaptcha(captchaSiteKey, state.at);
   return (
     <>
       <h1 className="text-2xl font-extrabold">{t.auth.forgotTitle}</h1>
@@ -171,7 +181,8 @@ export function ForgotForm({ configured }: { configured: boolean }) {
         {!configured && <NotConfigured />}
         <form action={action} className="space-y-4">
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />
-          <SubmitButton className="btn-primary w-full">{t.auth.sendLink}</SubmitButton>
+          {captcha.field}
+          <SubmitButton className="btn-primary w-full" disabled={!captcha.ready}>{t.auth.sendLink}</SubmitButton>
           <FormFeedback state={state} t={t} success={t.auth.linkSent} />
         </form>
         <p className="mt-6 text-center text-sm"><Link href="/login" className="link">{t.auth.signIn}</Link></p>

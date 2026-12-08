@@ -151,6 +151,11 @@ const en: Messages = {
     footerDisclaimer: 'SkillPass records experience verified on the platform. It does not replace degrees, academic credits or official certifications.',
   },
   auth: {
+    captcha: {
+      label: 'Security check',
+      loadFailed: "Cloudflare's security check could not load. Check your connection or turn off your content blocker, then reload the page.",
+      failed: 'The security check could not finish. It will retry on its own; if it keeps failing, reload the page.',
+    },
     mfa: {
       title: 'Two-step verification', subtitle: 'Your account manages or validates credentials, so we ask for a second step besides your password.',
       enrollTitle: 'Set up your authenticator app', enrollText: 'Use Google Authenticator, Microsoft Authenticator, 1Password or another compatible app. You only set it up once.',
@@ -774,7 +779,7 @@ const en: Messages = {
     already_in_organization: 'You already belong to an organization of this kind. To join another one, first leave yours in “My organization”.', competencies_locked: 'The competencies can no longer change: the challenge has applications matched against them.',
     credential_not_active: 'The credential is not active.', user_role_incompatible: 'That account cannot join this organization.', already_invited: 'An invitation already exists.', already_member: 'That person is already a member of the organization.',
     invitation_closed: 'The invitation is no longer pending.', last_owner: 'The organization needs at least one owner.', member_supervises_challenges: 'This person supervises active challenges.',
-    student_not_in_talent_pool: 'The student is not available in Verified talent.', admin_role_protected: 'That role is protected.', rate_limited: 'Too many attempts. Wait a few minutes and try again.', rate_limit_unavailable: 'The service is not available right now. Try again in a few minutes.', email_unavailable: 'E-mail delivery is not available right now.', error_log_unavailable: 'The error log is not available right now.', legal_required: 'To continue, tick the box accepting the Privacy notice and the Terms and conditions.',
+    student_not_in_talent_pool: 'The student is not available in Verified talent.', admin_role_protected: 'That role is protected.', rate_limited: 'Too many attempts. Wait a few minutes and try again.', captcha_required: 'Wait for the security check to finish and try again.', captcha_failed: 'The security check was not valid or has expired. Wait for it to finish again and try once more.', rate_limit_unavailable: 'The service is not available right now. Try again in a few minutes.', email_unavailable: 'E-mail delivery is not available right now.', error_log_unavailable: 'The error log is not available right now.', legal_required: 'To continue, tick the box accepting the Privacy notice and the Terms and conditions.',
     supabase_not_configured: 'Real accounts are not configured in this environment.', demo_disabled: 'The demo is not enabled in this environment.', demo_expired: 'The DEMO scenario expired. Start a new one.',
     invalid_credentials: 'Wrong email or password.', signup_failed: 'We could not create the account. Check your data.',
     email_send_failed: 'We could not send the confirmation e-mail, so the account was not created. Try again later or contact AINDEV.',
