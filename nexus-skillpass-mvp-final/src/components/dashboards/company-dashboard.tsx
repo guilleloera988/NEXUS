@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Award, BadgeCheck, ClipboardCheck, FileClock, Plus, Target, UserPlus, Users } from 'lucide-react';
 import { Alert, Avatar, Badge, Card, EmptyState, PageHeader, ProgressBar, StatCard, StatusBadge } from '@/components/ui/primitives';
 import { formatDate, formatHours, formatRelative } from '@/lib/format';
@@ -15,7 +16,7 @@ interface CompanyDashboardData {
   observed_talent: { code: string; issued_at: string; student_id: string; full_name: string; career: string; verified_hours: number; challenge_title: string; competencies: number }[];
 }
 
-export function CompanyDashboard({ me, data, t, locale }: { me: Me; data: CompanyDashboardData; t: Messages; locale: Locale }) {
+export function CompanyDashboard({ me, data, t, locale, guide }: { me: Me; data: CompanyDashboardData; t: Messages; locale: Locale; guide?: ReactNode }) {
   const C = t.dashboard.company;
   const supervisor = me.profile.role === 'supervisor';
   if (!data.organization) {
@@ -39,6 +40,7 @@ export function CompanyDashboard({ me, data, t, locale }: { me: Me; data: Compan
         </>} />
 
       {org.verification_status !== 'verified' && <Alert tone="warning" className="mb-5">{C.pendingVerification}</Alert>}
+      {guide}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={<Target className="size-5" />} label={C.active} value={data.stats.active} hint={`${data.stats.open} ${C.open.toLowerCase()} · ${data.stats.challenges} ${C.challenges.toLowerCase()}`} href="/challenges?scope=mine" />

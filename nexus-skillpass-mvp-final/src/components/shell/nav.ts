@@ -2,7 +2,7 @@ import type { Messages } from '@/lib/i18n';
 import type { Role } from '@/lib/types';
 
 export type NavIcon =
-  | 'home' | 'target' | 'plus' | 'user' | 'badge' | 'check' | 'users' | 'building' | 'bell' | 'chart' | 'shield' | 'list' | 'award' | 'alert' | 'book' | 'briefcase' | 'activity';
+  | 'home' | 'target' | 'plus' | 'user' | 'badge' | 'check' | 'users' | 'building' | 'bell' | 'chart' | 'shield' | 'list' | 'award' | 'alert' | 'book' | 'briefcase' | 'activity' | 'help';
 
 export interface NavItem {
   href: string;
@@ -15,6 +15,7 @@ export interface NavItem {
 
 export function navFor(role: Role, t: Messages, counts: { validations: number; notifications: number }): NavItem[] {
   const notifications: NavItem = { href: '/notifications', label: t.nav.notifications, icon: 'bell', badge: counts.notifications };
+  const help: NavItem = { href: '/help', label: t.nav.help, icon: 'help' };
   switch (role) {
     case 'student':
       return [
@@ -24,6 +25,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
         { href: '/profile', label: t.nav.profile, icon: 'user' },
         { href: '/my-skillpass', label: t.nav.mySkillpass, icon: 'award' },
         notifications,
+        help,
       ];
     case 'company':
       return [
@@ -34,6 +36,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
         { href: '/talent', label: t.nav.talent, icon: 'users' },
         { href: '/organization', label: t.nav.organization, icon: 'building' },
         notifications,
+        help,
       ];
     case 'supervisor':
       return [
@@ -44,6 +47,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
         { href: '/organization', label: t.nav.organization, icon: 'building' },
         { href: '/profile', label: t.nav.profile, icon: 'user' },
         notifications,
+        help,
       ];
     case 'university':
       return [
@@ -53,6 +57,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
         { href: '/organization', label: t.nav.organization, icon: 'building' },
         { href: '/profile', label: t.nav.profile, icon: 'user' },
         notifications,
+        help,
       ];
     case 'admin':
       return [

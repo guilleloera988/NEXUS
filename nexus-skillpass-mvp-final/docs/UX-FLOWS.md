@@ -6,13 +6,13 @@ Los 9 módulos de referencia («Paso 1…9 de 9») están implementados como pan
 
 | Rol | Navegación |
 |---|---|
-| Estudiante | Inicio · Explorar retos · Mis retos · Mi perfil · Mi SkillPass · Notificaciones |
-| Empresa | Inicio · Mis retos · Crear reto · Validaciones · Talento verificado · Mi organización · Notificaciones |
-| Supervisor | Inicio · Validaciones · Retos · Talento verificado · Mi organización · Notificaciones |
-| Universidad | Analítica · Avance del piloto · Retos · Mi organización · Mi perfil · Notificaciones |
+| Estudiante | Inicio · Explorar retos · Mis retos · Mi perfil · Mi SkillPass · Notificaciones · Ayuda |
+| Empresa | Inicio · Mis retos · Crear reto · Validaciones · Talento verificado · Mi organización · Notificaciones · Ayuda |
+| Supervisor | Inicio · Validaciones · Retos · Talento verificado · Mi organización · Notificaciones · Ayuda |
+| Universidad | Analítica · Avance del piloto · Retos · Mi organización · Mi perfil · Notificaciones · Ayuda |
 | Admin AINDEV | Resumen · Usuarios · Organizaciones · Retos · Validaciones · SkillPass/credenciales · Competencias · Incidentes · Errores · Bitácora · Talento |
 
-Público: `/` (landing), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`.
+Público: `/` (landing), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`, `/help`.
 
 ## Paso 1 · Inicio y registro
 
@@ -78,6 +78,12 @@ Al completar: mensaje de éxito con el código de credencial y bitácora de deci
 `/dashboard` (admin) con métricas del ecosistema, organizaciones por verificar, incidentes y bitácora reciente; `/admin/[sección]` con búsqueda, filtros por estado, paginación y acciones (cambiar rol, verificar/rechazar organización, revocar credencial con motivo, crear/editar competencias, gestionar incidentes).
 
 `/admin/errors` («Errores»): resumen (abiertos, ocurrencias en 24 h, nuevos en 7 días, última falla), ocurrencias por hora de las últimas 24 h (con vista de tabla), búsqueda por texto o por la «ref» de una página de error, filtros Abiertos / Resueltos / Todos y, por grupo, fuente (Página, API, Acción, Base de datos, Navegador), tipo, ruta, mensaje, cuántas veces y cuándo, «Volvió a ocurrir», detalle (ref, ruta, versión, navegador, pila) y Marcar como resuelto / Reabrir; arriba, «Marcar todos como resueltos». El resumen del admin muestra un aviso con los errores abiertos y enlace a la página.
+
+## Ayuda y soporte
+
+`/help` (público): «Ayuda», accesos rápidos (cada rol, Preguntas frecuentes, Soporte), **Guías por rol** (Estudiantes, Empresas, Supervisores, Universidades): cada una plegable, con «Primeros pasos» numerados (qué hacer, por qué y un enlace a la página donde se hace) y «Bueno saber»; con sesión, la del propio rol va primero, abierta y marcada «Tu cuenta». Un enlace a `/help#company` o `/help#faq-vath` abre esa guía o pregunta. **Preguntas frecuentes** en cuatro grupos plegables y la tarjeta **¿No encontraste lo que buscabas?**: soporte@aindev.com.mx, «Escribir a soporte» (correo con asunto), «Copiar dirección», qué contarnos, el aviso de que nunca pedimos contraseñas ni códigos y cuándo usar «Reportar un problema».
+
+Accesos: «Ayuda» en la navegación de estudiantes, empresas, supervisores y universidades; «Ayuda y soporte» en el menú de usuario; «Ayuda» y la dirección de soporte en el pie público; «¿Problemas para entrar? Ver ayuda» en el inicio de sesión; la dirección en «Revisa tu correo» y en la verificación en dos pasos; en la página de error, «¿Sigue pasando? Escríbenos a …» con la «ref» en el asunto; «¿No encuentras lo que buscas? Ver ayuda» en la página no encontrada. En los tableros de empresa, supervisor y universidad, la tarjeta **Primeros pasos como {rol}** (los tres primeros pasos de su guía y «Ver la guía completa»), que se oculta con «Ocultar»; en el del estudiante, «¿Dudas? Ver la guía para estudiantes» junto a su progreso.
 
 ## Estados vacíos, errores y feedback
 

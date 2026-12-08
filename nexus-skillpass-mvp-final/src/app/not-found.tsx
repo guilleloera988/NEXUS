@@ -13,6 +13,7 @@ export default async function NotFound() {
         <h1 className="text-2xl font-extrabold">{t.errors.notFoundTitle}</h1>
         <p className="mt-2 text-ink-500">{t.errors.notFoundText}</p>
         <Link href="/" className="btn-primary mt-6">{t.errors.goHome}</Link>
+        <p className="mt-4 text-sm text-ink-500">{t.errors.notFoundHelp} <Link href="/help" className="link">{t.errors.getHelp}</Link></p>
       </div>
     </main>
   );

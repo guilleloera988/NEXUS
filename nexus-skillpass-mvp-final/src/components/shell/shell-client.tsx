@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Activity, AlertTriangle, Award, Bell, BookOpen, Briefcase, Building2, ChartColumn, CheckCircle2, ChevronDown, Home, List, LogOut, Menu,
+  Activity, AlertTriangle, Award, Bell, BookOpen, Briefcase, Building2, ChartColumn, CheckCircle2, ChevronDown, Home, LifeBuoy, List, LogOut, Menu,
   Plus, Shield, Target, User, Users, X,
 } from 'lucide-react';
 import { logout } from '@/actions/auth';
@@ -15,7 +15,7 @@ import type { NavIcon, NavItem } from './nav';
 
 const ICONS: Record<NavIcon, typeof Home> = {
   home: Home, target: Target, plus: Plus, user: User, badge: Award, check: CheckCircle2, users: Users, building: Building2, bell: Bell,
-  chart: ChartColumn, shield: Shield, list: List, award: Award, alert: AlertTriangle, book: BookOpen, briefcase: Briefcase, activity: Activity,
+  chart: ChartColumn, shield: Shield, list: List, award: Award, alert: AlertTriangle, book: BookOpen, briefcase: Briefcase, activity: Activity, help: LifeBuoy,
 };
 
 /** Picks the single most specific nav item for the current URL. */

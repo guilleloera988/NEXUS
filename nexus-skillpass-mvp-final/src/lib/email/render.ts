@@ -1,5 +1,6 @@
 import { dictionaries, fmt, type Locale } from '@/lib/i18n';
 import { safeNextPath } from '@/lib/safety';
+import { SUPPORT_EMAIL } from '@/lib/support';
 
 /*
  * E-mail notices (migration 20261114000001). One message per recipient with what is new for them, in their
@@ -59,8 +60,11 @@ export function renderEmail(batch: EmailBatch, origin: string, { privacy = false
   const list = !invitation && items.length > 1 ? lines : [];
 
   const privacyUrl = privacy ? `${base}/legal/privacy` : null;
+  // Replies go to support too (Reply-To, lib/server/email.ts).
+  const support = fmt(E.support, { email: SUPPORT_EMAIL });
+  const [supportBefore, supportAfter = ''] = E.support.split('{email}');
 
-  const text = [greeting, '', ...body, ...list.map((line) => `- ${line}`), '', `${button.label}: ${button.href}`, '', '--', t.brand.full, footer,
+  const text = [greeting, '', ...body, ...list.map((line) => `- ${line}`), '', `${button.label}: ${button.href}`, '', support, '', '--', t.brand.full, footer,
     ...(privacyUrl ? [`${E.privacy}: ${privacyUrl}`] : [])].join('\n');
   const html = `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(subject)}</title></head>
@@ -73,7 +77,8 @@ export function renderEmail(batch: EmailBatch, origin: string, { privacy = false
     ${list.length ? `<ul style="margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.5;">${list.map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
     <p style="margin:20px 0 4px;"><a href="${escapeHtml(button.href)}" style="display:inline-block;background:#e0b23c;color:#151515;font-weight:700;font-size:15px;text-decoration:none;padding:12px 20px;border-radius:10px;">${escapeHtml(button.label)}</a></p>
   </div>
-  <p style="margin:16px 4px 0;font-size:12px;line-height:1.5;color:#7a7a7a;">${escapeHtml(footer)}${privacyUrl ? ` <a href="${escapeHtml(privacyUrl)}" style="color:#7a7a7a;">${escapeHtml(E.privacy)}</a>` : ''}</p>
+  <p style="margin:16px 4px 0;font-size:13px;line-height:1.5;color:#4a4a4a;">${escapeHtml(supportBefore)}<a href="mailto:${SUPPORT_EMAIL}" style="color:#4a4a4a;">${SUPPORT_EMAIL}</a>${escapeHtml(supportAfter)}</p>
+  <p style="margin:12px 4px 0;font-size:12px;line-height:1.5;color:#7a7a7a;">${escapeHtml(footer)}${privacyUrl ? ` <a href="${escapeHtml(privacyUrl)}" style="color:#7a7a7a;">${escapeHtml(E.privacy)}</a>` : ''}</p>
 </div>
 </body></html>`;
   return { subject, html, text };
