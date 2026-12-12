@@ -197,7 +197,7 @@ select (select count(*) from auth.users) as usuarios,
    la sesión de T2 y con la de U.
    - ✓ Las dos reciben 404: la evidencia privada sólo la ven T, su empresa y su supervisor.
 
-## 7. Validación y credencial (S, 15 min)
+## 7. Validación y credencial (E, S; 15 min)
 
 1. **[E]** «Validaciones» → «Revisar» la solicitud de T (sin resolverla).
    - ✓ La empresa también puede validar, pero su cuenta no tiene doble factor: avisa «Para completar validaciones
