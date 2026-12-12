@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs the database suite (RLS, grants, workflow, integrity) against a REAL PostgreSQL
+// Runs the database suites (RLS, grants, workflow, integrity, storage, rehearsal cleanup) against a REAL PostgreSQL
 // server instead of embedded PGlite.
 //
 //   npm run test:pg                      # boots a throwaway local cluster (needs initdb/pg_ctl)
@@ -18,7 +18,7 @@ const cwd = path.resolve(import.meta.dirname, '..');
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts });
 
 function vitest(url) {
-  const result = spawnSync('npx', ['vitest', 'run', 'tests/database.test.ts', 'tests/storage.test.ts'], {
+  const result = spawnSync('npx', ['vitest', 'run', 'tests/database.test.ts', 'tests/storage.test.ts', 'tests/rehearsal-cleanup.test.ts'], {
     cwd, stdio: 'inherit', env: { ...process.env, TEST_DATABASE_URL: url },
   });
   return result.status ?? 1;

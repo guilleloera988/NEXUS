@@ -17,7 +17,7 @@ MVP funcional (no maquetas) de **Skills Intelligence + Employability + Applied E
 
 1. [Problema y solución](#problema-y-solución) · 2. [Arquitectura](#arquitectura) · 3. [Stack](#stack) · 4. [Roles](#roles) · 5. [Flujo principal](#flujo-principal) · 6. [VATH](#vath) · 7. [Instalación](#instalación) · 8. [Variables de entorno](#variables-de-entorno) · 9. [Base de datos y Supabase](#base-de-datos-y-supabase) · 10. [Seed](#seed) · 11. [Ejecutar](#ejecutar) · 12. [Pruebas](#pruebas) · 13. [Build](#build) · 14. [Deployment](#deployment) · 15. [Demo](#demo) · 16. [Seguridad](#seguridad) · 17. [Limitaciones conocidas](#limitaciones-conocidas) · 18. [Roadmap](#roadmap)
 
-Documentación detallada en [`docs/`](docs): [ARCHITECTURE](docs/ARCHITECTURE.md) · [DATABASE](docs/DATABASE.md) · [UX-FLOWS](docs/UX-FLOWS.md) · [SECURITY](docs/SECURITY.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) · [DEMO-GUIDE](docs/DEMO-GUIDE.md) · [ROADMAP](docs/ROADMAP.md) · [QA-REPORT](docs/QA-REPORT.md) · [STATUS](docs/STATUS.md).
+Documentación detallada en [`docs/`](docs): [ARCHITECTURE](docs/ARCHITECTURE.md) · [DATABASE](docs/DATABASE.md) · [UX-FLOWS](docs/UX-FLOWS.md) · [SECURITY](docs/SECURITY.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) · [DEMO-GUIDE](docs/DEMO-GUIDE.md) · [ENSAYO-GENERAL](docs/ENSAYO-GENERAL.md) · [ROADMAP](docs/ROADMAP.md) · [QA-REPORT](docs/QA-REPORT.md) · [STATUS](docs/STATUS.md).
 
 ---
 
@@ -148,8 +148,8 @@ El modo Supabase crea las 16 cuentas ficticias con la Admin API, ejecuta `supaba
 |---|---|---|
 | `npm run lint` | ESLint (Next + React hooks) | 0 errores, 0 warnings |
 | `npm run typecheck` | `next typegen` + `tsc --noEmit` estricto | OK |
-| `npm test` | 56 unitarias + 48 de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage y regresiones de la revisión de seguridad) en PGlite | 104/104 |
-| `npm run test:pg` | Las 48 pruebas de base de datos sobre **PostgreSQL real** (levanta un cluster temporal o usa `TEST_DATABASE_URL`) | 48/48 en PG 16 (la corrida previa en PG 17.11, imagen de Supabase, fue con 39 pruebas) |
+| `npm test` | Unitarias y de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage, regresiones de la revisión de seguridad y la limpieza del ensayo general) en PGlite | 359/359 (12 dic) |
+| `npm run test:pg` | Las pruebas de base de datos, de Storage y de la limpieza del ensayo general sobre **PostgreSQL real** (levanta un cluster temporal o usa `TEST_DATABASE_URL`) | 148/148 en PG 16 (12 dic; la corrida previa en PG 17.11, imagen de Supabase, fue con 39 pruebas) |
 | `npm run test:e2e` | Playwright: FLOW 01–10 por la UI real (incl. decodificación del QR), seguridad, incidentes, demo guiada de 9 pasos y móvil; con `E2E_SUPABASE=1` además registro/login reales | 16/16 en DEMO local (+3 que requieren Supabase) · 17/17 contra Supabase local (2 oct) · contra la demo en la nube ver [QA-REPORT](docs/QA-REPORT.md) |
 
 CI: [`.github/workflows/skillpass-quality.yml`](../.github/workflows/skillpass-quality.yml) (raíz del repositorio) corre todo lo anterior con un servicio PostgreSQL 16.

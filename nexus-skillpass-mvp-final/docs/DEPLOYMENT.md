@@ -235,6 +235,8 @@ Cada escenario ocupa ~42 MB de disco; `NEXUS_DEMO_MAX_SESSIONS × 42 MB` debe ca
 - [ ] Repetir los E2E contra el despliegue: `E2E_BASE_URL=https://… E2E_SUPABASE=1 npx playwright test e2e/auth-supabase.spec.ts` (en un entorno de staging, no en producción).
 - [ ] Revisar *Advisors* de seguridad y rendimiento en el panel de Supabase.
 
+Antes de abrir el piloto, el recorrido completo con cuentas y correos reales, rol por rol, y su limpieza: [ENSAYO-GENERAL](ENSAYO-GENERAL.md).
+
 ## 7. Operación
 
 - **Backups**: diarios en Supabase (PITR en planes superiores). Exportar el bucket `evidence` periódicamente si se requiere retención propia.

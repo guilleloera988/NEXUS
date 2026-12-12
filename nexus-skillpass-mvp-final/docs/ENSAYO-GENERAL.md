@@ -1,0 +1,396 @@
+# Ensayo general en producción (A4)
+
+Recorrido completo de SkillPass **en producción** (`https://skillpass.aindev.com.mx`) con cuentas de prueba y
+correos reales, rol por rol, antes de invitar a la primera universidad. Es la lista de *go/no-go* del piloto: si
+todo lo obligatorio pasa (§12), se puede abrir. Al terminar, la limpieza (§13) borra lo que el ensayo dejó, en
+una sola sentencia y sin tocar nada más.
+
+| | |
+|---|---|
+| Duración | 2½–3 h. Los pasos de correo dependen de la espera de 15 min entre avisos (§10.1). |
+| Personas | Dos (recomendado): una lleva **U**, **T** y **T2**; otra **E** y **S**; **A** es la cuenta admin de AINDEV. También puede hacerlo una sola persona con varios perfiles de navegador y un teléfono. |
+| Cuándo | Con los interruptores que se quieran probar ya encendidos (§0.1) y, de preferencia, con Supabase y Vercel en plan de pago (A2). Antes de que entren usuarios reales: mientras dura, el reto y el estudiante de prueba son visibles para cualquier cuenta verificada. |
+| Dónde | Sólo en producción. Nunca en la demo (`demo.skillpass.aindev.com.mx`): es un proyecto compartido y ahí sólo se hacen pruebas de lectura. |
+| Qué queda | Nada del ensayo tras §13, salvo registros operativos: errores agrupados en Talent OS → Errores, y los logs de Vercel, Supabase Auth y Resend. |
+
+Marcas: **[U]** universidad · **[E]** empresa · **[S]** supervisor · **[T]** estudiante · **[T2]** segundo
+estudiante · **[A]** admin AINDEV. Los pasos con **[correo]**, **[captcha]**, **[antivirus]**, **[legal]** u
+**[open badge]** se omiten si ese interruptor está apagado. Cada «✓» es una comprobación: anota el resultado en
+la bitácora (§14).
+
+## 0. Preparación (la víspera, 30 min)
+
+### 0.1 Interruptores
+
+Abrir `https://skillpass.aindev.com.mx/api/health`:
+
+| Campo | Esperado | Si no |
+|---|---|---|
+| `status`, `database` | `ok` | No ensayar: revisar [DEPLOYMENT §10](DEPLOYMENT.md#10-monitoreo-caídas-y-errores). |
+| `supabase` / `demoMode` | `true` / `off` | No ensayar. |
+| `openBadges` | `on` | Se omite **[open badge]**. |
+| `email` | `on` (además de la compuerta en la base, [DEPLOYMENT §3.1](DEPLOYMENT.md#31-avisos-por-correo)) | Se omite **[correo]**. Los correos de confirmación de cuenta salen igual: los manda Supabase Auth. |
+| `captcha` | `on` (y la llave secreta en Supabase, [§3.4](DEPLOYMENT.md#34-captcha-cloudflare-turnstile)) | Se omite **[captcha]**. |
+| `antivirus` | `on` | Se omite **[antivirus]**. |
+
+Textos legales (A1): con las variables `LEGAL_*` puestas, `/legal/privacy` y `/legal/terms` responden y el
+registro pide aceptarlos (**[legal]**). Sin ellas no existen y el registro no los pide.
+
+### 0.2 Personas, cuentas y dispositivos
+
+Usar un buzón propio con alias `+` (Gmail y Google Workspace los admiten): cada alias es una cuenta distinta de
+SkillPass y todo llega a la misma bandeja. Todos los alias llevan `+ensayo` para encontrarlos y borrarlos
+después. Las direcciones reales se anotan en la bitácora, **nunca** en el repositorio.
+
+| Marca | Cuenta (tipo) | Nombre | Correo | Dónde |
+|---|---|---|---|---|
+| U | Universidad | Ensayo Universidad | `buzon+ensayo-uni@…` | Navegador 1 |
+| E | Empresa | Ensayo Empresa | `buzon+ensayo-empresa@…` | Navegador 2 |
+| S | Empresa → supervisor por invitación | Ensayo Supervisor | `buzon+ensayo-supervisor@…` | Navegador 3 + app de autenticación en un teléfono |
+| T | Estudiante | Ensayo Estudiante | `buzon+ensayo-estudiante@…` | **Teléfono** (prueba móvil) |
+| T2 | Estudiante | Ensayo Estudiante Dos | `buzon+ensayo-estudiante2@…` | Ventana privada |
+| A | Admin AINDEV (ya existe, con doble factor) | — | la cuenta admin | Navegador 4 + su app de autenticación |
+
+Un perfil de navegador por cuenta (perfiles de Chrome, contenedores de Firefox o ventanas privadas): dos cuentas
+en el mismo perfil comparten la sesión y se pisan. Los nombres de las organizaciones **deben empezar con
+«ENSAYO»**: la limpieza se niega a borrar cualquier otra.
+
+### 0.3 Material
+
+- `ensayo.pdf`: un PDF de una página, de menos de 4 MB (`MAX_UPLOAD_MB`), que diga «Ensayo general: no es una entrega real».
+- **[antivirus]** El archivo de prueba EICAR (inofensivo, todos los antivirus lo detectan), descargado de eicar.org como `.txt`.
+- Un segundo teléfono o una computadora para escanear los códigos QR.
+- Esta guía y la bitácora (§14) a la mano, con la hora de inicio.
+
+### 0.4 Foto inicial de la base
+
+Antes de empezar, en Supabase → SQL Editor (proyecto `skillpass-prod`) o pidiéndoselo a Claude por la API de
+administración (sólo lectura). Guardar el resultado en la bitácora:
+
+```sql
+select (select count(*) from auth.users) as usuarios,
+       (select count(*) from public.organizations) as organizaciones,
+       (select count(*) from public.challenges) as retos,
+       (select count(*) from public.credentials) as credenciales,
+       (select count(*) from public.hour_certificates) as constancias,
+       (select count(*) from public.evidence) as evidencias,
+       (select count(*) from public.incidents) as incidentes,
+       (select count(*) from public.audit_logs) as bitacora,
+       (select count(*) from storage.objects where bucket_id = 'evidence') as archivos;
+```
+
+## 1. Universidad y empresa se registran (20 min)
+
+1. **[U]** `/signup` («Crea tu cuenta») → «Tipo de cuenta»: «Universidad» → «Nombre completo» `Ensayo Universidad`,
+   su correo y una contraseña de 10+ caracteres → **[legal]** marcar la aceptación → **[captcha]** esperar a que
+   «Verificación de seguridad» se resuelva sola → «Crear cuenta».
+   - ✓ Llega a «Revisa tu correo» con su dirección escrita.
+2. **[U]** Abrir el correo de SkillPass (`noreply@aindev.com.mx`) **en otro dispositivo** (el teléfono) → «Confirmar mi cuenta».
+   - ✓ El correo llega en menos de 2 min y no en Spam (anotar el tiempo).
+   - ✓ El enlace abre SkillPass con la sesión iniciada en «Completa tu perfil».
+3. **[U]** Onboarding: «Nombre de la institución» `ENSAYO Universidad AINDEV`, «Programas / carreras»
+   `Ingeniería en Sistemas`, «Sitio web (https)» `https://aindev.com.mx`, «Tu puesto» `Coordinación de vinculación`
+   → «Guardar y continuar».
+   - ✓ El tablero dice «Tu institución está pendiente de verificación por AINDEV…».
+   - ✓ «Mi organización» → «Enlace de registro para estudiantes»: «Podrás crear el enlace cuando AINDEV verifique tu institución.»
+4. **[E]** Igual, con «Empresa», `Ensayo Empresa` y su correo. Onboarding: «Nombre de la empresa»
+   `ENSAYO Empresa AINDEV`, «Industria» Tecnología, «Tu puesto» `Dirección de proyectos`; en «Sitio web (https)»
+   escribir primero `aindev.com.mx` y luego `https://aindev.com.mx` → «Guardar y continuar».
+   - ✓ Sin `https://` el formulario no deja guardar.
+   - ✓ Tablero: «Tu organización está pendiente de verificación por AINDEV. Puedes preparar retos en borrador mientras tanto.»
+5. **[A]** Iniciar sesión → «Escribe el código de tu app» (doble factor) → Talent OS, «Resumen» →
+   «Organizaciones por verificar» → «Verificar» en las dos organizaciones ENSAYO.
+   - ✓ Sin el código de 6 dígitos no se entra a Talent OS.
+   - ✓ U y E ven en la campana «La verificación de … cambió a: Verificada.»; **[correo]** y les llega por correo
+     (revisar el correo **antes** de abrir la campana: un aviso leído en la plataforma ya no se envía).
+   - ✓ Talent OS → «Bitácora de auditoría» muestra las dos verificaciones.
+
+## 2. Equipo, enlace de registro y meta (20 min)
+
+1. **[E]** «Mi organización» → «Invitar persona» → «Correo» el de S, «Rol» «Supervisor» → «Enviar invitación».
+   - ✓ «Invitación registrada…» y aparece en «Invitaciones pendientes».
+   - ✓ **[correo]** A S le llega «Invitación a ENSAYO Empresa AINDEV en SkillPass» con el botón «Crear mi cuenta».
+2. **[S]** Desde ese correo, «Crear mi cuenta» → registrarse como **«Empresa»** (lo indica la nota «¿Te invitaron
+   como supervisor…?») con `Ensayo Supervisor` y **el mismo correo invitado** → confirmar el correo.
+3. **[S]** El onboarding muestra «Tienes una invitación»: «Ensayo Empresa te invitó como Supervisor» → «Aceptar y unirme».
+   - ✓ «Listo: ya formas parte del equipo.» y pide sólo nombre y «Puesto» → «Guardar y continuar».
+4. **[S]** SkillPass pide la «Verificación en dos pasos» → «Configurar» → escanear el código con la app de
+   autenticación → «Código de 6 dígitos» → «Verificar».
+   - ✓ Entra al tablero «Retos que supervisas y validaciones que esperan tu revisión.»
+   - ✓ E ve en la campana «Ensayo Supervisor aceptó tu invitación a ENSAYO Empresa AINDEV.»
+   - ✓ Cerrar sesión y volver a entrar: pide el código (no repite la configuración).
+5. **[U]** «Mi organización» → «Enlace de registro para estudiantes» → «Vigencia desde hoy» 7 días, **sin**
+   marcar «Aprobar automáticamente…» → «Crear enlace».
+   - ✓ Aparecen el enlace, su QR, «Con tu aprobación» y «Válido hasta el …».
+   - ✓ «Copiar enlace» y mandárselo a T (correo o WhatsApp a sí mismo) y a T2.
+6. **[U]** «Avance del piloto» → «Meta de horas por estudiante» → «Horas por estudiante» `10` → «Guardar».
+   - ✓ «Meta guardada.»
+
+## 3. Reto (E, 20 min)
+
+1. **[E]** «Crear reto» → llenar sólo «Nombre del reto» `ENSAYO · Reto de prueba`, «Problema a resolver» y
+   «Objetivo» (10+ caracteres cada uno) → «Guardar borrador».
+   - ✓ Abre el reto en «Borrador»; el panel «Ciclo de vida» lista lo que falta para publicar y no deja abrir la convocatoria.
+2. **[E]** «Editar reto» → completar: resumen, descripción, «Industria» Tecnología, «Modalidad» Remoto,
+   «Duración (semanas)» 2, «Fecha de inicio» hoy, «Fecha de fin» en 14 días, «Máximo de participantes» 1,
+   «Supervisor del reto» Ensayo Supervisor, condiciones de participación, «Compensación» «Sin compensación»,
+   «Propiedad intelectual» «Por definir en acuerdo específico», «Confidencialidad» «Información pública»,
+   «Permisos de publicación» «El estudiante puede publicar evidencia aprobada»; competencias
+   «Automatización de procesos» y «Resolución de problemas» (nivel 3); un entregable `Informe de prueba` con
+   fecha compromiso igual a la de fin. En «VATH estimadas por participante» escribir primero `80` y luego `4`
+   → «Guardar cambios».
+   - ✓ Con 80 VATH y sin compensación aparece «Trabajo justo…» y no deja guardar.
+3. **[E]** En el reto, «Ciclo de vida» → «Mover a: Convocatoria abierta».
+   - ✓ Estado «Convocatoria abierta», sin faltantes.
+
+## 4. Estudiantes por el enlace (T en el teléfono, T2; 20 min)
+
+1. **[T]** Abrir el enlace → «Únete a ENSAYO Universidad AINDEV en SkillPass» con «Tu universidad confirmará tu
+   vinculación…» → «Crear mi cuenta de estudiante».
+   - ✓ El registro muestra «Te registrarás como estudiante de ENSAYO Universidad AINDEV.»
+2. **[T]** `Ensayo Estudiante`, su correo → «Crear cuenta» → confirmar **en el mismo teléfono**.
+   - ✓ La confirmación regresa al enlace: «Entraste como Ensayo Estudiante.» → «Unirme a ENSAYO Universidad AINDEV».
+   - ✓ «Enviamos tu solicitud a ENSAYO Universidad AINDEV: te avisaremos cuando la confirme.» → «Continuar».
+3. **[T]** Onboarding: carrera `Ingeniería en Sistemas`, semestre, 3+ áreas de interés, «Habilidades declaradas»
+   Automatización de procesos, Resolución de problemas y Python, disponibilidad, biografía breve, y marcar
+   «Quiero aparecer en “Talento verificado” para empresas verificadas.» → «Guardar y continuar».
+   - ✓ Se lee «Solicitud enviada a ENSAYO Universidad AINDEV. Mientras la revisa, no apareces en su analítica…».
+   - ✓ Todo se usa bien en el teléfono: sin desbordes ni botones tapados.
+4. **[T2]** Lo mismo (pasos 1–3) en una ventana privada, como `Ensayo Estudiante Dos`.
+5. **[U]** «Analítica» (su tablero) → «Solicitudes de estudiantes» → «Aprobar» a T y «Rechazar» a T2.
+   - ✓ **[correo]** Antes de aprobar, a U le llegó «Ensayo Estudiante pidió vincularse a tu institución.» (el aviso
+     de T2 llega agrupado en el siguiente correo, §10.1).
+   - ✓ «Estudiante vinculado.» / «Solicitud rechazada.»; T2 queda en «Rechazados o retirados (1)».
+   - ✓ T ve «ENSAYO Universidad AINDEV confirmó tu vinculación.» y T2 «… no aprobó tu vinculación.» (**[correo]** también por correo).
+   - ✓ «Avance del piloto»: «Vinculados» 1; T2 no aparece en la analítica.
+
+## 5. Postulación y selección (T, E; 15 min)
+
+1. **[T]** «Explorar retos» → «ENSAYO · Reto de prueba» → revisar la compatibilidad → «Aplicar al reto» →
+   «¿Por qué quieres participar?» (20+ caracteres) → «Enviar aplicación».
+   - ✓ «Aplicación enviada.»
+   - ✓ E y S ven «Ensayo Estudiante aplicó a «ENSAYO · Reto de prueba».» (**[correo]** también por correo).
+2. **[E]** En el reto, pestaña «Candidatos» → «¿Por qué esta compatibilidad?» → «Preseleccionar» → «Aceptar y asignar».
+   - ✓ El desglose suma competencias, intereses, carrera y disponibilidad, y explica cada parte.
+   - ✓ T ve «Fuiste preseleccionado en …» y «Fuiste asignado al reto …».
+   - ✓ Pestaña «Historial de decisiones»: las dos decisiones, con quién y cuándo.
+3. **[E]** «Ciclo de vida» → «Mover a: En curso».
+
+## 6. Trabajo en el reto (T en el teléfono, 20 min)
+
+1. **[T]** «Mis retos» → «Abrir workspace» → pestaña «Tareas» → «Nueva tarea»: `Redactar el informe de prueba`,
+   «Entregable» Informe de prueba → guardar.
+2. **[T]** Pestaña «Evidencias» → «Agregar evidencia» → «Subir archivo» → `ensayo.pdf`, «Clase de evidencia» PDF,
+   «Tarea relacionada», «Entregable relacionado», «Competencias que demuestra», y marcar «Permitir mostrarla en mi
+   SkillPass público cuando sea aprobada» → guardar.
+   - ✓ «Evidencia agregada.»; «Abrir archivo» muestra el PDF.
+   - ✓ **[antivirus]** Subir también el archivo EICAR: se rechaza y la actividad del reto dice «intentó subir un
+     archivo con virus (el antivirus lo bloqueó)».
+3. **[T]** Pestaña «VATH» → «Registrar VATH»: fecha de hoy, actividad, descripción, «Horas aplicadas» 2, la tarea
+   y la evidencia → guardar.
+   - ✓ Con una fecha futura no se guarda: «No se pueden registrar horas en fechas futuras.»
+   - ✓ «Registro guardado.»
+4. **[T]** Pestaña «Validación» → «Enviar a validación».
+   - ✓ El texto dice que se enviarán 1 registro VATH (2 h) y 1 evidencia a Ensayo Supervisor → «Enviado a validación.»
+   - ✓ S ve «Ensayo Estudiante envió 2 h a validación en «ENSAYO · Reto de prueba».» (**[correo]** también por correo).
+5. **[T2, U] Acceso ajeno.** Copiar la dirección de «Abrir archivo» de T (`/api/evidence/<id>/file`) y abrirla con
+   la sesión de T2 y con la de U.
+   - ✓ Las dos reciben 404: la evidencia privada sólo la ven T, su empresa y su supervisor.
+
+## 7. Validación y credencial (S, 15 min)
+
+1. **[E]** «Validaciones» → «Revisar» la solicitud de T (sin resolverla).
+   - ✓ La empresa también puede validar, pero su cuenta no tiene doble factor: avisa «Para completar validaciones
+     y emitir credenciales necesitas la verificación en dos pasos.» con «Verificar ahora» (no hace falta configurarlo).
+2. **[S]** «Validaciones» → «Por validar» → «Revisar».
+3. **[S]** «1. Evidencias del estudiante» → «Aprobar»; «2. Horas VATH a validar» → «Verificar»;
+   «3. Evaluación de competencias» → Automatización de procesos 4, Resolución de problemas 3;
+   «4. Retroalimentación y cierre» → un comentario, marcar «Confirmar la experiencia y emitir la credencial
+   SkillPass» → «Completar validación».
+   - ✓ «Validación completada.» y la «Bitácora de decisiones» de la solicitud.
+   - ✓ T ve «Tu validación en … terminó: Aprobada.» y «Se emitió tu credencial SKP-… por …» (**[correo]** los dos juntos en un correo).
+   - ✓ Anotar el código `SKP-…` en la bitácora.
+
+## 8. Credencial, SkillPass y constancia (T, 25 min)
+
+1. **[T]** Workspace → «Validación»: «Tu experiencia en este reto está verificada» → «Ver credencial».
+2. **[T]** «Mi SkillPass» → la credencial → «Ver en línea».
+   - ✓ `/verify/SKP-…` dice «Credencial válida», con nombre, proyecto, 2 h y las dos competencias.
+   - ✓ La misma dirección en una ventana privada (sin sesión) muestra lo mismo.
+   - ✓ El QR, escaneado con otro teléfono, abre `https://skillpass.aindev.com.mx/verify/SKP-…`.
+3. **[T]** «Descargar / imprimir PDF»: el documento sale completo y con el QR legible.
+4. **[T] [open badge]** «Open Badge 3.0» descarga un `.json`; subirlo a un verificador de 1EdTech (p. ej.
+   `verifierplus.org`).
+   - ✓ La firma es válida y el emisor es `did:web:skillpass.aindev.com.mx`.
+5. **[T]** «Agregar a LinkedIn» abre el formulario de LinkedIn ya lleno con el nombre, la organización, la fecha
+   y el ID de la credencial; cancelar sin guardar.
+6. **[T]** Pestaña «Privacidad y compartir» → «Publicar mi página SkillPass» → abrir la «URL pública» en una ventana privada.
+   - ✓ Muestra la credencial, las competencias verificadas y la evidencia aprobada; nunca el correo ni las horas por actividad.
+   - ✓ El enlace de la evidencia (marcada como pública en §6.2) abre el PDF sin sesión.
+7. **[T]** «Mi SkillPass» → «Constancia de horas» → «Emitir constancia».
+   - ✓ Dice 2 horas, la universidad y «Meta de horas de ENSAYO Universidad AINDEV: 10» con el 20 % de avance.
+   - ✓ «Descargar / imprimir PDF»; su `/verify/CST-…` en una ventana privada dice «Constancia vigente». Anotar el código.
+
+## 9. Universidad y empresa ven los resultados (U, E; 15 min)
+
+1. **[U]** «Analítica»: 1 estudiante, 2 VATH verificadas, las competencias observadas y la empresa → «Exportar CSV».
+   - ✓ El CSV abre en Excel con acentos correctos y sin datos de T2.
+2. **[U]** «Avance del piloto»: el embudo llega a «Con constancia» 1; la tabla muestra a T con 2 h, 20 % de la meta,
+   1 credencial y su constancia → «Exportar CSV».
+3. **[E]** Tablero: 1 credencial emitida y 2 VATH verificadas. «Talento verificado»: aparece Ensayo Estudiante con
+   1 credencial → «Ver perfil».
+
+## 10. Comprobaciones transversales (todos, 20 min)
+
+### 10.1 Correos
+
+**[correo]** Cada persona recibe como máximo un correo cada 15 minutos: lo que se acumula llega junto en el
+siguiente («Tienes N avisos nuevos en SkillPass»), y lo que ya se leyó en la plataforma no se envía. Para
+comprobarlos, revisar el correo antes de abrir la campana. Lo esperado:
+
+| Quién | Correo | Paso |
+|---|---|---|
+| U, E, S, T, T2 | Confirmación de la cuenta («Confirmar mi cuenta»). Siempre, aun sin **[correo]** | 1, 2, 4 |
+| S | «Invitación a ENSAYO Empresa AINDEV en SkillPass» | 2.1 |
+| U, E | La verificación de su organización | 1.5 |
+| U | Las solicitudes de vinculación (la segunda, agrupada) | 4 |
+| T / T2 | Vinculación confirmada / no aprobada | 4.5 |
+| E, S | La aplicación de Ensayo Estudiante | 5.1 |
+| T | Preselección; la asignación llega agrupada después | 5.2 |
+| S | Las horas enviadas a validación | 6.4 |
+| T | Validación terminada y credencial emitida (juntas) | 7.3 |
+| T | Credencial revocada | 11.1 |
+
+- ✓ Ninguno en Spam; los enlaces de cada correo abren la página correcta; el pie dice cómo desactivarlos.
+- ✓ «Notificaciones» → «Marcar todas como leídas» deja el contador en cero.
+
+### 10.2 Resto
+
+- ✓ Cambiar el idioma con el botón «EN» del encabezado: las páginas del recorrido quedan en inglés; volver con «ES».
+- ✓ `/help` desde cada cuenta muestra «Tu cuenta» con la guía de su rol.
+- ✓ **[T]** «Mi SkillPass» → «Reportar un problema» → «Categoría» Problema técnico, una descripción → «Enviar»:
+  «Reporte enviado. AINDEV lo revisará.»
+- ✓ **[A]** Talent OS → «Incidentes»: aparece el reporte → «Resuelto» con una «Resolución» → «Actualizar».
+- ✓ **[A]** Talent OS → «Errores»: ningún error nuevo durante el ensayo. Si hay, anotar la «Ref» y la ruta de cada
+  uno: es el hallazgo más valioso del ensayo.
+- ✓ **[A]** Talent OS → «Bitácora de auditoría»: están las acciones del recorrido, con su actor.
+
+## 11. Revocación, cierre y baja (A, E, T; 15 min)
+
+1. **[A]** Talent OS → «SkillPass / credenciales» → la credencial ENSAYO → «Revocar» → «Motivo de la revocación»
+   `Ensayo general: datos de prueba.` → «Revocar credencial».
+   - ✓ `/verify/SKP-…` dice «Credencial revocada» y `/verify/CST-…` «Constancia desactualizada».
+   - ✓ T ve «La credencial SKP-… fue revocada.» (**[correo]** también por correo).
+   - ✓ **[open badge]** El verificador de 1EdTech marca revocado el mismo `.json` (puede tardar unos minutos por caché).
+2. **[E]** «Ciclo de vida» → «Mover a: Completado».
+3. **[T]** «Mi perfil» → «Tus datos y tu cuenta» → «Descargar mis datos».
+   - ✓ Descarga un archivo con su perfil, reto, evidencia, horas, validación, credencial y constancia.
+4. **[T]** «Eliminar mi cuenta»: leer las consecuencias (la evidencia entregada se conserva con su reto) →
+   «Tu contraseña» → «Entiendo que no se puede deshacer.» → **[captcha]** → «Eliminar mi cuenta definitivamente».
+   - ✓ «Tu cuenta fue eliminada»; volver a entrar con su correo y contraseña ya no funciona.
+
+## 12. Criterios de *go/no-go*
+
+**Go** (se puede invitar a la primera universidad) si se cumple todo esto:
+
+- Cada rol terminó su parte sin bloqueos ni pantallas de error.
+- Los correos de confirmación llegaron en menos de 5 minutos y fuera de Spam; **[correo]** los avisos de §10.1 llegaron.
+- La verificación pública funciona sin sesión y por QR desde otro teléfono; **[open badge]** la firma valida y la revocación se refleja.
+- El acceso ajeno a la evidencia privada (§6.5) devuelve 404.
+- Talent OS → «Errores» no tiene errores sin explicar.
+- La limpieza (§13) terminó y la revisión final salió en ceros.
+
+**No-go** (corregir y repetir la parte afectada) si una persona no puede completar su parte, si un dato privado
+se ve desde una cuenta ajena, si una verificación pública muestra algo incorrecto, o si los correos de
+confirmación no llegan. Los detalles de texto o diseño se anotan y no detienen el piloto.
+
+## 13. Limpieza
+
+Hacerla el mismo día. `scripts/rehearsal-cleanup.mjs` genera el SQL: una función temporal y una sola llamada, así
+que se borra todo o nada. Sin `--apply` sólo informa lo que borraría. Se niega, sin cambiar nada, si una
+organización no se llama «ENSAYO …», si alguien que participó (por ejemplo, un estudiante real que aplicó al reto)
+no está en la lista, si una cuenta de la lista es admin o tiene registros fuera del ensayo, o si quedan archivos
+de evidencia en Storage. Las protecciones de inmutabilidad (bitácora, decisiones, credenciales, constancias) se
+apagan sólo dentro de esa sentencia, y la bitácora conserva una entrada `rehearsal_cleanup` con los nombres de las
+organizaciones y los conteos, sin correos. Lo prueba `tests/rehearsal-cleanup.test.ts`: tras recorrer el ensayo y
+limpiar, cada tabla queda idéntica, fila por fila, salvo esa entrada (en PGlite y en PostgreSQL 16).
+
+1. **Identificadores** (SQL Editor):
+   ```sql
+   select id, name, kind from public.organizations where name ~* '^ensayo' order by name;
+   ```
+2. **Ensayo en seco**, desde la carpeta de la app:
+   ```bash
+   node scripts/rehearsal-cleanup.mjs --org <id universidad> --org <id empresa> \
+     --email <correo U> --email <correo E> --email <correo S> --email <correo T> --email <correo T2> > ensayo-limpieza.sql
+   ```
+   Pegar `ensayo-limpieza.sql` en el SQL Editor y ejecutarlo, o pedirle a Claude que lo corra por la API de
+   administración. El resultado es un JSON:
+   - `organizations` (2) y `accounts` (5; T con `deleted_from_app: true`, porque se dio de baja en §11);
+   - `emails_without_account` sólo con el correo de T (su cuenta ya no tiene correo; se encuentra por sus registros);
+   - `challenges` (1), `credentials` (1, `revoked`) y `counts`;
+   - `files_in_storage`: los archivos que hay que borrar en el paso 3.
+
+   Si se niega porque falta alguien en la lista, el mensaje dice quién: agregar su correo sólo si es una cuenta del
+   ensayo. Si es una persona real, no seguir y decidir el caso aparte.
+3. **Archivos:** Supabase → Storage → `evidence` → la carpeta con el id de T que lista `files_in_storage` → borrar
+   sus archivos. La base no puede borrarlos: Supabase sólo los borra por su API o desde el panel.
+4. **Aplicar:** repetir el paso 2 con `--apply` al final, revisar que diga `APPLY` y ejecutarlo. El SQL Editor
+   advierte que hay operaciones destructivas: confirmar. Si Claude lo corre, necesita tu OK explícito para este paso.
+   - ✓ El JSON dice `"mode": "applied"` y repite los conteos.
+5. **Revisión final** (debe dar ceros):
+   ```sql
+   select (select count(*) from public.organizations where name ~* '^ensayo') as organizaciones,
+          (select count(*) from public.challenges where title ~* '^ensayo') as retos,
+          (select count(*) from auth.users where email ilike '%+ensayo%') as cuentas,
+          (select count(*) from public.profiles where full_name ~* '^ensayo') as perfiles,
+          (select count(*) from public.email_outbox where to_email ilike '%+ensayo%') as correos_en_cola;
+   ```
+   Repetir la foto de §0.4: debe coincidir, salvo lo que hayan hecho usuarios reales entretanto y una entrada más
+   en `bitacora` (la de la limpieza).
+6. Borrar la entrada «SkillPass» de S en su app de autenticación, `ensayo-limpieza.sql`, los archivos descargados
+   (datos, PDFs, `.json`) y, si se quiere, los correos del ensayo.
+
+Si el ensayo se cortó antes de crear las organizaciones, no hay nada que limpiar con el script: cada cuenta de
+prueba se borra sola con «Eliminar mi cuenta» (sin historial desaparece por completo) o desde Supabase →
+Authentication → Users.
+
+## 14. Bitácora
+
+Copiar fuera del repositorio (documento u hoja de cálculo) y llenarla durante el ensayo.
+
+| Fase | Resultado (✓ / ✗ / omitido) | Hora | Notas |
+|---|---|---|---|
+| 0. Interruptores y foto inicial | | | |
+| 1. Registro y verificación | | | |
+| 2. Equipo, enlace y meta | | | |
+| 3. Reto | | | |
+| 4. Estudiantes por el enlace | | | |
+| 5. Postulación y selección | | | |
+| 6. Trabajo en el reto | | | |
+| 7. Validación y credencial | | | |
+| 8. Credencial, SkillPass y constancia | | | |
+| 9. Resultados de universidad y empresa | | | |
+| 10. Correos y comprobaciones transversales | | | |
+| 11. Revocación, cierre y baja | | | |
+| 13. Limpieza | | | |
+
+Hallazgos: uno por renglón, con el paso, qué se esperaba, qué pasó, la «Ref» si hubo pantalla de error, y si
+**bloquea**, se **corrige antes de abrir** o puede esperar.
+
+## 15. Si algo falla
+
+| Síntoma | Qué hacer |
+|---|---|
+| No llega el correo de confirmación | Esperar 2 min y revisar Spam/Promociones; «Reenviar el correo de confirmación» (cada 60 s). Límites: 30 correos/hora en Supabase Auth y 100/día en Resend (panel de Resend → Logs). |
+| «Ese enlace ya no es válido» | El enlace vence en 1 h y sirve una vez: iniciar sesión con la contraseña, que ofrece uno nuevo. |
+| S no ve la invitación | Se registró con otro correo o como «Estudiante» (los estudiantes no pueden unirse a organizaciones). Darla de baja y registrarse de nuevo como «Empresa» con el correo invitado. |
+| El código de 6 dígitos no entra | La hora del teléfono debe ser automática; el código cambia cada 30 s. |
+| No deja publicar el reto | El panel «Ciclo de vida» dice qué falta; la organización debe estar verificada y el supervisor ser de su equipo. |
+| T no puede aplicar | Perfil incompleto, el reto no está en «Convocatoria abierta» o ya no hay lugares. |
+| No sube la evidencia | Más de 4 MB, tipo no admitido, o falta la tarea («Antes de agregar evidencia, crea en la pestaña Tareas…»). |
+| «No tienes borradores pendientes de enviar.» o «Vincula evidencia al registro: …» | Sólo se envía lo que está en borrador, y cada registro de horas necesita una evidencia vinculada: editar el registro y marcarla. |
+| Open Badge o LinkedIn desactivados | La verificación pública de esa credencial debe estar activa («Privacidad y compartir»). |
+| No llegan los avisos por correo | `/api/health` con `email: on` y la compuerta guardada; la espera de 15 min; si se leyó en la plataforma, no se envía. Lo pendiente sale con la siguiente acción de cualquiera o con el envío diario. |
+| Una pantalla de error con «Ref» | Anotar la «Ref» y buscarla en Talent OS → «Errores». |
+| La limpieza se niega | Leer el mensaje: dice qué organización, persona o archivo la detiene. No cambió nada. |
