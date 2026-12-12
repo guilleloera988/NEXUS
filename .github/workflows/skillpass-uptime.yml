@@ -1,10 +1,13 @@
 name: SkillPass uptime
 
-# Checks production and the public demo every 15 minutes from outside Vercel and Supabase (scripts/uptime.mjs) and
-# keeps one issue labeled "uptime" open per problem; GitHub e-mails the people the issue mentions (the repository
-# owner, or the logins in the repository variable UPTIME_NOTIFY). Details: nexus-skillpass-mvp-final/docs/DEPLOYMENT.md §10.
-# GitHub runs schedules only from the default branch, may start them a few minutes late, and in a public repository
-# pauses them after 60 days without activity (re-enable in Actions → SkillPass uptime).
+# Backup to the external monitor (Better Stack checks every 3 minutes): checks production and the public demo from
+# outside Vercel and Supabase (scripts/uptime.mjs), plus the custom domain's TLS certificate, which the monitor's free
+# plan does not watch, and keeps one issue labeled "uptime" open per problem; GitHub e-mails the people the issue
+# mentions (the repository owner, or the logins in the repository variable UPTIME_NOTIFY).
+# Details: nexus-skillpass-mvp-final/docs/DEPLOYMENT.md §10.
+# GitHub runs schedules only from the default branch, starts them late and drops many (the 15-minute schedule ran
+# about twice a day in December 2026), and in a public repository pauses them after 60 days without activity
+# (re-enable in Actions → SkillPass uptime).
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'

@@ -240,7 +240,7 @@ Antes de abrir el piloto, el recorrido completo con cuentas y correos reales, ro
 ## 7. Operación
 
 - **Backups**: diarios en Supabase (PITR en planes superiores). Exportar el bucket `evidence` periódicamente si se requiere retención propia.
-- **Monitoreo**: revisión de caídas cada 15 minutos y registro de errores en Talent OS ([§10](#10-monitoreo-caídas-y-errores)); además, Vercel Logs y los logs de Postgres y Auth en Supabase. Los errores de servidor también se escriben en los logs con el prefijo `[skillpass]`, sin datos personales.
+- **Monitoreo**: monitor externo de caídas cada 3 minutos (Better Stack) con una revisión de respaldo en GitHub Actions, y registro de errores en Talent OS ([§10](#10-monitoreo-caídas-y-errores)); además, Vercel Logs y los logs de Postgres y Auth en Supabase. Los errores de servidor también se escriben en los logs con el prefijo `[skillpass]`, sin datos personales.
 - **Rotación de secretos**: rotar la llave pública/`service_role` desde Supabase si se expone; `NEXUS_DEMO_SECRET` invalida las cookies DEMO al cambiar.
 - **Migraciones nuevas**: agregar archivos `supabase/migrations/<timestamp>_<nombre>.sql`; probar con `npm test` y `npm run test:pg`; aplicar con `supabase db push`.
 
@@ -316,16 +316,31 @@ Primer admin creado el 8 oct (`guilleloera977@gmail.com`). Como el SMTP aún fal
 
 ## 10. Monitoreo: caídas y errores
 
-**Caídas.** El workflow `.github/workflows/skillpass-uptime.yml` corre `scripts/uptime.mjs` cada 15 minutos desde GitHub Actions, fuera de Vercel y de Supabase, así que avisa aunque la plataforma entera esté caída:
+**Caídas.** Dos vigilancias, las dos fuera de Vercel y de Supabase, así que avisan aunque la plataforma entera esté caída.
+
+**Monitor principal: [Better Stack](https://uptime.betterstack.com)** (plan gratuito, en la cuenta de AINDEV). Tres monitores, cada uno revisado cada 3 minutos desde cuatro regiones (Estados Unidos, Europa, Asia y Australia):
+
+| Monitor | URL | Está bien si |
+|---|---|---|
+| SkillPass producción: salud y base de datos | `https://skillpass.aindev.com.mx/api/health` | responde 200 y el texto incluye `"database":"ok"` |
+| SkillPass producción: página de inicio | `https://skillpass.aindev.com.mx/` | responde 200 y el texto incluye `SkillPass` |
+| SkillPass demo: salud y base de datos | `https://skillpass-demo.vercel.app/api/health` | responde 200 y el texto incluye `"database":"ok"` |
+
+- Cada revisión tiene 15 s de límite y valida el certificado. Un sitio cuenta como caído cuando sigue fallando 3 minutos después del primer fallo, y como recuperado tras 3 minutos respondiendo bien.
+- Avisa por correo a quien esté de guardia en la cuenta de Better Stack (por omisión, su dueño). El incidente se ve, se reconoce y se comenta en el panel de Better Stack. Para avisar a más personas: invitarlas al equipo en Better Stack y ponerlas de guardia (*on-call*).
+- Los monitores se cambian en el panel o con su API (`https://uptime.betterstack.com/api/v2/monitors`). El token de la API no está en el repositorio ni en Vercel: vive como secreto en el entorno de Claude Code que opera la plataforma. Si se filtra, se revoca en Better Stack y se crea otro.
+- El plan gratuito no avisa cuando el certificado está por vencer: de eso se encarga la revisión de respaldo.
+
+**Respaldo: GitHub Actions.** El workflow `.github/workflows/skillpass-uptime.yml` corre `scripts/uptime.mjs`. Está programado cada 15 minutos, pero GitHub arranca tarde las ejecuciones programadas y se salta muchas: en diciembre de 2026 corrió unas dos veces al día. Por eso es el respaldo y no el monitor principal:
 
 - Revisa **producción** (`https://skillpass.aindev.com.mx`) y la **demo pública** (`https://skillpass-demo.vercel.app`). `/api/health` debe responder 200 con `"status": "ok"` y `"database": "ok"` (la ruta llama a `sp_health` en la base, con 4 s de límite, y responde 503 si la base no contesta) y `/` debe mostrar la página; cada una en menos de 15 s. Si algo falla, lo intenta dos veces más (20 y 40 s después) antes de darlo por caído.
 - Revisa el certificado TLS del dominio propio: con menos de 14 días de vigencia, avisa.
 - Cada problema abre **un issue con la etiqueta `uptime`** que menciona al dueño del repositorio, y GitHub le manda un correo. Mientras el problema dura, el issue se actualiza sin volver a notificar; cuando se resuelve, recibe un comentario con lo que duró y se cierra solo. Para avisar a otras personas: variable del repositorio `UPTIME_NOTIFY` (Settings → Secrets and variables → Actions → Variables) con sus usuarios de GitHub separados por comas.
 - Correrlo a mano: Actions → «SkillPass uptime» → *Run workflow*. En local, sin tocar GitHub: `node scripts/uptime.mjs --dry-run`.
 - El repositorio es público y los issues también: sólo dicen si el sitio responde y en cuánto tiempo, nunca detalles internos.
-- GitHub puede retrasar unos minutos las ejecuciones programadas y, en un repositorio público, las pausa tras 60 días sin actividad (se reactivan en la misma pantalla de Actions).
+- En un repositorio público, GitHub pausa las ejecuciones programadas tras 60 días sin actividad (se reactivan en la misma pantalla de Actions).
 
-Qué revisar ante una caída (también va en cada aviso):
+Qué revisar ante una caída (también va en cada issue del respaldo):
 
 1. [Estado de Vercel](https://www.vercel-status.com) y el último despliegue del proyecto (un despliegue fallido no reemplaza al que estaba funcionando).
 2. Si `/api/health` dice `"database": "error"`: [estado de Supabase](https://status.supabase.com) y si el proyecto está pausado (el plan gratuito lo pausa tras 7 días sin uso; se reanuda desde el panel).

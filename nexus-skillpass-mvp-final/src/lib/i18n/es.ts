@@ -718,7 +718,7 @@ const es = {
     emptyOpen: 'Sin errores abiertos', emptyOpenText: 'Cuando algo falle en el servidor o en el navegador de alguien, aparecerá aquí agrupado y con cuántas veces pasó. AINDEV recibe un aviso con cada error nuevo.',
     emptyResolved: 'Todavía no hay errores resueltos.', emptySearch: 'Nada coincide con «{q}».',
     unavailable: 'El registro de errores todavía no está disponible en esta base de datos.',
-    uptimeNote: 'Las caídas del sitio las vigila una revisión externa cada 15 minutos (GitHub Actions), que avisa por correo aunque la plataforma no responda.',
+    uptimeNote: 'Las caídas del sitio las vigila un monitor externo (Better Stack) cada 3 minutos desde cuatro regiones, que avisa por correo aunque la plataforma no responda; una revisión de respaldo en GitHub Actions vigila además el certificado del dominio.',
     dashboardAlert: '{n} errores abiertos ({hits} ocurrencias en 24 h).', dashboardAlertOne: '1 error abierto ({hits} ocurrencias en 24 h).', dashboardLink: 'Revisar errores',
   },
   notifications: {

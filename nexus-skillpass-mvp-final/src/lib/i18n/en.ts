@@ -719,7 +719,7 @@ const en: Messages = {
     emptyOpen: 'No open errors', emptyOpenText: 'When something fails on the server or in someone’s browser, it shows up here, grouped, with how many times it happened. AINDEV gets a notice for every new error.',
     emptyResolved: 'No resolved errors yet.', emptySearch: 'Nothing matches “{q}”.',
     unavailable: 'The error log is not available in this database yet.',
-    uptimeNote: 'Site outages are watched by an outside check every 15 minutes (GitHub Actions), which sends an e-mail even when the platform does not answer.',
+    uptimeNote: 'Site outages are watched by an outside monitor (Better Stack) every 3 minutes from four regions, which sends an e-mail even when the platform does not answer; a backup check on GitHub Actions also watches the domain’s certificate.',
     dashboardAlert: '{n} open errors ({hits} occurrences in 24 h).', dashboardAlertOne: '1 open error ({hits} occurrences in 24 h).', dashboardLink: 'Review errors',
   },
   notifications: {

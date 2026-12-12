@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /*
- * SkillPass uptime check (docs/DEPLOYMENT.md §10). GitHub Actions runs it every 15 minutes
- * (.github/workflows/skillpass-uptime.yml), outside Vercel and Supabase, so it still speaks when they do not.
+ * SkillPass uptime check (docs/DEPLOYMENT.md §10), the backup to the external monitor (Better Stack, every 3 minutes).
+ * GitHub Actions runs it on a schedule (.github/workflows/skillpass-uptime.yml), outside Vercel and Supabase, so it still
+ * speaks when they do not. The schedule asks for every 15 minutes, but GitHub starts scheduled runs late and drops many
+ * (about twice a day in December 2026). It also watches the TLS certificate, which the monitor's free plan does not.
  *
  * Each site passes when GET /api/health answers 200 with status "ok" and database "ok" (a release older than the
  * database report passes on status alone), and GET / answers 200 with the app's page, each within 15 s. A site that fails is checked twice more (20 and 40 s later) before it counts as down.
@@ -139,7 +141,7 @@ export function downProblem(site, attempt, ctx) {
       '',
       table(attempt.results),
       '',
-      'Esta revisión corre cada 15 minutos y cierra este aviso sola cuando el sitio vuelve a responder.',
+      'Esta revisión es el respaldo del monitor externo de caídas: corre varias veces al día y cierra este aviso sola cuando el sitio vuelve a responder.',
       '',
       '**Qué revisar**',
       '- [Estado de Vercel](https://www.vercel-status.com) y el último despliegue del proyecto en Vercel.',
