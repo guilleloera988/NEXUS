@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Building2, QrCode as QrIcon, X } from 'lucide-react';
 import { removeMember, revokeInvitation } from '@/actions/profile';
-import { LeaveOrganizationButton } from '@/components/invitations';
+import { LeaveOrganizationButton, MemberRoleButton } from '@/components/invitations';
 import { InviteMemberForm, OrganizationForm } from '@/components/profile-client';
 import { QrCode } from '@/components/qr-code';
 import { JoinLinkSettings } from '@/components/university-join-link';
@@ -45,6 +45,11 @@ export default async function OrganizationPage() {
     : null;
   const joinUrl = joinLink?.link ? await publicUrl(`/join/${joinLink.link.token}`, me.mode === 'demo' ? me.demoId : null) : null;
   const J = t.joinLink;
+  // Role changes (R-2): owners and managers change other members; only an owner (or AINDEV) names or changes an owner.
+  const ownerPowers = data.my_role === 'owner' || me.profile.role === 'admin';
+  const kindRoles = org.kind === 'company' ? ['owner', 'manager', 'supervisor'] : org.kind === 'university' ? ['owner', 'manager', 'staff'] : [];
+  const canChange = (m: Overview['members'][number]) => data.can_manage && m.user_id !== me.profile.id && (m.member_role !== 'owner' || ownerPowers);
+  const roleOptions = (m: Overview['members'][number]) => kindRoles.filter((r) => r !== m.member_role && (r !== 'owner' || ownerPowers));
   return (
     <>
       <PageHeader kicker={t.roles[me.profile.role]} title={org.name} subtitle={O.subtitle}
@@ -97,11 +102,17 @@ export default async function OrganizationPage() {
             ? <LeaveOrganizationButton organizationId={org.id} organizationName={org.name} /> : undefined}>
             <ul className="space-y-3">
               {data.members.map((m) => (
-                <li key={m.user_id} className="flex items-center gap-3">
+                <li key={m.user_id} className="flex items-start gap-3">
                   <Avatar name={m.full_name} size="sm" />
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{m.full_name}</p><p className="truncate text-xs text-ink-500">{m.headline || t.roles[m.role as keyof typeof t.roles]}</p></div>
-                  <Badge tone="neutral">{t.enums.memberRole[m.member_role as keyof typeof t.enums.memberRole]}</Badge>
-                  {data.can_manage && m.user_id !== me.profile.id && (m.member_role !== 'owner' || data.my_role === 'owner' || me.profile.role === 'admin') && (
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{m.full_name}</p>
+                    <p className="truncate text-xs text-ink-500">{m.headline || t.roles[m.role as keyof typeof t.roles]}</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                      <Badge tone="neutral">{t.enums.memberRole[m.member_role as keyof typeof t.enums.memberRole]}</Badge>
+                      {canChange(m) && roleOptions(m).length > 0 && <MemberRoleButton organizationId={org.id} member={m} roles={roleOptions(m)} />}
+                    </div>
+                  </div>
+                  {canChange(m) && (
                     <form action={removeMember}>
                       <input type="hidden" name="organization_id" value={org.id} /><input type="hidden" name="user_id" value={m.user_id} />
                       <button type="submit" className="btn-ghost btn-sm text-danger-700" aria-label={`${O.removeMember}: ${m.full_name}`}><X className="size-4" aria-hidden /></button>

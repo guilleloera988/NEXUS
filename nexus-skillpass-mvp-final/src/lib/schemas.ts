@@ -87,6 +87,9 @@ export const organizationSchema = organizationOnboardingSchema.omit({ full_name:
 
 export const inviteSchema = z.object({ organization_id: uuid, email: z.string().trim().toLowerCase().email().max(254), member_role: z.enum(['manager', 'supervisor', 'staff']) });
 
+/** A member's new role (sp_set_member_role checks who may give it and which roles the organization has). */
+export const memberRoleSchema = z.object({ organization_id: uuid, user_id: uuid, member_role: z.enum(['owner', 'manager', 'supervisor', 'staff']) });
+
 /** A university's decision on a student's membership (sp_decide_university_request checks who may decide). */
 export const universityDecisionSchema = z.object({ organization_id: uuid, student_id: uuid, decision: z.enum(['approve', 'reject', 'remove']) });
 

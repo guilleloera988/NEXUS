@@ -269,6 +269,8 @@ export interface Evidence {
   deliverable_title?: string | null;
   review_comment: string;
   reviewed_at: string | null;
+  /** A teammate's work (security review R-4): the status reads 'submitted' and the review is left out. */
+  review_hidden?: boolean;
   submitted_at: string | null;
   created_at: string;
   competency_ids: string[];

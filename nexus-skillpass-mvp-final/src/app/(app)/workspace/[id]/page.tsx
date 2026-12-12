@@ -237,6 +237,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
 
       {tab === 'evidence' && (
         <Card title={W.evidence.title} action={active ? <EvidenceDialog challengeId={c.id} deliverables={data.deliverables} tasks={data.tasks} competencies={data.competencies} publicationAllowed={c.publication_policy === 'public_allowed'} maxMb={maxMb} /> : undefined}>
+          {!reviewer && data.evidence.length > 0 && <p className="mb-3 text-xs text-ink-500">{W.evidence.reviewPrivate}</p>}
           {data.evidence.length === 0 ? <EmptyState icon={<FileText className="size-6" />} title={W.evidence.empty} text={W.evidence.emptyText} /> : (
             <ul className="grid gap-3 md:grid-cols-2">
               {data.evidence.map((e) => (

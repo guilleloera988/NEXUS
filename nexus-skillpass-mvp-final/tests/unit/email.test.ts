@@ -146,6 +146,11 @@ describe('templates', () => {
 
   it('copes with unknown kinds, missing or odd parameters and very long lists', () => {
     expect(noticeText('es', { kind: 'something_new', params: {} })).toBe(dictionaries.es.notifications.kinds.fallback);
+    // A member's new role reads in the person's language, as in the platform (security review R-2).
+    expect(noticeText('es', { kind: 'member_role_changed', params: { by: 'Laura Ríos', organization: 'Nova', role: 'owner' } }))
+      .toBe('Laura Ríos cambió tu rol en Nova a Responsable.');
+    expect(noticeText('en', { kind: 'member_role_changed', params: { by: 'Laura Ríos', organization: 'Nova', role: 'manager' } }))
+      .toBe('Laura Ríos changed your role in Nova to Manager.');
     expect(noticeText('es', { kind: 'application_received', params: { challenge: { nested: true }, student: null } })).toBe('… aplicó a «…».');
     expect(noticeText('es', { kind: 'credential_issued', params: { code: 'SKP-1', challenge: 'x'.repeat(500) } }).length).toBeLessThan(300);
     const many = renderEmail(batch({ items: Array.from({ length: 30 }, (_, i) => item('challenge_assigned', { challenge: `Reto ${i}` }, '/x', i)) }), ORIGIN);

@@ -493,6 +493,7 @@ const en: Messages = {
       publicNotAllowed: 'This challenge does not allow publishing evidence.', version: 'v{n}', newVersion: 'Upload new version', mine: 'Mine', team: 'Team',
       reviewComment: 'Reviewer comment', openFile: 'Open file', openLink: 'Open link', added: 'Evidence added.', deleteConfirm: 'Delete draft',
       filterAll: 'All', public: 'Public', private: 'Private', by: 'by {name}',
+      reviewPrivate: 'The outcome and comments of each piece of evidence are seen only by its author and the challenge reviewers: your teammates’ work shows as submitted.',
       taskFirst: 'Before adding evidence, create the task it belongs to in the Tasks tab.', goToTasks: 'Go to Tasks',
     },
     vath: {
@@ -587,6 +588,14 @@ const en: Messages = {
     renameWarning: 'Renaming a verified organization requires a new AINDEV verification.', none: 'You do not belong to an organization.',
     domainsTitle: 'Student institutional e-mails', domainsLabel: 'Domains', domainsHelp: 'One per line, e.g. students.your-university.edu. Subdomains are included. Anyone who signs up with a confirmed e-mail from these domains is linked at once; everyone else waits for your approval. Public e-mail providers such as gmail.com are not allowed.',
     domainsSaved: 'Domains saved.', domainsLinked: 'Domains saved. {n} pending requests from those e-mails are now linked.', domainsPlaceholder: 'students.university.edu',
+    changeRole: 'Change role', changeRoleOf: 'Change {name}’s role', changeRoleTitle: '{name}’s role', currentRole: 'Current role: {role}.', newRole: 'New role', saveRole: 'Save role',
+    roleChanged: 'Role updated. The person was notified.',
+    roleHelp: {
+      owner: 'Everything a manager does, plus naming or changing other owners. Only an owner can give this role.',
+      manager: 'Edits the organization’s details, invites and removes people and changes their roles (except owner); in a company, also creates and manages challenges.',
+      supervisor: 'Guides and validates the work of the challenges they supervise. Signs in with a second factor when the platform asks for it.',
+      staff: 'Sees the university’s dashboard and linked students, and handles their link requests.',
+    },
   },
   incidents: {
     title: 'Report a problem', text: 'If you spot incorrect data, misconduct or a privacy issue, tell AINDEV. The report is recorded with your name and reviewed in Talent OS.',
@@ -634,6 +643,7 @@ const en: Messages = {
           'Fair work: an unpaid challenge can estimate at most 60 VATH.',
           'Each challenge states its intellectual property and publication policy; for confidential ones, credentials show neither the company nor the dates.',
           'Every decision on applications and validations is recorded in the challenge’s history.',
+          'In “My organization”, “Change role” gives someone on your team a new role; only an owner names or changes another owner.',
         ],
       },
       supervisor: {
@@ -737,6 +747,7 @@ const en: Messages = {
       assignment_ended: 'A participation ended in “{challenge}”.', university_request: '{student} asked to be linked to your institution.',
       university_membership_approved: '{university} confirmed your link.', university_membership_rejected: '{university} did not approve your link.',
       university_membership_removed: '{university} removed your link.',
+      member_role_changed: '{by} changed your role in {organization} to {role}.',
       app_error: 'Platform error: {name} in {route}. Review it under Errors.', fallback: 'You have a new update.',
     },
   },
@@ -890,6 +901,7 @@ const en: Messages = {
     delete_supervises_challenges: 'You supervise challenges that have not finished: ask for another supervisor to be assigned.',
     delete_organization_in_use: 'You are the only person in an organization with unfinished challenges: finish them or invite another owner.',
     wrong_password: 'The password is not correct.',
+    own_member_role: 'You cannot change your own role: ask someone else who manages the organization.',
     leave_last_owner: 'You are the only owner of the organization: name another one before leaving.', leave_supervises_challenges: 'You supervise challenges that have not finished: ask for another supervisor to be assigned before leaving.',
     already_in_organization: 'You already belong to an organization of this kind. To join another one, first leave yours in “My organization”.', competencies_locked: 'The competencies can no longer change: the challenge has applications matched against them.',
     credential_not_active: 'The credential is not active.', user_role_incompatible: 'That account cannot join this organization.', already_invited: 'An invitation already exists.', already_member: 'That person is already a member of the organization.',

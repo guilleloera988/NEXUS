@@ -6,7 +6,7 @@ import { fdAll, fdBool, fdString, runAction } from '@/lib/server/action';
 import { getMe, write } from '@/lib/server/backend';
 import { AppError } from '@/lib/server/errors';
 import {
-  incidentSchema, inviteSchema, organizationOnboardingSchema, organizationSchema, privacySchema, staffProfileSchema, studentProfileSchema,
+  incidentSchema, inviteSchema, memberRoleSchema, organizationOnboardingSchema, organizationSchema, privacySchema, staffProfileSchema, studentProfileSchema,
 } from '@/lib/schemas';
 
 const lines = (value: string) => value.split(/\r?\n|,/).map((v) => v.trim()).filter(Boolean);
@@ -105,6 +105,16 @@ export async function respondInvitation(_prev: ActionState, fd: FormData): Promi
     const accept = fdString(fd, 'accept') === '1';
     await write('sp_respond_invitation', { invitation_id: fdString(fd, 'invitation_id'), accept });
     return { message: accept ? 'accepted' : 'declined' };
+  });
+}
+
+/** Owners and managers change a member's role (security review R-2); the database applies the owner rules. */
+export async function changeMemberRole(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    await write('sp_set_member_role', memberRoleSchema.parse({
+      organization_id: fdString(fd, 'organization_id'), user_id: fdString(fd, 'user_id'), member_role: fdString(fd, 'member_role'),
+    }));
+    return { message: 'role_changed' };
   });
 }
 

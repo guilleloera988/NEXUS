@@ -492,6 +492,7 @@ const es = {
       publicNotAllowed: 'Este reto no permite publicar evidencia.', version: 'v{n}', newVersion: 'Subir nueva versión', mine: 'Mías', team: 'Del equipo',
       reviewComment: 'Comentario del revisor', openFile: 'Abrir archivo', openLink: 'Abrir enlace', added: 'Evidencia agregada.', deleteConfirm: 'Eliminar borrador',
       filterAll: 'Todas', public: 'Pública', private: 'Privada', by: 'por {name}',
+      reviewPrivate: 'El resultado y los comentarios de cada evidencia sólo los ven su autor y quienes revisan el reto: la de tu equipo aparece como enviada.',
       taskFirst: 'Antes de agregar evidencia, crea en la pestaña Tareas la tarea a la que corresponde.', goToTasks: 'Ir a Tareas',
     },
     vath: {
@@ -586,6 +587,14 @@ const es = {
     renameWarning: 'Cambiar el nombre de una organización verificada requiere una nueva verificación de AINDEV.', none: 'No perteneces a una organización.',
     domainsTitle: 'Correos institucionales de estudiantes', domainsLabel: 'Dominios', domainsHelp: 'Uno por línea, p. ej. alumnos.tu-universidad.mx. Incluye sus subdominios. Quien se registre con un correo confirmado de estos dominios queda vinculado al instante; los demás esperan tu aprobación. No se admiten correos públicos como gmail.com.',
     domainsSaved: 'Dominios guardados.', domainsLinked: 'Dominios guardados. Se vincularon {n} solicitudes pendientes con esos correos.', domainsPlaceholder: 'alumnos.universidad.mx',
+    changeRole: 'Cambiar rol', changeRoleOf: 'Cambiar el rol de {name}', changeRoleTitle: 'Rol de {name}', currentRole: 'Rol actual: {role}.', newRole: 'Nuevo rol', saveRole: 'Guardar rol',
+    roleChanged: 'Rol actualizado. La persona recibió un aviso.',
+    roleHelp: {
+      owner: 'Todo lo de un gestor y, además, nombra o cambia a otros responsables. Sólo un responsable puede dar este rol.',
+      manager: 'Edita los datos de la organización, invita y quita personas y cambia sus roles (salvo el de responsable); en una empresa, también crea y administra los retos.',
+      supervisor: 'Acompaña y valida el trabajo de los retos que supervisa. Entra con segundo factor cuando la plataforma lo pide.',
+      staff: 'Ve el tablero y a los estudiantes vinculados de la universidad y atiende sus solicitudes de vinculación.',
+    },
   },
   incidents: {
     title: 'Reportar un problema', text: 'Si detectas datos incorrectos, conducta indebida o un problema de privacidad, avisa a AINDEV. El reporte queda registrado con tu nombre y se revisa en Talent OS.',
@@ -633,6 +642,7 @@ const es = {
           'Trabajo justo: un reto sin compensación puede estimar como máximo 60 VATH.',
           'Cada reto declara su política de propiedad intelectual y de publicación; en los confidenciales, las credenciales no muestran la empresa ni las fechas.',
           'Cada decisión sobre aplicaciones y validaciones queda registrada en el historial del reto.',
+          'En «Mi organización» cambias el rol de alguien de tu equipo con «Cambiar rol»; sólo un responsable nombra o cambia a otro responsable.',
         ],
       },
       supervisor: {
@@ -736,6 +746,7 @@ const es = {
       assignment_ended: 'Terminó una participación en «{challenge}».', university_request: '{student} pidió vincularse a tu institución.',
       university_membership_approved: '{university} confirmó tu vinculación.', university_membership_rejected: '{university} no aprobó tu vinculación.',
       university_membership_removed: '{university} retiró tu vinculación.',
+      member_role_changed: '{by} cambió tu rol en {organization} a {role}.',
       app_error: 'Error en la plataforma: {name} en {route}. Revísalo en «Errores».', fallback: 'Tienes una nueva actualización.',
     },
   },
@@ -889,6 +900,7 @@ const es = {
     delete_supervises_challenges: 'Supervisas retos que no han terminado: pide que les asignen otro supervisor.',
     delete_organization_in_use: 'Eres la única persona en una organización con retos sin terminar: termínalos o invita a otra persona responsable.',
     wrong_password: 'La contraseña no es correcta.',
+    own_member_role: 'No puedes cambiar tu propio rol: pídeselo a otra persona que administre la organización.',
     leave_last_owner: 'Eres la única persona responsable de la organización: nombra a otra antes de salir.', leave_supervises_challenges: 'Supervisas retos que no han terminado: pide que les asignen otro supervisor antes de salir.',
     already_in_organization: 'Ya perteneces a una organización de este tipo. Para unirte a otra, primero sal de la tuya en «Mi organización».', competencies_locked: 'Las competencias ya no se pueden cambiar: el reto tiene postulaciones calculadas con ellas.',
     credential_not_active: 'La credencial no está vigente.', user_role_incompatible: 'Esa cuenta no puede unirse a esta organización.', already_invited: 'Ya existe una invitación.', already_member: 'Esa persona ya es miembro de la organización.',

@@ -28,6 +28,7 @@ export function noticeText(locale: Locale, item: Pick<EmailItem, 'kind' | 'param
       ? fmt(t.email.invitation, { inviter: params.invited_by, organization, role })
       : fmt(t.email.invitationAnonymous, { organization, role });
   }
+  if (typeof params.role === 'string') params.role = (t.enums.memberRole as Record<string, string>)[params.role] ?? params.role;
   if (typeof params.outcome === 'string') params.outcome = (t.status.outcome as Record<string, string>)[params.outcome] ?? params.outcome;
   if (typeof params.status === 'string') {
     params.status = (t.status.challenge as Record<string, string>)[params.status] ?? (t.status.organization as Record<string, string>)[params.status] ?? params.status;

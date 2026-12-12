@@ -18,7 +18,7 @@ const READ_RPCS = [
 ] as const;
 const WRITE_RPCS = [
   'sp_decide_university_request', 'sp_set_university_domains', 'sp_set_university_join_link', 'sp_join_university', 'sp_log_blocked_upload', 'sp_accept_legal', 'sp_set_email_settings', 'sp_respond_invitation', 'sp_leave_organization', 'sp_delete_my_account', 'sp_issue_hour_certificate', 'sp_set_university_hours_goal', 'sp_complete_onboarding', 'sp_update_profile', 'sp_update_privacy', 'sp_update_organization',
-  'sp_invite_member', 'sp_revoke_invitation', 'sp_remove_member', 'sp_save_challenge', 'sp_set_challenge_status', 'sp_apply',
+  'sp_invite_member', 'sp_revoke_invitation', 'sp_remove_member', 'sp_set_member_role', 'sp_save_challenge', 'sp_set_challenge_status', 'sp_apply',
   'sp_withdraw_application', 'sp_decide_application', 'sp_end_assignment', 'sp_invite_to_challenge', 'sp_save_task',
   'sp_set_task_status', 'sp_delete_task', 'sp_add_evidence', 'sp_update_evidence', 'sp_delete_evidence',
   'sp_set_evidence_visibility', 'sp_save_vath', 'sp_delete_vath', 'sp_submit_for_validation', 'sp_complete_validation',

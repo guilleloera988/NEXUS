@@ -82,6 +82,13 @@ describe('evidence storage bucket and policies', () => {
     expect(await visible(USERS.carlos)).toEqual(expect.arrayContaining([DIEGO_C1_PDF, MARIA_C1_PDF]));
   });
 
+  it('teammates open each other\'s submitted files, though they no longer read the evidence row (R-4)', async () => {
+    expect(await sql(db, USERS.diego, 'select id from public.evidence where storage_path = $1', [MARIA_C1_PDF])).toEqual([]);
+    expect(await visible(USERS.diego)).toEqual(expect.arrayContaining([DIEGO_C1_PDF, MARIA_C1_PDF]));
+    expect(await visible(USERS.diego)).not.toContain(MARIA_C2_PNG);
+    expect(await visible(USERS.hector)).toEqual([]);
+  });
+
   it('uploads are limited to the own folder of an active assignment', async () => {
     await sql(db, USERS.maria, "insert into storage.objects (bucket_id, name) values ('evidence', $1)", [`${USERS.maria}/${CHALLENGE(1)}/aa11-nuevo.pdf`]);
     await expect(sql(db, USERS.maria, "insert into storage.objects (bucket_id, name) values ('evidence', $1)", [`${USERS.diego}/${CHALLENGE(1)}/bb22-ajeno.pdf`]))

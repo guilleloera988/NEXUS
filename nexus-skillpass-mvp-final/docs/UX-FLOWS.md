@@ -37,7 +37,7 @@ Público: `/` (landing), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[cód
 
 ## Paso 4 · Workspace
 
-`/workspace/[id]`: pestañas Resumen (avance, hitos por entregable, actividad reciente: cada estudiante ve sus propias validaciones y sólo la evidencia ya enviada de sus compañeros), Tareas (crear, asignar, estados), Evidencias, VATH, Equipo y Validación. Revisores ven una vista de supervisión con acceso a la bandeja.
+`/workspace/[id]`: pestañas Resumen (avance, hitos por entregable, actividad reciente: cada estudiante ve sus propias validaciones y sólo la evidencia ya enviada de sus compañeros), Tareas (crear, asignar, estados), Evidencias (la de los compañeros aparece como «Enviada»: el resultado y los comentarios de la revisión sólo los ven su autor y quienes revisan), VATH, Equipo y Validación. Revisores ven una vista de supervisión con acceso a la bandeja.
 
 ## Paso 5 · Evidencias y VATH
 
@@ -65,7 +65,7 @@ Al completar: mensaje de éxito con el código de credencial y bitácora de deci
 
 ## Paso 8 · Panel empresa
 
-`/dashboard` (empresa/supervisor): retos activos, candidatos, validaciones pendientes, evidencias por revisar, retos terminados, credenciales emitidas, accesos rápidos y aviso si la organización no está verificada. `/talent`: talento verificado (sólo estudiantes con opt-in, sólo para empresas verificadas, orden alfabético por defecto, filtros por evidencia, sin atributos sensibles) e invitación a aplicar.
+`/dashboard` (empresa/supervisor): retos activos, candidatos, validaciones pendientes, evidencias por revisar, retos terminados, credenciales emitidas, accesos rápidos y aviso si la organización no está verificada. `/talent`: talento verificado (sólo estudiantes con opt-in, sólo para empresas verificadas, orden alfabético por defecto, filtros por evidencia, sin atributos sensibles) e invitación a aplicar. `/organization` (Mi organización): datos de la organización y su equipo; responsables y gestores invitan, cambian el rol («Cambiar rol», con lo que puede hacer cada uno) y quitan miembros; sólo un responsable nombra o cambia a otro responsable, y nadie cambia su propio rol.
 
 ## Paso 9 · Panel universidad
 

@@ -1,8 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import { LogOut, MailOpen } from 'lucide-react';
-import { leaveOrganization, respondInvitation } from '@/actions/profile';
+import { LogOut, MailOpen, UserCog } from 'lucide-react';
+import { changeMemberRole, leaveOrganization, respondInvitation } from '@/actions/profile';
 import { ActionForm, FormFeedback, SubmitButton } from '@/components/ui/form';
 import { Dialog } from '@/components/ui/interactive';
 import { IDLE } from '@/lib/action-state';
@@ -66,6 +66,44 @@ export function LeaveOrganizationButton({ organizationId, organizationName }: { 
           <SubmitButton className="btn-danger">{O.leaveConfirm}</SubmitButton>
         </ActionForm>
       </div>
+    </Dialog>
+  );
+}
+
+/**
+ * Lets an owner or manager give another member a new role (security review R-2). The page offers only the roles the
+ * caller may give; the database repeats every rule (owners only by owners, never one's own role, never the last owner).
+ */
+export function MemberRoleButton({ organizationId, member, roles }: {
+  organizationId: string; member: { user_id: string; full_name: string; member_role: string }; roles: readonly string[];
+}) {
+  const { t } = useI18n();
+  const O = t.organization;
+  const roleName = (role: string) => (t.enums.memberRole as Record<string, string>)[role] ?? role;
+  const help = O.roleHelp as Record<string, string>;
+  return (
+    <Dialog trigger={<><UserCog className="size-4" aria-hidden /><span aria-hidden>{O.changeRole}</span><span className="sr-only">{fmt(O.changeRoleOf, { name: member.full_name })}</span></>}
+      title={fmt(O.changeRoleTitle, { name: member.full_name })} triggerClassName="btn-ghost btn-sm">
+      <p className="text-sm text-ink-700">{fmt(O.currentRole, { role: roleName(member.member_role) })}</p>
+      <ActionForm action={changeMemberRole} className="mt-4 space-y-4" success={O.roleChanged}>
+        <input type="hidden" name="organization_id" value={organizationId} />
+        <input type="hidden" name="user_id" value={member.user_id} />
+        <fieldset>
+          <legend className="label">{O.newRole}</legend>
+          <div className="grid gap-2">
+            {roles.map((role) => (
+              <label key={role} className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink-200 p-3 transition hover:border-ink-400 has-[:checked]:border-ink-950 has-[:checked]:bg-ink-50">
+                <input type="radio" name="member_role" value={role} required className="mt-1 accent-ink-950" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold">{roleName(role)}</span>
+                  <span className="mt-0.5 block text-xs text-ink-600">{help[role]}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <SubmitButton className="btn-dark" pendingLabel={t.common.saving}>{O.saveRole}</SubmitButton>
+      </ActionForm>
     </Dialog>
   );
 }

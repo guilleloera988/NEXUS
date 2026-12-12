@@ -379,8 +379,8 @@ describe('row level security isolation', () => {
     expect(new Set(hours.map((h) => h.student_id))).toEqual(new Set([USERS.maria]));
     const tasks = await sql<Row>(db, USERS.maria, 'select id from public.tasks where challenge_id = $1', [CHALLENGE(1)]);
     expect(tasks.length).toBeGreaterThan(0);
-    const teammateEvidence = await sql<Row>(db, USERS.maria, "select status from public.evidence where student_id = $1", [USERS.diego]);
-    expect(teammateEvidence.every((e) => e.status !== 'draft')).toBe(true);
+    // A teammate's evidence reaches the workspace masked (R-4), never as a row with its review.
+    expect(await sql<Row>(db, USERS.maria, 'select status from public.evidence where student_id = $1', [USERS.diego])).toEqual([]);
   });
 
   it('university staff never read evidence content or VATH rows directly', async () => {
@@ -2389,5 +2389,212 @@ describe('error log and health check (B6)', () => {
       view: [await can('anon', 'public.sp_admin_app_errors(jsonb)'), await can('authenticated', 'public.sp_admin_app_errors(jsonb)')],
       resolve: [await can('anon', 'public.sp_admin_resolve_app_error(jsonb)'), await can('authenticated', 'public.sp_admin_resolve_app_error(jsonb)')],
     }).toEqual({ health: [true, true], report: [true, true], record: [false, false], view: [false, true], resolve: [false, true] });
+  });
+});
+
+describe('residual risks R-2, R-4 and R-6 (docs/SECURITY.md §6)', () => {
+  const ID = (n: number) => `10000000-0000-4000-8000-0000000011${String(n).padStart(2, '0')}`;
+  const E = (n: number) => `60000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const signUp = (id: string, email: string, accountType: string, fullName: string) =>
+    db.query('insert into auth.users(id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)',
+      [id, email, JSON.stringify({ full_name: fullName, account_type: accountType })]);
+  const memberRole = async (org: string, user: string) =>
+    (await db.query<Row>('select member_role from public.organization_members where organization_id = $1 and user_id = $2', [org, user])).rows[0]?.member_role ?? null;
+  const profileRole = async (user: string) => (await db.query<Row>('select role from public.profiles where id = $1', [user])).rows[0]?.role;
+  const fullName = async (user: string) => (await db.query<Row>('select full_name from public.profiles where id = $1', [user])).rows[0]?.full_name;
+  const notices = async (user: string, kind: string) =>
+    (await db.query<Row>('select params from public.notifications where user_id = $1 and kind = $2 order by created_at', [user, kind])).rows.map((r) => r.params as Json);
+  const setRole = (actor: string, user: string, role: string, org: string = ORGS.nova) =>
+    rpc<Json>(db, actor, 'sp_set_member_role', { organization_id: org, user_id: user, member_role: role });
+  const can = async (role: string, fn: string) =>
+    (await db.query<{ v: boolean }>("select has_function_privilege($1, $2, 'execute') as v", [role, fn])).rows[0].v;
+
+  beforeAll(async () => {
+    // A manager and a supervisor of Nova, as if they had accepted their invitations.
+    await signUp(ID(1), 'r2.gestora@test.invalid', 'company', 'Gestora R2');
+    await signUp(ID(2), 'r2.supervisor@test.invalid', 'company', 'Supervisor R2');
+    await db.query("insert into public.organization_members(organization_id, user_id, member_role) values ($1, $2, 'manager'), ($1, $3, 'supervisor')",
+      [ORGS.nova, ID(1), ID(2)]);
+    await db.query("update public.profiles set role = 'supervisor' where id = $1", [ID(2)]);
+  });
+
+  it('R-2 · an owner changes a member’s role; the account follows it and the person is told', async () => {
+    expect(await setRole(USERS.laura, ID(1), 'supervisor')).toEqual({ id: ID(1), member_role: 'supervisor', changed: true });
+    expect(await memberRole(ORGS.nova, ID(1))).toBe('supervisor');
+    expect(await profileRole(ID(1))).toBe('supervisor');
+    const [organization] = (await db.query<Row>('select name from public.organizations where id = $1', [ORGS.nova])).rows;
+    expect(await notices(ID(1), 'member_role_changed')).toEqual([{ organization: organization.name, role: 'supervisor', by: await fullName(USERS.laura) }]);
+    const [audit] = (await db.query<Row>("select before, after, subject_id, organization_id from public.audit_logs where action = 'member_role_changed' order by created_at desc limit 1")).rows;
+    expect(audit).toEqual({ before: { member_role: 'manager' }, after: { member_role: 'supervisor' }, subject_id: ID(1), organization_id: ORGS.nova });
+
+    expect(await setRole(USERS.laura, ID(1), 'manager')).toEqual({ id: ID(1), member_role: 'manager', changed: true });
+    expect(await profileRole(ID(1))).toBe('company');
+    // Giving the role someone already has changes nothing and tells nobody.
+    expect(await setRole(USERS.laura, ID(1), 'manager')).toEqual({ id: ID(1), member_role: 'manager', changed: false });
+    expect(await notices(ID(1), 'member_role_changed')).toHaveLength(2);
+  });
+
+  it('R-2 · managers change everyone but owners; only an owner names or changes an owner', async () => {
+    expect(await setRole(ID(1), ID(2), 'manager')).toMatchObject({ changed: true });
+    expect(await profileRole(ID(2))).toBe('company');
+    await expectError(setRole(ID(1), ID(2), 'owner'), /sp:forbidden/);
+    await expectError(setRole(ID(1), USERS.laura, 'manager'), /sp:forbidden/);
+    expect(await memberRole(ORGS.nova, ID(2))).toBe('manager');
+    expect(await memberRole(ORGS.nova, USERS.laura)).toBe('owner');
+
+    // With two owners, one may step the other down, and the manager can no longer touch the owner.
+    await setRole(USERS.laura, ID(1), 'owner');
+    await setRole(ID(1), USERS.laura, 'manager');
+    expect(await memberRole(ORGS.nova, USERS.laura)).toBe('manager');
+    await expectError(setRole(USERS.laura, ID(1), 'manager'), /sp:forbidden/);
+    await setRole(ID(1), USERS.laura, 'owner');
+    await setRole(USERS.laura, ID(1), 'manager');
+    expect([await memberRole(ORGS.nova, USERS.laura), await memberRole(ORGS.nova, ID(1))]).toEqual(['owner', 'manager']);
+
+    // Supervisors, other organizations, students and visitors change nothing.
+    for (const actor of [USERS.carlos, USERS.mariana, USERS.maria, USERS.elena]) await expectError(setRole(actor, ID(2), 'supervisor'), /sp:forbidden/);
+    await expectError(setRole(null as unknown as string, ID(2), 'supervisor'), /permission denied/);
+    expect(await memberRole(ORGS.nova, ID(2))).toBe('manager');
+  });
+
+  it('R-2 · nobody changes their own role, an organization keeps an owner, and roles fit its kind', async () => {
+    await expectSpError(setRole(USERS.laura, USERS.laura, 'manager'), 'own_member_role', '');
+    await expectSpError(setRole(ID(1), ID(1), 'supervisor'), 'own_member_role', '');
+    // AINDEV may change any organization's roles, never leaving it without an owner.
+    await expectSpError(setRole(USERS.admin, USERS.mariana, 'manager', ORGS.bajio), 'last_owner', '');
+    expect(await setRole(USERS.admin, USERS.hector, 'manager', ORGS.bajio)).toMatchObject({ changed: true });
+    expect(await profileRole(USERS.hector)).toBe('company');
+    await setRole(USERS.admin, USERS.hector, 'supervisor', ORGS.bajio);
+    expect(await profileRole(USERS.hector)).toBe('supervisor');
+
+    await expectSpError(setRole(USERS.laura, ID(2), 'staff'), 'invalid_field', 'member_role');
+    await expectSpError(setRole(USERS.elena, USERS.laura, 'supervisor', ORGS.demoUniversity), 'invalid_field', 'member_role');
+    await expectSpError(setRole(USERS.laura, USERS.maria, 'manager'), 'not_found', '');
+  });
+
+  it('R-2 · the role change is for signed-in users only', async () => {
+    expect([await can('anon', 'public.sp_set_member_role(jsonb)'), await can('authenticated', 'public.sp_set_member_role(jsonb)')]).toEqual([false, true]);
+  });
+
+  it('R-4 · teammates see each other’s submitted work, never how it was reviewed', async () => {
+    // As seeded: María's E1 and E2 were approved with a reviewer comment, E3 is her draft, Diego's E4 waits for review.
+    const truth = new Map((await db.query<Row>('select id, status, review_comment, deliverable_id from public.evidence where id = any($1::uuid[])',
+      [[E(1), E(2), E(3), E(4)]])).rows.map((r) => [r.id as string, r]));
+    expect(truth.get(E(1))).toMatchObject({ status: 'approved' });
+    expect(truth.get(E(3))).toMatchObject({ status: 'draft' });
+    const comment = String(truth.get(E(1))!.review_comment);
+    expect(comment).not.toBe('');
+
+    // The row itself, with its review, is out of a teammate's reach.
+    expect(await sql(db, USERS.diego, 'select id, status, review_comment from public.evidence where student_id = $1', [USERS.maria])).toEqual([]);
+    expect(await sql(db, USERS.diego, 'select evidence_id from public.evidence_competencies where evidence_id = any($1::uuid[])', [[E(1), E(2)]])).toEqual([]);
+
+    // The workspace still lists it, as submitted and without the review.
+    const diego = await rpc<Json>(db, USERS.diego, 'sp_workspace', { challenge_id: CHALLENGE(1) });
+    const teammates = diego.evidence.filter((e: Json) => e.student_id === USERS.maria);
+    expect(teammates.map((e: Json) => e.id)).toEqual(expect.arrayContaining([E(1), E(2)]));
+    expect(teammates.map((e: Json) => e.id)).not.toContain(E(3));
+    for (const e of teammates) {
+      expect(e).toMatchObject({ status: 'submitted', review_comment: '', reviewed_at: null, reviewed_by: null, is_public: false, review_hidden: true, is_mine: false });
+      expect(e).not.toHaveProperty('storage_path');
+    }
+    expect(teammates.find((e: Json) => e.id === E(1))).toMatchObject({ has_file: true, title: expect.any(String), student_name: await fullName(USERS.maria) });
+    expect(JSON.stringify(diego.evidence)).not.toContain(comment);
+    expect(diego.evidence.find((e: Json) => e.id === E(4))).toMatchObject({ is_mine: true, status: truth.get(E(4))!.status });
+
+    // The author and the reviewers still read the review.
+    const maria = await rpc<Json>(db, USERS.maria, 'sp_workspace', { challenge_id: CHALLENGE(1) });
+    expect(maria.evidence.find((e: Json) => e.id === E(1))).toMatchObject({ status: 'approved', review_comment: comment, is_mine: true });
+    const carlos = await rpc<Json>(db, USERS.carlos, 'sp_workspace', { challenge_id: CHALLENGE(1) });
+    expect(carlos.evidence.find((e: Json) => e.id === E(1))).toMatchObject({ status: 'approved', review_comment: comment });
+    expect(carlos.evidence.find((e: Json) => e.id === E(1))).not.toHaveProperty('review_hidden');
+    expect(carlos.evidence.map((e: Json) => e.id)).not.toContain(E(3));
+
+    // A deliverable tells the team whether it has approved work, not whose or how much.
+    const deliverable = truth.get(E(1))!.deliverable_id as string;
+    expect(diego.deliverables.find((d: Json) => d.id === deliverable).evidence_approved).toBe(1);
+    for (const d of diego.deliverables) expect([0, 1]).toContain(d.evidence_approved);
+    const [{ n: approved }] = (await db.query<Row>("select count(*)::int as n from public.evidence where deliverable_id = $1 and status = 'approved'", [deliverable])).rows;
+    expect(carlos.deliverables.find((d: Json) => d.id === deliverable).evidence_approved).toBe(approved);
+
+    // Files still open for the team and the reviewers, and for nobody else.
+    expect((await rpc<Json>(db, USERS.diego, 'sp_evidence_file', { evidence_id: E(1) }))?.storage_path).toMatch(/mapa-proceso-comercial\.pdf$/);
+    expect((await rpc<Json>(db, USERS.carlos, 'sp_evidence_file', { evidence_id: E(4) }))?.storage_path).toBeTruthy();
+    expect(await rpc(db, USERS.diego, 'sp_evidence_file', { evidence_id: E(3) })).toBeNull();
+    for (const outsider of [USERS.hector, USERS.elena, USERS.jorge]) expect(await rpc(db, outsider, 'sp_evidence_file', { evidence_id: E(1) })).toBeNull();
+
+    // The helpers give nothing to anyone outside the team, reviewers included (they read the rows).
+    for (const actor of [USERS.hector, USERS.carlos, USERS.jorge]) {
+      expect((await sql<{ j: Json }>(db, actor, 'select public.sp_team_evidence($1) as j', [CHALLENGE(1)]))[0].j).toEqual([]);
+    }
+    expect((await sql<{ j: Json }>(db, USERS.hector, 'select public.sp_team_deliverable_progress($1) as j', [CHALLENGE(1)]))[0].j).toEqual({});
+    for (const fn of ['public.sp_team_evidence(uuid)', 'public.sp_team_deliverable_progress(uuid)', 'public.sp_can_read_evidence_object(text)']) {
+      expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: true });
+    }
+    expect([await can('anon', 'public.sp_can_open_evidence(uuid)'), await can('authenticated', 'public.sp_can_open_evidence(uuid)')]).toEqual([false, false]);
+  });
+
+  it('R-6 · a confidential challenge leaves the catalog once its call closes; the others stay', async () => {
+    const confidential = await rpc<Json>(db, USERS.laura, 'sp_save_challenge',
+      challengeInput({ title: 'Reto R-6 confidencial', confidentiality: 'confidential', publication_policy: 'confidential' }));
+    const open = await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title: 'Reto R-6 abierto' }));
+    for (const c of [confidential, open]) await rpc(db, USERS.laura, 'sp_set_challenge_status', { challenge_id: c.id, status: 'recruiting' });
+    const sees = async (actor: string, id: string) => (await sql<Row>(db, actor, 'select id from public.challenges where id = $1', [id])).length === 1;
+
+    // While the call is open, every signed-in user finds both.
+    expect(await sees(USERS.jorge, confidential.id)).toBe(true);
+    expect((await rpc<Json>(db, USERS.jorge, 'sp_challenges', { q: 'Reto R-6' })).items.map((c: Json) => c.title).sort())
+      .toEqual(['Reto R-6 abierto', 'Reto R-6 confidencial']);
+    await db.query("insert into public.applications(challenge_id, student_id, motivation) values ($1, $2, 'Quiero aplicar lo que aprendí en clase.')",
+      [confidential.id, USERS.sofia]);
+
+    for (const status of ['active', 'under_review', 'completed']) {
+      await db.query('update public.challenges set status = $2 where id = any($1::uuid[])', [[confidential.id, open.id], status]);
+      for (const outsider of [USERS.jorge, USERS.hector, USERS.elena]) {
+        expect({ status, outsider, confidential: await sees(outsider, confidential.id), open: await sees(outsider, open.id) })
+          .toEqual({ status, outsider, confidential: false, open: true });
+      }
+      for (const insider of [USERS.laura, USERS.carlos, USERS.sofia, USERS.admin]) {
+        expect({ status, insider, sees: await sees(insider, confidential.id) }).toEqual({ status, insider, sees: true });
+      }
+    }
+    // Nothing of it reaches an outsider: not the detail, its competencies or its deliverables.
+    expect(await rpc(db, USERS.jorge, 'sp_challenge', { id: confidential.id })).toBeNull();
+    expect(await sql(db, USERS.jorge, 'select 1 from public.challenge_competencies where challenge_id = $1', [confidential.id])).toEqual([]);
+    expect(await sql(db, USERS.jorge, 'select 1 from public.challenge_deliverables where challenge_id = $1', [confidential.id])).toEqual([]);
+    expect(await rpc(db, USERS.sofia, 'sp_challenge', { id: confidential.id })).toMatchObject({ challenge: expect.objectContaining({ title: 'Reto R-6 confidencial' }) });
+  });
+
+  it('R-6 · the talent pool counts only credentials their holder keeps publicly verifiable', async () => {
+    // An active, publicly verifiable credential of a student in the talent pool, and an owner of the company that issued it.
+    const [credential] = (await db.query<Row>(`select cr.id, cr.student_id, cr.challenge_id, (cr.snapshot->>'verified_hours')::numeric as hours, m.user_id as issuer
+      from public.credentials cr join public.profiles pr on pr.id = cr.student_id join public.challenges c on c.id = cr.challenge_id
+      join public.organization_members m on m.organization_id = c.organization_id and m.member_role = 'owner'
+      where cr.status = 'active' and cr.verification_enabled and pr.role = 'student' and pr.open_to_opportunities and pr.onboarding_completed
+      order by cr.issued_at limit 1`)).rows;
+    expect(credential).toBeDefined();
+    const student = credential.student_id as string;
+    const listed = async (actor: string, filters: Json = {}) => (await rpc<Json>(db, actor, 'sp_talent', filters)).items.find((t: Json) => t.id === student);
+    const competencies = async () => (await db.query<{ id: string }>(`select distinct k->>'competency_id' as id from public.credentials cr,
+      jsonb_array_elements(cr.snapshot->'competencies') k where cr.student_id = $1 and cr.status = 'active' and cr.verification_enabled order by 1`, [student])).rows.map((r) => r.id);
+    const before = await listed(USERS.mariana);
+    expect(before.credentials).toBeGreaterThan(0);
+    // The company that issued it finds the student through its challenge.
+    expect(await listed(credential.issuer as string, { challenge_id: credential.challenge_id })).toBeDefined();
+
+    await rpc(db, student, 'sp_set_credential_verification', { credential_id: credential.id, enabled: false });
+    try {
+      const after = await listed(USERS.mariana);
+      expect(after.credentials).toBe(before.credentials - 1);
+      expect(Number(after.verified_vath)).toBeCloseTo(Number(before.verified_vath) - Number(credential.hours));
+      expect(after.verified_competencies.map((c: Json) => c.id).sort()).toEqual(await competencies());
+      // Nobody finds the student through it any more, not even the company that issued it.
+      for (const actor of [credential.issuer as string, USERS.mariana, USERS.laura]) {
+        expect(await listed(actor, { challenge_id: credential.challenge_id })).toBeUndefined();
+      }
+    } finally {
+      await rpc(db, student, 'sp_set_credential_verification', { credential_id: credential.id, enabled: true });
+    }
+    expect((await listed(USERS.mariana)).credentials).toBe(before.credentials);
   });
 });
