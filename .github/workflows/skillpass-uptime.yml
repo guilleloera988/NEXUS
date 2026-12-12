@@ -1,0 +1,36 @@
+name: SkillPass uptime
+
+# Checks production and the public demo every 15 minutes from outside Vercel and Supabase (scripts/uptime.mjs) and
+# keeps one issue labeled "uptime" open per problem; GitHub e-mails the people the issue mentions (the repository
+# owner, or the logins in the repository variable UPTIME_NOTIFY). Details: nexus-skillpass-mvp-final/docs/DEPLOYMENT.md §10.
+# GitHub runs schedules only from the default branch, may start them a few minutes late, and in a public repository
+# pauses them after 60 days without activity (re-enable in Actions → SkillPass uptime).
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: skillpass-uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: nexus-skillpass-mvp-final/scripts
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Check production and the public demo
+        run: node nexus-skillpass-mvp-final/scripts/uptime.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPTIME_NOTIFY: ${{ vars.UPTIME_NOTIFY }}
