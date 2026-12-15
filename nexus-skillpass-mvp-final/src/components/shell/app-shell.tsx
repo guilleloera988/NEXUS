@@ -41,7 +41,7 @@ export async function AppShell({ me, children, legal = false }: { me: Me; childr
           <div className="no-print border-b border-gold-300/50 bg-gold-50">
             <div className="mx-auto flex max-w-7xl items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 md:flex-wrap">
               <span className="badge-dark shrink-0"><FlaskConical className="size-3.5" aria-hidden /> {t.demo.badge}</span>
-              <p className="hidden flex-1 text-xs text-gold-800 md:block">{t.demo.banner}</p>
+              <p className="hidden w-full text-xs text-gold-800 md:order-last md:block 2xl:order-none 2xl:w-auto 2xl:flex-1">{t.demo.banner}</p>
               {/* One row that scrolls sideways on phones, so the demo bar stays a single line above the header. */}
               <div className="scrollbar-none -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 md:flex-none md:flex-wrap md:overflow-visible">
                 <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-gold-800">{t.demo.switchPersona}:</span>
