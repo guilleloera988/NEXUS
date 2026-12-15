@@ -14,7 +14,7 @@ export async function PublicHeader({ tone = 'light' }: { tone?: 'light' | 'dark'
   return (
     <header className={`no-print sticky top-0 z-40 border-b backdrop-blur ${dark ? 'border-white/10 bg-ink-950/85' : 'border-ink-200/70 bg-white/85'}`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        <BrandLink tone={dark ? 'light' : 'dark'} />
+        <BrandLink tone={dark ? 'light' : 'dark'} responsive />
         <nav aria-label={t.nav.mainNav} className="flex items-center gap-1 sm:gap-2">
           <Link href="/verify" className={`hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold md:inline-flex ${dark ? 'text-ink-200 hover:text-white' : 'text-ink-700 hover:text-ink-950'}`}>
             <ShieldCheck className="size-4" aria-hidden /> {t.nav.verify}
@@ -25,7 +25,9 @@ export async function PublicHeader({ tone = 'light' }: { tone?: 'light' | 'dark'
             <Link href="/dashboard" className="btn-primary btn-sm">{t.nav.dashboard}</Link>
           ) : (
             <>
-              <Link href="/login" className={`hidden rounded-lg px-3 py-2 text-sm font-semibold sm:inline-flex ${dark ? 'text-white' : 'text-ink-900'}`}>{t.nav.signIn}</Link>
+              <Link href="/login" className={`inline-flex rounded-lg px-2 py-2 text-sm font-semibold sm:px-3 ${dark ? 'text-white hover:bg-white/10' : 'text-ink-900 hover:bg-ink-100'}`}>
+                <span className="sm:hidden">{t.nav.signInShort}</span><span className="hidden sm:inline">{t.nav.signIn}</span>
+              </Link>
               <Link href="/signup" className="btn-primary btn-sm">{t.nav.signUp}</Link>
             </>
           )}

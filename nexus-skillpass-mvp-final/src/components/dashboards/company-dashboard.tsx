@@ -42,7 +42,7 @@ export function CompanyDashboard({ me, data, t, locale, guide }: { me: Me; data:
       {org.verification_status !== 'verified' && <Alert tone="warning" className="mb-5">{C.pendingVerification}</Alert>}
       {guide}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard icon={<Target className="size-5" />} label={C.active} value={data.stats.active} hint={`${data.stats.open} ${C.open.toLowerCase()} · ${data.stats.challenges} ${C.challenges.toLowerCase()}`} href="/challenges?scope=mine" />
         <StatCard icon={<Users className="size-5" />} label={C.participants} value={data.stats.participants} hint={`${data.stats.pending_applications} ${C.pendingApplications.toLowerCase()}`} />
         <StatCard icon={<ClipboardCheck className="size-5" />} label={C.pendingValidations} value={data.stats.pending_validations} accent={data.stats.pending_validations > 0}

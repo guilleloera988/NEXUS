@@ -27,5 +27,8 @@ export const HELP_FAQ: readonly { section: 'account' | 'skillpass' | 'privacy' |
   { section: 'organizations', items: [{ id: 'orgVerification', href: '/organization' }, { id: 'publish', href: '/challenges/new' }, { id: 'studentMissing', href: '/dashboard' }] },
 ];
 
+/** Questions from HELP_FAQ that a first-time visitor asks, shown on the landing page (texts in messages.help.faq[id]). */
+export const LANDING_FAQ = ['vath', 'official', 'verify', 'whoSees', 'demo'] as const;
+
 /** Cookie that hides the dashboard's "getting started" card in this browser (set by RoleGuideCard, read by the dashboard). */
 export const ROLE_GUIDE_COOKIE = 'sp_role_guide';

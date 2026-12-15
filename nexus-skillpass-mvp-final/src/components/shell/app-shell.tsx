@@ -39,23 +39,24 @@ export async function AppShell({ me, children, legal = false }: { me: Me; childr
       <div className="lg:pl-64">
         {isDemo && (
           <div className="no-print border-b border-gold-300/50 bg-gold-50">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
-              <span className="badge-dark"><FlaskConical className="size-3.5" aria-hidden /> {t.demo.badge}</span>
+            <div className="mx-auto flex max-w-7xl items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 md:flex-wrap">
+              <span className="badge-dark shrink-0"><FlaskConical className="size-3.5" aria-hidden /> {t.demo.badge}</span>
               <p className="hidden flex-1 text-xs text-gold-800 md:block">{t.demo.banner}</p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-semibold text-gold-800">{t.demo.switchPersona}:</span>
+              {/* One row that scrolls sideways on phones, so the demo bar stays a single line above the header. */}
+              <div className="scrollbar-none -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 md:flex-none md:flex-wrap md:overflow-visible">
+                <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-gold-800">{t.demo.switchPersona}:</span>
                 {DEMO_PERSONA_KEYS.map((key) => (
-                  <form key={key} action={switchPersona}>
+                  <form key={key} action={switchPersona} className="shrink-0">
                     <input type="hidden" name="persona" value={key} />
                     <input type="hidden" name="next" value="/dashboard" />
                     <button type="submit" disabled={key === persona} aria-pressed={key === persona}
-                      className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${key === persona ? 'bg-ink-950 text-gold-200' : 'bg-white text-ink-800 ring-1 ring-gold-300 hover:bg-gold-100'}`}>
+                      className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold transition ${key === persona ? 'bg-ink-950 text-gold-200' : 'bg-white text-ink-800 ring-1 ring-gold-300 hover:bg-gold-100'}`}>
                       {t.roles[key]}
                     </button>
                   </form>
                 ))}
-                <form action={exitDemo}>
-                  <button type="submit" className="rounded-full px-2.5 py-1 text-xs font-semibold text-gold-800 underline underline-offset-2">{t.demo.exit}</button>
+                <form action={exitDemo} className="shrink-0">
+                  <button type="submit" className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold text-gold-800 underline underline-offset-2">{t.demo.exit}</button>
                 </form>
               </div>
             </div>

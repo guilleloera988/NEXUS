@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import {
-  ArrowRight, BadgeCheck, Building2, Check, ClipboardCheck, FileCheck2, GraduationCap, Hammer, Scale, ShieldCheck, Sparkles, Target, UserRound, X,
+  ArrowRight, BadgeCheck, Building2, Check, ChevronDown, ClipboardCheck, FileCheck2, GraduationCap, Hammer, LockKeyhole, QrCode, Scale, ShieldCheck,
+  Sparkles, Target, UserCheck, UserRound, X,
 } from 'lucide-react';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { BrandMark } from '@/components/ui/brand';
+import { LANDING_FAQ } from '@/lib/help';
 import { getMessages } from '@/lib/i18n/server';
+
+const TRUST_ICONS = [UserCheck, QrCode, BadgeCheck, LockKeyhole];
 
 export default async function Landing() {
   const { t } = await getMessages();
@@ -77,6 +81,27 @@ export default async function Landing() {
                 <p className="mt-5 font-mono text-xs text-ink-400">ID SKP-2026-4A7C-91D2 · Nova Manufacturing (DEMO)</p>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* What backs a credential */}
+        <section aria-labelledby="trust-title" className="border-b border-ink-200 bg-ink-50">
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+            <h2 id="trust-title" className="sr-only">{L.trustTitle}</h2>
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {L.trust.map((item, i) => {
+                const Icon = TRUST_ICONS[i] ?? ShieldCheck;
+                return (
+                  <li key={item.title} className="flex items-start gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-gold-700 ring-1 ring-ink-200"><Icon className="size-4.5" aria-hidden /></span>
+                    <span>
+                      <span className="block text-sm font-bold text-ink-950">{item.title}</span>
+                      <span className="block text-sm text-ink-600">{item.text}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
 
@@ -187,6 +212,30 @@ export default async function Landing() {
                 <p className="mt-2 text-sm text-ink-600">{m.text}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section aria-labelledby="faq-title" className="bg-white">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <h2 id="faq-title" className="text-3xl font-extrabold">{L.faqTitle}</h2>
+              <Link href="/help#faq" className="link mt-4 inline-flex items-center gap-1 text-sm">{L.faqMore} <ArrowRight className="size-4" aria-hidden /></Link>
+            </div>
+            <div className="divide-y divide-ink-200 border-y border-ink-200">
+              {LANDING_FAQ.map((id) => {
+                const item = t.help.faq[id];
+                return (
+                  <details key={id} className="group py-1">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 font-semibold text-ink-950 [&::-webkit-details-marker]:hidden">
+                      {item.q}
+                      <ChevronDown className="size-5 shrink-0 text-ink-400 transition group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <p className="pb-5 pr-8 text-ink-600">{item.a}</p>
+                  </details>
+                );
+              })}
+            </div>
           </div>
         </section>
 

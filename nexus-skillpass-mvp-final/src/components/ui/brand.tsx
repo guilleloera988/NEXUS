@@ -6,24 +6,28 @@ export function BrandMark({ size = 36, className = '' }: { size?: number; classN
   return <Image src="/brand/skillpass-mark.png" alt="" width={size} height={size} className={className} priority />;
 }
 
-export function Wordmark({ tone = 'dark', compact = false }: { tone?: 'dark' | 'light'; compact?: boolean }) {
+/**
+ * `responsive` is for tight headers: the whole wordmark only shows from 420px wide (the emblem and the link's
+ * accessible name carry the brand below that), and its "BY AINDEV NEXUS" line only from the `sm` breakpoint.
+ */
+export function Wordmark({ tone = 'dark', compact = false, responsive = false }: { tone?: 'dark' | 'light'; compact?: boolean; responsive?: boolean }) {
   return (
-    <span className="flex flex-col leading-none">
+    <span className={`${responsive ? 'hidden min-[420px]:flex' : 'flex'} flex-col leading-none`}>
       <span className={`text-[1.15rem] font-extrabold tracking-[0.06em] ${tone === 'light' ? 'text-white' : 'text-ink-950'}`}>
         SKILL<span className="gold-text">PASS</span>
       </span>
       {!compact && (
-        <span className={`mt-1 text-[9px] font-semibold tracking-[0.22em] ${tone === 'light' ? 'text-ink-400' : 'text-ink-500'}`}>BY AINDEV NEXUS</span>
+        <span className={`mt-1 text-[9px] font-semibold tracking-[0.22em] ${responsive ? 'hidden sm:block' : ''} ${tone === 'light' ? 'text-ink-400' : 'text-ink-500'}`}>BY AINDEV NEXUS</span>
       )}
     </span>
   );
 }
 
-export function BrandLink({ tone = 'dark', href = '/', compact = false }: { tone?: 'dark' | 'light'; href?: string; compact?: boolean }) {
+export function BrandLink({ tone = 'dark', href = '/', compact = false, responsive = false }: { tone?: 'dark' | 'light'; href?: string; compact?: boolean; responsive?: boolean }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5 rounded-lg" aria-label="SkillPass by AINDEV NEXUS">
+    <Link href={href} className="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="SkillPass by AINDEV NEXUS">
       <BrandMark size={compact ? 32 : 38} />
-      <Wordmark tone={tone} compact={compact} />
+      <Wordmark tone={tone} compact={compact} responsive={responsive} />
     </Link>
   );
 }

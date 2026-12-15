@@ -69,7 +69,7 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
         ) : undefined} />
       {tabs}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard icon={<ShieldAlert className="size-5" />} label={E.statOpen} value={formatNumber(locale, s.open)} accent={s.open > 0} />
         <StatCard icon={<Activity className="size-5" />} label={E.statOccurrences} value={formatNumber(locale, s.occurrences_24h)} />
         <StatCard icon={<Sparkles className="size-5" />} label={E.statNew} value={formatNumber(locale, s.new_7d)} />

@@ -129,7 +129,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
       {tab === 'overview' && (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <StatCard icon={<CheckCircle2 className="size-5" />} label={W.stats.tasks} value={`${tasksDone}/${data.tasks.length}`} />
               <StatCard icon={<BadgeCheck className="size-5" />} label={W.stats.verified} value={formatHours(locale, verified)} accent />
               <StatCard icon={<Hourglass className="size-5" />} label={W.stats.pending} value={formatHours(locale, pending)} />

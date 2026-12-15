@@ -26,7 +26,7 @@ const es = {
   nav: {
     dashboard: 'Inicio', challenges: 'Retos', discover: 'Explorar retos', myChallenges: 'Mis retos', workspace: 'Workspace',
     validations: 'Validaciones', profile: 'Mi perfil', mySkillpass: 'Mi SkillPass', talent: 'Talento verificado', organization: 'Mi organización',
-    analytics: 'Analítica', pilot: 'Avance del piloto', admin: 'Talent OS', notifications: 'Notificaciones', signOut: 'Cerrar sesión', signIn: 'Iniciar sesión',
+    analytics: 'Analítica', pilot: 'Avance del piloto', admin: 'Talent OS', notifications: 'Notificaciones', signOut: 'Cerrar sesión', signIn: 'Iniciar sesión', signInShort: 'Entrar',
     signUp: 'Crear cuenta', demo: 'Ver demo', verify: 'Verificar credencial', home: 'Inicio', mainNav: 'Navegación principal',
     openMenu: 'Abrir menú', closeMenu: 'Cerrar menú', userMenu: 'Menú de usuario', help: 'Ayuda', helpSupport: 'Ayuda y soporte',
   },
@@ -148,6 +148,16 @@ const es = {
     finalText: 'Recorre la demo guiada en menos de tres minutos.',
     origin: 'Desde Aguascalientes, hacia el Bajío, México y Latinoamérica.',
     footerDisclaimer: 'SkillPass registra experiencia verificada dentro de la plataforma. No sustituye títulos, créditos académicos ni certificaciones oficiales.',
+
+    trustTitle: 'Lo que respalda cada credencial',
+    trust: [
+      { title: 'Validada por una persona', text: 'Un supervisor autorizado confirma horas y competencias.' },
+      { title: 'Verificación pública', text: 'Cualquiera la comprueba con su código o QR, sin cuenta.' },
+      { title: 'Estándar abierto', text: 'Puede exportarse como Open Badge 3.0 con firma digital.' },
+      { title: 'Privacidad por diseño', text: 'El estudiante decide qué se publica.' },
+    ],
+    faqTitle: 'Preguntas frecuentes',
+    faqMore: 'Ver todas las respuestas',
   },
   auth: {
     captcha: {
@@ -709,7 +719,7 @@ const es = {
       mailSubject: 'Ayuda con SkillPass',
     },
     roleCard: { title: 'Primeros pasos como {role}', open: 'Ver la guía completa', hide: 'Ocultar' },
-    studentLink: '¿Dudas? Ver la guía para estudiantes',
+    studentLink: 'Guía para estudiantes',
     footerSupport: 'Soporte',
   },
   adminErrors: {
@@ -758,11 +768,11 @@ const es = {
     subtitle: 'Un escenario completo con personas y organizaciones ficticias. Cada visita crea una copia aislada de la base de datos: puedes enviar, validar y emitir credenciales sin afectar a nadie.',
     startGuided: 'Iniciar demo guiada', orPick: 'O entra directamente como:',
     personas: {
-      student: { name: 'María Torres', role: 'Estudiante · Demo University', text: 'Trabaja en «Commercial Process Automation» y tiene una credencial previa.' },
-      company: { name: 'Laura Ríos', role: 'Empresa · Nova Manufacturing (DEMO)', text: 'Publica retos, revisa candidatos y sigue el avance.' },
-      supervisor: { name: 'Carlos Méndez', role: 'Supervisor · Nova Manufacturing (DEMO)', text: 'Valida horas, evalúa competencias y emite credenciales.' },
-      university: { name: 'Dra. Elena Vázquez', role: 'Universidad · Demo University', text: 'Consulta analítica agregada de sus estudiantes.' },
-      admin: { name: 'Equipo AINDEV', role: 'Admin · Talent OS', text: 'Verifica organizaciones, supervisa validaciones y la bitácora.' },
+      student: { name: 'María Torres', short: 'María', role: 'Estudiante · Demo University', text: 'Trabaja en «Commercial Process Automation» y tiene una credencial previa.' },
+      company: { name: 'Laura Ríos', short: 'Laura', role: 'Empresa · Nova Manufacturing (DEMO)', text: 'Publica retos, revisa candidatos y sigue el avance.' },
+      supervisor: { name: 'Carlos Méndez', short: 'Carlos', role: 'Supervisor · Nova Manufacturing (DEMO)', text: 'Valida horas, evalúa competencias y emite credenciales.' },
+      university: { name: 'Dra. Elena Vázquez', short: 'Dra. Vázquez', role: 'Universidad · Demo University', text: 'Consulta analítica agregada de sus estudiantes.' },
+      admin: { name: 'Equipo AINDEV', short: 'Equipo AINDEV', role: 'Admin · Talent OS', text: 'Verifica organizaciones, supervisa validaciones y la bitácora.' },
     },
     enter: 'Entrar como {name}', entering: 'Preparando escenario…',
     disabled: 'La demo interactiva no está habilitada en este despliegue.', disabledText: 'Esta instalación no incluye la demo con datos de ejemplo.',

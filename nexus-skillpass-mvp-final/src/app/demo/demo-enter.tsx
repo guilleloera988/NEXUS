@@ -38,7 +38,7 @@ export function PersonaCard({ persona }: { persona: DemoPersona }) {
       <h3 className="mt-4 font-bold">{info.name}</h3>
       <p className="text-xs font-semibold text-gold-700">{info.role}</p>
       <p className="mt-2 flex-1 text-sm text-ink-600">{info.text}</p>
-      <SubmitButton className="btn-dark mt-4 w-full" pendingLabel={t.demo.entering}>{fmt(t.demo.enter, { name: info.name.split(' ')[0] })}</SubmitButton>
+      <SubmitButton className="btn-dark mt-4 w-full" pendingLabel={t.demo.entering}>{fmt(t.demo.enter, { name: info.short })}</SubmitButton>
       <FormFeedback state={state} t={t} />
     </form>
   );

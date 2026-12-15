@@ -43,8 +43,8 @@ export function Card({ title, action, children, className = '', bodyClassName = 
     <section className={`card min-w-0 ${className}`} id={id} aria-labelledby={title && id ? `${id}-title` : undefined}>
       {(title || action) && (
         <header className="flex items-center justify-between gap-3 border-b border-ink-100 px-5 py-4 sm:px-6">
-          {title && <h2 id={id ? `${id}-title` : undefined} className="text-base font-bold">{title}</h2>}
-          {action}
+          {title && <h2 id={id ? `${id}-title` : undefined} className="min-w-0 text-base font-bold">{title}</h2>}
+          {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
         </header>
       )}
       <div className={bodyClassName}>{children}</div>
@@ -56,11 +56,11 @@ export function StatCard({ label, value, hint, icon, href, accent = false }: {
   label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; href?: string; accent?: boolean;
 }) {
   const body = (
-    <div className={`card flex h-full items-start gap-3.5 p-4 transition ${href ? 'hover:border-gold-300 hover:shadow-[var(--shadow-lift)]' : ''} ${accent ? 'bg-gold-50/60' : ''}`}>
-      {icon && <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink-950 text-gold-300" aria-hidden>{icon}</span>}
+    <div className={`card flex h-full flex-col gap-2.5 p-3.5 transition sm:flex-row sm:items-start sm:gap-3.5 sm:p-4 ${href ? 'hover:border-gold-300 hover:shadow-[var(--shadow-lift)]' : ''} ${accent ? 'bg-gold-50/60' : ''}`}>
+      {icon && <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink-950 text-gold-300 sm:size-10" aria-hidden>{icon}</span>}
       <div className="min-w-0">
-        <p className="text-2xl font-extrabold leading-tight text-ink-950 tabular-nums">{value}</p>
-        <p className="text-sm font-medium text-ink-600">{label}</p>
+        <p className="text-xl font-extrabold leading-tight text-ink-950 tabular-nums sm:text-2xl">{value}</p>
+        <p className="text-[13px] font-medium leading-snug text-ink-600 sm:text-sm">{label}</p>
         {hint && <p className="mt-0.5 text-xs text-ink-500">{hint}</p>}
       </div>
     </div>
@@ -139,7 +139,7 @@ export function ProgressRing({ value, max = 100, size = 120, label, sublabel }: 
 
 export function LinkTabs({ tabs, active, label }: { tabs: { key: string; label: string; href: string; count?: number }[]; active: string; label: string }) {
   return (
-    <nav aria-label={label} className="-mx-1 mb-5 overflow-x-auto">
+    <nav aria-label={label} className="scrollbar-none -mx-1 mb-5 overflow-x-auto overscroll-x-contain">
       <ul className="flex min-w-max gap-1 border-b border-ink-200 px-1">
         {tabs.map((tab) => {
           const current = tab.key === active;

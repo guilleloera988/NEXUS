@@ -27,7 +27,7 @@ const en: Messages = {
   nav: {
     dashboard: 'Home', challenges: 'Challenges', discover: 'Explore challenges', myChallenges: 'My challenges', workspace: 'Workspace',
     validations: 'Validations', profile: 'My profile', mySkillpass: 'My SkillPass', talent: 'Verified talent', organization: 'My organization',
-    analytics: 'Analytics', pilot: 'Pilot progress', admin: 'Talent OS', notifications: 'Notifications', signOut: 'Sign out', signIn: 'Sign in',
+    analytics: 'Analytics', pilot: 'Pilot progress', admin: 'Talent OS', notifications: 'Notifications', signOut: 'Sign out', signIn: 'Sign in', signInShort: 'Sign in',
     signUp: 'Create account', demo: 'View demo', verify: 'Verify a credential', home: 'Home', mainNav: 'Main navigation',
     openMenu: 'Open menu', closeMenu: 'Close menu', userMenu: 'User menu', help: 'Help', helpSupport: 'Help and support',
   },
@@ -149,6 +149,15 @@ const en: Messages = {
     finalText: 'Walk through the guided demo in under three minutes.',
     origin: 'From Aguascalientes to the Bajío, Mexico and Latin America.',
     footerDisclaimer: 'SkillPass records experience verified on the platform. It does not replace degrees, academic credits or official certifications.',
+    trustTitle: 'What backs every credential',
+    trust: [
+      { title: 'Validated by a person', text: 'An authorized supervisor confirms hours and competencies.' },
+      { title: 'Publicly verifiable', text: 'Anyone can check it with its code or QR, no account needed.' },
+      { title: 'Open standard', text: 'Can be exported as a digitally signed Open Badge 3.0.' },
+      { title: 'Privacy by design', text: 'Students decide what goes public.' },
+    ],
+    faqTitle: 'Frequently asked questions',
+    faqMore: 'See all answers',
   },
   auth: {
     captcha: {
@@ -710,7 +719,7 @@ const en: Messages = {
       mailSubject: 'Help with SkillPass',
     },
     roleCard: { title: 'Getting started as {role}', open: 'See the full guide', hide: 'Hide' },
-    studentLink: 'Questions? See the student guide',
+    studentLink: 'Student guide',
     footerSupport: 'Support',
   },
   adminErrors: {
@@ -759,11 +768,11 @@ const en: Messages = {
     subtitle: 'A complete scenario with fictional people and organizations. Every visit creates an isolated copy of the database: you can submit, validate and issue credentials without affecting anyone.',
     startGuided: 'Start guided demo', orPick: 'Or enter directly as:',
     personas: {
-      student: { name: 'María Torres', role: 'Student · Demo University', text: 'Works on “Commercial Process Automation” and already holds a credential.' },
-      company: { name: 'Laura Ríos', role: 'Company · Nova Manufacturing (DEMO)', text: 'Publishes challenges, reviews candidates and tracks progress.' },
-      supervisor: { name: 'Carlos Méndez', role: 'Supervisor · Nova Manufacturing (DEMO)', text: 'Validates hours, assesses competencies and issues credentials.' },
-      university: { name: 'Dr. Elena Vázquez', role: 'University · Demo University', text: 'Reviews aggregated analytics of her students.' },
-      admin: { name: 'AINDEV Team', role: 'Admin · Talent OS', text: 'Verifies organizations, oversees validations and the audit log.' },
+      student: { name: 'María Torres', short: 'María', role: 'Student · Demo University', text: 'Works on “Commercial Process Automation” and already holds a credential.' },
+      company: { name: 'Laura Ríos', short: 'Laura', role: 'Company · Nova Manufacturing (DEMO)', text: 'Publishes challenges, reviews candidates and tracks progress.' },
+      supervisor: { name: 'Carlos Méndez', short: 'Carlos', role: 'Supervisor · Nova Manufacturing (DEMO)', text: 'Validates hours, assesses competencies and issues credentials.' },
+      university: { name: 'Dr. Elena Vázquez', short: 'Dr. Vázquez', role: 'University · Demo University', text: 'Reviews aggregated analytics of her students.' },
+      admin: { name: 'AINDEV Team', short: 'the AINDEV Team', role: 'Admin · Talent OS', text: 'Verifies organizations, oversees validations and the audit log.' },
     },
     enter: 'Enter as {name}', entering: 'Preparing scenario…',
     disabled: 'The interactive demo is not enabled on this deployment.', disabledText: 'This installation does not include the demo with sample data.',

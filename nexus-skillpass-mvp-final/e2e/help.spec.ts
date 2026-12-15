@@ -74,7 +74,7 @@ test('a student reaches the student guide from the dashboard', async ({ page }) 
   await enterDemo(page, 'student');
   // The sidebar has Help too.
   await expect(page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: 'Ayuda', exact: true })).toHaveAttribute('href', '/help');
-  await page.getByRole('link', { name: '¿Dudas? Ver la guía para estudiantes' }).click();
+  await page.getByRole('link', { name: 'Guía para estudiantes', exact: true }).click();
   await page.waitForURL('**/help#student');
   await expect(page.locator('details#student')).toHaveAttribute('open', '');
   await expect(page.locator('details#student')).toContainText('Tu cuenta');

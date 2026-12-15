@@ -39,7 +39,7 @@ export function StudentDashboard({ me, data, t, locale }: { me: Me; data: Studen
           <Link href="/challenges" className={active ? 'btn-outline' : 'btn-primary'}>{S.explore}</Link>
         </>} />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         <StatCard icon={<Target className="size-5" />} label={S.activeChallenges} value={data.stats.active_challenges} href="/challenges?scope=participating" />
         <StatCard icon={<Briefcase className="size-5" />} label={S.completedChallenges} value={data.stats.completed_challenges} />
         <StatCard icon={<Clock className="size-5" />} label={S.verifiedVath} value={formatHours(locale, data.stats.verified_vath)} accent

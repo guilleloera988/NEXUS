@@ -60,7 +60,7 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
         {' '}<Link href="/my-skillpass?tab=privacy" className="link ml-1 text-sm">{S.tabs.privacy}</Link>
       </Alert>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard icon={<Clock className="size-5" />} label={S.totals.credentialed} value={formatHours(locale, data.totals.credentialed_vath)} accent />
         <StatCard icon={<Clock className="size-5" />} label={S.totals.verified} value={formatHours(locale, data.totals.verified_vath)} />
         <StatCard icon={<Award className="size-5" />} label={S.verifiedProjects} value={data.totals.verified_projects} />

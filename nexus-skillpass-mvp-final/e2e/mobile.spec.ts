@@ -16,6 +16,15 @@ test('public pages are usable on a phone', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a returning visitor can sign in from the phone header', async ({ page }) => {
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('link', { name: 'Entrar', exact: true })).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Crear cuenta' })).toBeVisible();
+  await header.getByRole('link', { name: 'Entrar', exact: true }).click();
+  await page.waitForURL('**/login');
+});
+
 test('core screens fit a phone and the menu works', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watchConsole(page);
@@ -31,6 +40,17 @@ test('core screens fit a phone and the menu works', async ({ page }) => {
   await nav.getByRole('link', { name: 'Mi SkillPass' }).click();
   await expect(page).toHaveURL(/\/my-skillpass/);
   await expect(nav).toBeHidden();
+
+  // The menu is a modal dialog: focus moves in, the page behind does not scroll, Escape closes it and focus returns.
+  const menuButton = page.getByRole('button', { name: 'Abrir menú' });
+  await menuButton.click();
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Cerrar menú' })).toBeFocused();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await expect(menuButton).toBeFocused();
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
   expect(errors).toEqual([]);
 });
 

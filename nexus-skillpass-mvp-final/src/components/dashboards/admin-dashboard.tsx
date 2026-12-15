@@ -34,7 +34,7 @@ export function AdminDashboard({ data, errors, t, locale }: { data: AdminOvervie
           </span>
         </Alert>
       )}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard icon={<Users className="size-5" />} label={A.users} value={formatNumber(locale, sum(s.users))}
           hint={Object.entries(s.users ?? {}).map(([k, v]) => `${t.roles[k as keyof typeof t.roles] ?? k}: ${v}`).join(' · ')} href="/admin/users" />
         <StatCard icon={<Building2 className="size-5" />} label={A.organizations} value={formatNumber(locale, sum(s.organizations))}

@@ -4,8 +4,8 @@ export const PERSONA_BUTTON = {
   student: 'Entrar como María',
   company: 'Entrar como Laura',
   supervisor: 'Entrar como Carlos',
-  university: 'Entrar como Dra.',
-  admin: 'Entrar como Equipo',
+  university: 'Entrar como Dra. Vázquez',
+  admin: 'Entrar como Equipo AINDEV',
 } as const;
 export const ROLE_LABEL = { student: 'Estudiante', company: 'Empresa', supervisor: 'Supervisor', university: 'Universidad', admin: 'Admin AINDEV' } as const;
 export type Persona = keyof typeof PERSONA_BUTTON;

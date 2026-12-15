@@ -99,7 +99,7 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
         </Card>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard icon={<Users className="size-5" />} label={U.students} value={formatNumber(locale, s.students)} hint={fmt(U.participatingOf, { a: s.participating, b: s.students })} />
         <StatCard icon={<Clock className="size-5" />} label={U.verifiedVath} value={formatHours(locale, s.verified_vath)} accent />
         <StatCard icon={<Award className="size-5" />} label={U.completedProjects} value={formatNumber(locale, s.completed_projects)} />
