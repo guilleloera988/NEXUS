@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Plus, SearchX } from 'lucide-react';
 import { ChallengeCardView } from '@/components/challenge-card';
 import { EmptyState, LinkTabs, PageHeader } from '@/components/ui/primitives';
 import { CHALLENGE_STATUSES, INDUSTRIES, MODALITIES } from '@/lib/constants';
 import { competencyName } from '@/lib/format';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { ChallengeCard, Lookups } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,8 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '');
 
 export default async function ChallengesPage({ searchParams }: PageProps<'/challenges'>) {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const { t, locale } = await getMessages();
   const params = await searchParams;
   const role = me.profile.role;

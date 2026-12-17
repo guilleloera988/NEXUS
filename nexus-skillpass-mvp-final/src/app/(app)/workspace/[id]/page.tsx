@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import {
   ArrowLeft, Award, BadgeCheck, CalendarDays, CheckCircle2, Circle, CircleDot, Clock, ExternalLink, FileText, Globe, Hourglass, Lock, Trash2,
 } from 'lucide-react';
@@ -10,7 +10,8 @@ import { Alert, Avatar, Badge, Card, EmptyState, LinkTabs, ProgressRing, StatCar
 import { competencyName, formatBytes, formatDate, formatDateTime, formatHours, formatRelative } from '@/lib/format';
 import { fmt, type Messages } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import { maxUploadBytes } from '@/lib/server/env';
 import type { Evidence, Workspace } from '@/lib/types';
 import { ReportIncidentForm } from '@/components/profile-client';
@@ -41,8 +42,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const data = await read<Workspace | null>('sp_workspace', { challenge_id: id });
   if (!data) notFound();
   const { t, locale } = await getMessages();

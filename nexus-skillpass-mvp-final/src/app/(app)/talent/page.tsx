@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { BadgeCheck, Lock, Users } from 'lucide-react';
 import { Alert, Avatar, Badge, EmptyState, PageHeader } from '@/components/ui/primitives';
 import { AVAILABILITY } from '@/lib/constants';
 import { competencyName, formatHours } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { Competency, Lookups } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,8 +24,7 @@ interface TalentItem {
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '');
 
 export default async function TalentPage({ searchParams }: PageProps<'/talent'>) {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  await requireMe();
   const { t, locale } = await getMessages();
   const T = t.talent;
   const sp = await searchParams;

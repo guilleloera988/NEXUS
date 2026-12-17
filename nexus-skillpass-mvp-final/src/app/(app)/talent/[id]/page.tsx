@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft, BadgeCheck, ShieldCheck } from 'lucide-react';
 import { InviteToChallengeForm } from '@/components/profile-client';
 import { Avatar, Badge, Card, PageHeader, StatusBadge } from '@/components/ui/primitives';
 import { competencyName, formatDate, formatHours } from '@/lib/format';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { Competency, PublicCredential } from '@/lib/types';
 
 interface Talent {
@@ -26,8 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TalentProfilePage({ params }: PageProps<'/talent/[id]'>) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const me = await getMe();
-  if (!me) redirect('/login');
+  await requireMe();
   const data = await read<Talent | null>('sp_talent_profile', { student_id: id });
   if (!data) notFound();
   const { t, locale } = await getMessages();

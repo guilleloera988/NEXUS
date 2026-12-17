@@ -9,7 +9,8 @@ import { Alert, Badge, Card, EmptyState, PageHeader } from '@/components/ui/prim
 import { formatHours, formatNumber } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { UniversityPilot } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,8 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const STATUS_TONE = { not_started: 'neutral', applied: 'info', active: 'gold', completed: 'success' } as const;
 
 export default async function PilotPage() {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   if (me.profile.role !== 'university') redirect('/dashboard');
   const { t, locale } = await getMessages();
   const P = t.pilot;

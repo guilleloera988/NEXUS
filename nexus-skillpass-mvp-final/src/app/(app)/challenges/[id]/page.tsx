@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft, BadgeCheck, CalendarDays, Clock, FileText, Lock, MapPin, Pencil, Scale, Shield, Users, Wallet } from 'lucide-react';
 import { MatchRing } from '@/components/challenge-card';
 import { ApplyPanel, CandidateCard, EndAssignmentDialog, MatchBreakdown, StatusControl, WithdrawButton } from '@/components/challenge-panels';
@@ -9,7 +9,8 @@ import { missingForPublish } from '@/lib/challenge-readiness';
 import { competencyName, formatDate, formatDateTime, formatHours } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { ChallengeDetail } from '@/lib/types';
 
 export async function generateMetadata({ params }: PageProps<'/challenges/[id]'>): Promise<Metadata> {
@@ -22,8 +23,7 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const data = await read<ChallengeDetail | null>('sp_challenge', { id });
   if (!data) notFound();
   const { t, locale } = await getMessages();

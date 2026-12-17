@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ChallengeForm } from '@/components/challenge-form';
 import { Alert, PageHeader } from '@/components/ui/primitives';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { ChallengeDetail, Lookups } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,8 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function EditChallengePage({ params }: PageProps<'/challenges/[id]/edit'>) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const me = await getMe();
-  if (!me) redirect('/login');
+  await requireMe();
   const { t } = await getMessages();
   const data = await read<ChallengeDetail | null>('sp_challenge', { id });
   if (!data) notFound();

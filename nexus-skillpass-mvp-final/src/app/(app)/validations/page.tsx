@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { ClipboardCheck, FileText } from 'lucide-react';
 import { Avatar, Badge, Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui/primitives';
 import { formatHours, formatRelative } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { Outcome } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,8 +20,7 @@ interface Queue {
 }
 
 export default async function ValidationsPage() {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const { t, locale } = await getMessages();
   const V = t.validations;
   const queue = await read<Queue>('sp_validation_queue');

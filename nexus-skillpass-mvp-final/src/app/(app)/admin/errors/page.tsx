@@ -8,7 +8,8 @@ import { Alert, Badge, EmptyState, LinkTabs, PageHeader, StatCard } from '@/comp
 import { formatDateTime, formatNumber, formatRelative } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { AppErrorGroup, AppErrorLog } from '@/lib/types';
 import { ADMIN_SECTIONS } from '../sections';
 
@@ -25,8 +26,7 @@ const SOURCE_TONE: Record<AppErrorGroup['source'], 'danger' | 'warning' | 'info'
 };
 
 export default async function AdminErrorsPage({ searchParams }: PageProps<'/admin/errors'>) {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   if (me.profile.role !== 'admin') redirect('/dashboard');
   const { t, locale } = await getMessages();
   const E = t.adminErrors;

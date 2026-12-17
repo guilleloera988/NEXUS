@@ -10,7 +10,8 @@ import { formatDate, formatDateTime, formatHours, formatNumber } from '@/lib/for
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import type { Messages } from '@/lib/i18n';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import { ADMIN_SECTIONS } from '../sections';
 
 const SECTIONS = ['users', 'organizations', 'challenges', 'applications', 'evidence', 'vath', 'validations', 'competencies', 'credentials', 'incidents', 'audit'] as const;
@@ -70,8 +71,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
   const { section: raw } = await params;
   if (!(SECTIONS as readonly string[]).includes(raw)) notFound();
   const section = raw as Section;
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   if (me.profile.role !== 'admin') redirect('/dashboard');
   const { t, locale } = await getMessages();
   const A = t.dashboard.admin;

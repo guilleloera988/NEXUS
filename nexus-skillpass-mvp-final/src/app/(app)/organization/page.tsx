@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import { Building2, QrCode as QrIcon, X } from 'lucide-react';
 import { removeMember, revokeInvitation } from '@/actions/profile';
 import { LeaveOrganizationButton, MemberRoleButton } from '@/components/invitations';
@@ -12,7 +11,8 @@ import { Alert, Avatar, Badge, Card, DefinitionList, EmptyState, PageHeader, Sta
 import { formatDate, formatRelative } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import { publicUrl } from '@/lib/server/urls';
 import type { UniversityJoinLink } from '@/lib/types';
 
@@ -32,8 +32,7 @@ interface Overview {
 }
 
 export default async function OrganizationPage() {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const { t, locale } = await getMessages();
   const O = t.organization;
   const data = await read<Overview | null>('sp_org_overview');

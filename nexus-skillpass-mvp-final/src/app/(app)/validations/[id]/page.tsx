@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft, Clock, FileText, Hourglass } from 'lucide-react';
 import { ValidationReview } from '@/components/validation-review';
 import { Alert, Avatar, Badge, Card, StatCard, StatusBadge } from '@/components/ui/primitives';
 import { competencyName, formatDate, formatDateTime, formatHours } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import { getMfaState, mfaPending } from '@/lib/server/mfa';
 import type { ValidationDetail } from '@/lib/types';
 
@@ -20,8 +21,7 @@ export default async function ValidationPage({ params, searchParams }: PageProps
   const { id } = await params;
   const justDone = (await searchParams).done === '1';
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const data = await read<ValidationDetail | null>('sp_validation', { id });
   if (!data) notFound();
   const { t, locale } = await getMessages();

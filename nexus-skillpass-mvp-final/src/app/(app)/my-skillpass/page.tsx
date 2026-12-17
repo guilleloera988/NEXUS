@@ -11,7 +11,8 @@ import { credentialName, linkedInAddToProfileUrl } from '@/lib/credentials/open-
 import { competencyName, formatHours } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import { credentialIssuer } from '@/lib/server/open-badges';
 import { publicUrl, siteOrigin } from '@/lib/server/urls';
 import type { SkillPassMe } from '@/lib/types';
@@ -25,8 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function MySkillPassPage({ searchParams }: PageProps<'/my-skillpass'>) {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   if (me.profile.role !== 'student') redirect('/profile');
   const { t, locale } = await getMessages();
   const S = t.skillpass;

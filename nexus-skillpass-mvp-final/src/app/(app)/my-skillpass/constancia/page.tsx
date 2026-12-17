@@ -8,7 +8,8 @@ import { Alert, Badge, Card, EmptyState, PageHeader, StatCard } from '@/componen
 import { formatDate, formatHours } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { MyCertificates } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,8 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CertificatePage() {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   if (me.profile.role !== 'student') redirect('/dashboard');
   const { t, locale } = await getMessages();
   const C = t.certificate;

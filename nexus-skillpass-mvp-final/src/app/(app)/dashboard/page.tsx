@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { AdminDashboard, type AdminOverview } from '@/components/dashboards/admin-dashboard';
 import { CompanyDashboard } from '@/components/dashboards/company-dashboard';
 import { StudentDashboard } from '@/components/dashboards/student-dashboard';
@@ -10,7 +9,8 @@ import { RoleGuideCard } from '@/components/role-guide-card';
 import { HELP_STEP_LINKS, ROLE_GUIDE_COOKIE, isHelpRole } from '@/lib/help';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { AppErrorLog, PendingInvitation } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,8 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardPage() {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const { t, locale } = await getMessages();
   // Staff accounts answer organization invitations here (databases without 20261203000002 have none to answer).
   const invitations = ['company', 'supervisor', 'university'].includes(me.profile.role)

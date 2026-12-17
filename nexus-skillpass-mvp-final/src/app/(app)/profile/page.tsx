@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Award, BadgeCheck, Briefcase, CalendarDays, Clock, GraduationCap, MapPin, Pencil, Sparkles } from 'lucide-react';
 import { AccountDataCard } from '@/components/account-data';
 import { StaffProfileForm, StudentProfileForm } from '@/components/profile-client';
@@ -8,7 +7,8 @@ import { BrandMark } from '@/components/ui/brand';
 import { Avatar, Badge, Card, PageHeader, StatusBadge } from '@/components/ui/primitives';
 import { competencyName, formatHours } from '@/lib/format';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import { captchaSiteKey } from '@/lib/server/env';
 import type { DeletionPreview, Lookups, MyUniversity, SkillPassMe } from '@/lib/types';
 
@@ -22,8 +22,7 @@ interface TalentProfile {
 }
 
 export default async function ProfilePage({ searchParams }: PageProps<'/profile'>) {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  const me = await requireMe();
   const { t, locale } = await getMessages();
   const P = t.profile;
   const editing = (await searchParams).edit === '1';

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
 import { ChallengeForm } from '@/components/challenge-form';
 import { Alert, PageHeader } from '@/components/ui/primitives';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { requireMe } from '@/lib/server/access';
+import { read } from '@/lib/server/backend';
 import type { Lookups } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,8 +18,7 @@ interface OrgOverview {
 }
 
 export default async function NewChallengePage() {
-  const me = await getMe();
-  if (!me) redirect('/login');
+  await requireMe();
   const { t } = await getMessages();
   const org = await read<OrgOverview | null>('sp_org_overview');
   if (!org || org.organization.kind !== 'company' || !org.can_manage) {
