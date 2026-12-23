@@ -1480,8 +1480,12 @@ describe('e-mail notices (pilot readiness)', () => {
     ? db.query("delete from public.platform_settings where key = 'email_gate'")
     : db.query(`insert into public.platform_settings(key, value) values ('email_gate', to_jsonb(encode(sha256(convert_to($1, 'UTF8')), 'hex')))
                 on conflict (key) do update set value = excluded.value`, [token]);
-  const notify = async (user: string, kind: string, params: Json = {}, link = '/notifications') =>
-    (await db.query<{ id: string }>('insert into public.notifications(user_id, kind, params, link) values ($1, $2, $3::jsonb, $4) returning id', [user, kind, JSON.stringify(params), link])).rows[0].id;
+  const notify = async (user: string, kind: string, params: Json = {}, link = '/notifications') => {
+    // The embedded database's clock counts milliseconds: on a fast machine two notices could share one, and then the
+    // queue may list them in either order.
+    await new Promise((resolve) => { setTimeout(resolve, 2); });
+    return (await db.query<{ id: string }>('insert into public.notifications(user_id, kind, params, link) values ($1, $2, $3::jsonb, $4) returning id', [user, kind, JSON.stringify(params), link])).rows[0].id;
+  };
   const claim = (extra: Json = {}, gate: unknown = GATE) => rpc<Json[]>(db, null, 'sp_email_claim', { gate, cooldown: 900, ...extra });
   const done = (results: Json[], gate: unknown = GATE) => rpc<Json>(db, null, 'sp_email_done', { gate, results });
   const outbox = async (where = 'true', params: unknown[] = []) => (await db.query<Row>(
