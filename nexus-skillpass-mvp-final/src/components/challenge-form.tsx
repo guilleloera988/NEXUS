@@ -9,7 +9,7 @@ import { missingForPublish } from '@/lib/challenge-readiness';
 import { plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { Challenge, Competency, Deliverable } from '@/lib/types';
-import { FormFeedback, SubmitButton, useFormAction } from './ui/form';
+import { FieldBox, FormFeedback, SubmitButton, useFormAction } from './ui/form';
 import { Alert } from './ui/primitives';
 
 type Values = {
@@ -34,41 +34,36 @@ function Section({ title, children, note }: { title: string; children: ReactNode
   );
 }
 
-function Input({ label, value, onChange, required, help, note, type = 'text', ...rest }: {
-  label: string; value: string; onChange: (v: string) => void; required?: boolean; help?: string; note?: string; type?: string; min?: number; max?: number; step?: number; maxLength?: number; placeholder?: string;
+type EditorProps = { field: keyof Values; label: string; value: string; onChange: (v: string) => void; required?: boolean; help?: string; note?: string };
+
+function Input({ field, label, value, onChange, required, help, note, type = 'text', ...rest }: EditorProps & {
+  type?: string; min?: number; max?: number; step?: number; minLength?: number; maxLength?: number; placeholder?: string;
 }) {
-  const id = useId();
   return (
-    <div>
-      <label htmlFor={id} className="label">{label}{required ? <span className="text-danger-600" aria-hidden> *</span> : <Note text={note} />}</label>
-      <input id={id} className="input" type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} aria-describedby={help ? `${id}-h` : undefined} {...rest} />
-      {help && <p id={`${id}-h`} className="help">{help}</p>}
-    </div>
+    <FieldBox label={label} required={required} note={<Note text={note} />} help={help}>
+      {(control) => <input {...control} data-field={field} className="input" type={type} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />}
+    </FieldBox>
   );
 }
 
-function Area({ label, value, onChange, required, rows = 3, maxLength, help, note }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; rows?: number; maxLength?: number; help?: string; note?: string }) {
-  const id = useId();
+function Area({ field, label, value, onChange, required, rows = 3, help, note, ...rest }: EditorProps & { rows?: number; minLength?: number; maxLength?: number }) {
   return (
-    <div>
-      <label htmlFor={id} className="label">{label}{required ? <span className="text-danger-600" aria-hidden> *</span> : <Note text={note} />}</label>
-      <textarea id={id} className="textarea" value={value} onChange={(e) => onChange(e.target.value)} required={required} rows={rows} maxLength={maxLength} aria-describedby={help ? `${id}-h` : undefined} />
-      {help && <p id={`${id}-h`} className="help">{help}</p>}
-    </div>
+    <FieldBox label={label} required={required} note={<Note text={note} />} help={help}>
+      {(control) => <textarea {...control} data-field={field} className="textarea" value={value} onChange={(e) => onChange(e.target.value)} rows={rows} {...rest} />}
+    </FieldBox>
   );
 }
 
-function Select({ label, value, onChange, options, required, help, placeholder, note }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; required?: boolean; help?: string; placeholder?: string; note?: string }) {
-  const id = useId();
+function Select({ field, label, value, onChange, options, required, help, placeholder, note }: EditorProps & { options: { value: string; label: string }[]; placeholder?: string }) {
   return (
-    <div>
-      <label htmlFor={id} className="label">{label}{required ? <span className="text-danger-600" aria-hidden> *</span> : <Note text={note} />}</label>
-      <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)} required={required} aria-describedby={help ? `${id}-h` : undefined}>
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-      {help && <p id={`${id}-h`} className="help">{help}</p>}
-    </div>
+    <FieldBox label={label} required={required} note={<Note text={note} />} help={help}>
+      {(control) => (
+        <select {...control} data-field={field} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      )}
+    </FieldBox>
   );
 }
 
@@ -119,13 +114,13 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
       <input type="hidden" name="payload" value={payload} />
       {!strict && <Alert tone="info">{t.challenges.publishHint}</Alert>}
       <Section title={S.basics}>
-        <Input label={F.title} value={v.title} onChange={set('title')} required maxLength={160} />
-        <Input label={F.summary} value={v.summary} onChange={set('summary')} maxLength={400} required={strict} note={pub} />
-        <Area label={F.description} value={v.description} onChange={set('description')} rows={4} maxLength={4000} required={strict} note={pub} />
+        <Input field="title" label={F.title} value={v.title} onChange={set('title')} required minLength={3} maxLength={160} />
+        <Input field="summary" label={F.summary} value={v.summary} onChange={set('summary')} maxLength={400} required={strict} note={pub} />
+        <Area field="description" label={F.description} value={v.description} onChange={set('description')} rows={4} maxLength={4000} required={strict} note={pub} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={F.industry} value={v.industry} onChange={set('industry')} placeholder={t.common.select} options={INDUSTRIES.map((i) => ({ value: i, label: t.enums.industries[i] }))}
+          <Select field="industry" label={F.industry} value={v.industry} onChange={set('industry')} placeholder={t.common.select} options={INDUSTRIES.map((i) => ({ value: i, label: t.enums.industries[i] }))}
             required={strict} note={pub} />
-          <Input label={F.targetCareers} value={v.target_careers} onChange={set('target_careers')} help={F.targetCareersHelp} />
+          <Input field="target_careers" label={F.targetCareers} value={v.target_careers} onChange={set('target_careers')} help={F.targetCareersHelp} />
         </div>
         <fieldset>
           <legend className="label">{F.tags}</legend>
@@ -144,21 +139,21 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
       </Section>
 
       <Section title={S.problem}>
-        <Area label={F.problem} value={v.problem} onChange={set('problem')} required rows={4} maxLength={3000} />
-        <Area label={F.objective} value={v.objective} onChange={set('objective')} required rows={3} maxLength={2000} />
+        <Area field="problem" label={F.problem} value={v.problem} onChange={set('problem')} required rows={4} minLength={10} maxLength={3000} />
+        <Area field="objective" label={F.objective} value={v.objective} onChange={set('objective')} required rows={3} minLength={10} maxLength={2000} />
       </Section>
 
       <Section title={S.logistics}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Select label={F.modality} value={v.modality} onChange={set('modality')} options={MODALITIES.map((m) => ({ value: m, label: t.enums.modality[m] }))} required />
-          <Input label={F.location} value={v.location} onChange={set('location')} maxLength={120} required={strict && needsLocation} note={needsLocation ? pub : undefined} />
-          <Input label={F.durationWeeks} value={v.duration_weeks} onChange={set('duration_weeks')} type="number" min={1} max={52} required />
-          <Input label={F.startDate} value={v.start_date} onChange={set('start_date')} type="date" required={strict} note={pub} />
-          <Input label={F.endDate} value={v.end_date} onChange={set('end_date')} type="date" required={strict} note={pub} />
-          <Input label={F.maxParticipants} value={v.max_participants} onChange={set('max_participants')} type="number" min={1} max={50} required />
-          <Input label={F.estimatedVath} value={v.estimated_vath} onChange={set('estimated_vath')} type="number" min={1} max={1000} step={1} required />
+          <Select field="modality" label={F.modality} value={v.modality} onChange={set('modality')} options={MODALITIES.map((m) => ({ value: m, label: t.enums.modality[m] }))} required />
+          <Input field="location" label={F.location} value={v.location} onChange={set('location')} maxLength={120} required={strict && needsLocation} note={needsLocation ? pub : undefined} />
+          <Input field="duration_weeks" label={F.durationWeeks} value={v.duration_weeks} onChange={set('duration_weeks')} type="number" min={1} max={52} required />
+          <Input field="start_date" label={F.startDate} value={v.start_date} onChange={set('start_date')} type="date" required={strict} note={pub} />
+          <Input field="end_date" label={F.endDate} value={v.end_date} onChange={set('end_date')} type="date" required={strict} note={pub} />
+          <Input field="max_participants" label={F.maxParticipants} value={v.max_participants} onChange={set('max_participants')} type="number" min={1} max={50} required />
+          <Input field="estimated_vath" label={F.estimatedVath} value={v.estimated_vath} onChange={set('estimated_vath')} type="number" min={1} max={1000} step={1} required />
           <div className="sm:col-span-2">
-            <Select label={F.supervisor} value={v.supervisor_id} onChange={set('supervisor_id')} placeholder={t.common.select} help={F.supervisorHelp} required={strict} note={pub}
+            <Select field="supervisor_id" label={F.supervisor} value={v.supervisor_id} onChange={set('supervisor_id')} placeholder={t.common.select} help={F.supervisorHelp} required={strict} note={pub}
               options={supervisors.map((s) => ({ value: s.user_id, label: `${s.full_name} · ${t.enums.memberRole[s.member_role as keyof typeof t.enums.memberRole] ?? s.member_role}` }))} />
           </div>
         </div>
@@ -193,7 +188,7 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
             <li key={i} className="grid gap-2 rounded-xl border border-ink-200 p-3 sm:grid-cols-[1fr_10rem_auto]">
               <div className="space-y-2">
                 <label className="sr-only" htmlFor={`del-t-${i}`}>{F.deliverableTitle}</label>
-                <input id={`del-t-${i}`} className="input" placeholder={F.deliverableTitle} value={d.title} maxLength={160} onChange={(e) => setDels((p) => p.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
+                <input id={`del-t-${i}`} className="input" placeholder={F.deliverableTitle} value={d.title} minLength={2} maxLength={160} onChange={(e) => setDels((p) => p.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
                 <label className="sr-only" htmlFor={`del-d-${i}`}>{F.deliverableDescription}</label>
                 <input id={`del-d-${i}`} className="input" placeholder={F.deliverableDescription} value={d.description} maxLength={1000} onChange={(e) => setDels((p) => p.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
               </div>
@@ -212,17 +207,17 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
 
       <Section title={S.terms}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={F.compensationType} value={v.compensation_type} onChange={set('compensation_type')} options={COMPENSATION_TYPES.map((c) => ({ value: c, label: t.enums.compensation[c] }))} required />
-          <Input label={F.compensationDetails} value={v.compensation_details} onChange={set('compensation_details')} maxLength={600} />
+          <Select field="compensation_type" label={F.compensationType} value={v.compensation_type} onChange={set('compensation_type')} options={COMPENSATION_TYPES.map((c) => ({ value: c, label: t.enums.compensation[c] }))} required />
+          <Input field="compensation_details" label={F.compensationDetails} value={v.compensation_details} onChange={set('compensation_details')} maxLength={600} />
         </div>
         {(v.compensation_type === 'none' || unpaidOver) && <Alert tone={unpaidOver ? 'danger' : 'info'}>{t.challenges.fairWork}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={F.ipPolicy} value={v.ip_policy} onChange={set('ip_policy')} options={IP_POLICIES.map((c) => ({ value: c, label: t.enums.ipPolicy[c] }))} required />
-          <Input label={F.ipDetails} value={v.ip_details} onChange={set('ip_details')} maxLength={1500} />
-          <Select label={F.confidentiality} value={v.confidentiality} onChange={set('confidentiality')} options={CONFIDENTIALITY.map((c) => ({ value: c, label: t.enums.confidentiality[c] }))} required />
-          <Select label={F.publicationPolicy} value={v.publication_policy} onChange={set('publication_policy')} options={PUBLICATION_POLICIES.map((c) => ({ value: c, label: t.enums.publicationPolicy[c] }))} required />
+          <Select field="ip_policy" label={F.ipPolicy} value={v.ip_policy} onChange={set('ip_policy')} options={IP_POLICIES.map((c) => ({ value: c, label: t.enums.ipPolicy[c] }))} required />
+          <Input field="ip_details" label={F.ipDetails} value={v.ip_details} onChange={set('ip_details')} maxLength={1500} />
+          <Select field="confidentiality" label={F.confidentiality} value={v.confidentiality} onChange={set('confidentiality')} options={CONFIDENTIALITY.map((c) => ({ value: c, label: t.enums.confidentiality[c] }))} required />
+          <Select field="publication_policy" label={F.publicationPolicy} value={v.publication_policy} onChange={set('publication_policy')} options={PUBLICATION_POLICIES.map((c) => ({ value: c, label: t.enums.publicationPolicy[c] }))} required />
         </div>
-        <Area label={F.conditions} value={v.conditions} onChange={set('conditions')} rows={3} maxLength={2000} required={strict} note={pub} />
+        <Area field="conditions" label={F.conditions} value={v.conditions} onChange={set('conditions')} rows={3} maxLength={2000} required={strict} note={pub} />
       </Section>
 
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">

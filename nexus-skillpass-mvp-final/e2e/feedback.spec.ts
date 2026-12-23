@@ -54,7 +54,7 @@ test('evidence is not saved until it names its task and its deliverable', async 
   // Without the browser check the server refuses it too: first the task (zod), then the deliverable (sp_add_evidence).
   await dropRequired(task);
   await save.click();
-  await expect(dialog.getByText('Completa el campo obligatorio: tarea relacionada.')).toBeVisible();
+  await expect(dialog.getByText('Completa «Tarea relacionada».')).toBeVisible();
   // A refused form keeps everything: the title, the file and the chosen deliverable.
   await expect(dialog.getByLabel('Título')).toHaveValue(title);
   expect(await dialog.locator('input[type="file"]').evaluate((el) => (el as HTMLInputElement).files?.[0]?.name)).toBe('avance.pdf');
@@ -65,7 +65,7 @@ test('evidence is not saved until it names its task and its deliverable', async 
   await deliverable.selectOption('');
   await dropRequired(deliverable);
   await save.click();
-  await expect(dialog.getByText('Completa el campo obligatorio: entregable relacionado.')).toBeVisible();
+  await expect(dialog.getByText('Completa «Entregable relacionado».')).toBeVisible();
 
   await dialog.getByRole('button', { name: 'Cerrar' }).click();
   await page.reload();
@@ -169,7 +169,7 @@ test('a company organization requires its website (https); a university does not
   // Without the browser check, sp_update_organization refuses an empty website for a company.
   await dropRequired(website);
   await form.getByRole('button', { name: 'Guardar' }).click();
-  await expect(form.getByText('Completa el campo obligatorio: sitio web.')).toBeVisible();
+  await expect(form.getByText('Completa «Sitio web (https)».')).toBeVisible();
   await page.reload();
   await expect(website).toHaveValue('https://nova-manufacturing.example');
 

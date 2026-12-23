@@ -10,7 +10,7 @@ import { fmt, plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 import type { Competency, Deliverable, Evidence, Task, VathEntry } from '@/lib/types';
-import { ActionForm, Checkbox, Field, SubmitButton } from '../ui/form';
+import { ActionForm, Checkbox, Field, FieldBox, SubmitButton } from '../ui/form';
 import { Dialog } from '../ui/interactive';
 import { Alert } from '../ui/primitives';
 
@@ -27,7 +27,7 @@ export function TaskDialog({ challengeId, team, deliverables, task }: {
         <input type="hidden" name="challenge_id" value={challengeId} />
         {task && <input type="hidden" name="id" value={task.id} />}
         {task && <input type="hidden" name="status" value={task.status} />}
-        <Field label={T.fields.title} name="title" required maxLength={160} defaultValue={task?.title} />
+        <Field label={T.fields.title} name="title" required minLength={2} maxLength={160} defaultValue={task?.title} />
         <Field as="textarea" label={T.fields.description} name="description" maxLength={1500} rows={3} defaultValue={task?.description} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field as="select" label={T.fields.assignee} name="assignee_id" placeholder={T.unassigned} defaultValue={task?.assignee_id ?? ''}
@@ -73,7 +73,7 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
               ))}
             </div>
           </fieldset>
-          <Field label={t.common.title} name="title" required maxLength={160} defaultValue={previous?.title} />
+          <Field label={t.common.title} name="title" required minLength={2} maxLength={160} defaultValue={previous?.title} />
           <Field as="textarea" label={t.common.description} name="description" maxLength={2000} rows={3} defaultValue={previous?.description} />
           {source === 'file' ? (
             <FileField maxMb={maxMb} />
@@ -157,8 +157,6 @@ function FileField({ maxMb }: { maxMb: number }) {
 function EvidenceLinks({ tasks, deliverables, previous }: { tasks: Task[]; deliverables: Deliverable[]; previous?: Evidence }) {
   const { t } = useI18n();
   const E = t.workspace.evidence;
-  const taskId = useId();
-  const deliverableId = useId();
   const known = (id: string | null | undefined, ids: string[]) => (id && ids.includes(id) ? id : '');
   const [task, setTask] = useState(known(previous?.task_id, tasks.map((x) => x.id)));
   const [deliverable, setDeliverable] = useState(known(previous?.deliverable_id, deliverables.map((d) => d.id)));
@@ -167,24 +165,25 @@ function EvidenceLinks({ tasks, deliverables, previous }: { tasks: Task[]; deliv
     const owner = tasks.find((x) => x.id === id)?.deliverable_id;
     if (owner && deliverables.some((d) => d.id === owner)) setDeliverable(owner);
   };
-  const star = <span className="text-danger-600" aria-hidden> *</span>;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div>
-        <label htmlFor={taskId} className="label">{E.task}{star}</label>
-        <select id={taskId} name="task_id" className="select" required value={task} onChange={(e) => chooseTask(e.target.value)}>
-          <option value="">{t.common.select}</option>
-          {tasks.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-        </select>
-      </div>
-      {deliverables.length > 0 && (
-        <div>
-          <label htmlFor={deliverableId} className="label">{E.deliverable}{star}</label>
-          <select id={deliverableId} name="deliverable_id" className="select" required value={deliverable} onChange={(e) => setDeliverable(e.target.value)}>
+      <FieldBox label={E.task} required>
+        {(control) => (
+          <select {...control} name="task_id" className="select" value={task} onChange={(e) => chooseTask(e.target.value)}>
             <option value="">{t.common.select}</option>
-            {deliverables.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+            {tasks.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
-        </div>
+        )}
+      </FieldBox>
+      {deliverables.length > 0 && (
+        <FieldBox label={E.deliverable} required>
+          {(control) => (
+            <select {...control} name="deliverable_id" className="select" value={deliverable} onChange={(e) => setDeliverable(e.target.value)}>
+              <option value="">{t.common.select}</option>
+              {deliverables.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+            </select>
+          )}
+        </FieldBox>
       )}
     </div>
   );
@@ -203,10 +202,10 @@ export function VathDialog({ challengeId, tasks, evidence, entry }: { challengeI
         {entry && <input type="hidden" name="id" value={entry.id} />}
         <div className="grid gap-4 sm:grid-cols-[1fr_2fr_1fr]">
           <Field label={V.fields.date} name="activity_date" type="date" required max={localToday()} defaultValue={entry?.activity_date ?? localToday()} />
-          <Field label={V.fields.activity} name="activity" required maxLength={160} defaultValue={entry?.activity} />
+          <Field label={V.fields.activity} name="activity" required minLength={3} maxLength={160} defaultValue={entry?.activity} />
           <Field label={V.fields.hours} name="hours" type="number" required min={0.25} max={16} step={0.25} inputMode="decimal" defaultValue={entry?.submitted_hours ?? ''} />
         </div>
-        <Field as="textarea" label={V.fields.description} name="description" required maxLength={2000} rows={3} defaultValue={entry?.description} />
+        <Field as="textarea" label={V.fields.description} name="description" required minLength={10} maxLength={2000} rows={3} defaultValue={entry?.description} />
         <Field as="select" label={V.fields.task} name="task_id" placeholder={t.common.none} defaultValue={entry?.task_id ?? ''}
           options={tasks.map((task) => ({ value: task.id, label: task.title }))} />
         <fieldset>

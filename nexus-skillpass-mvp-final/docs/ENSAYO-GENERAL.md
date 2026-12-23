@@ -287,8 +287,9 @@ comprobarlos, revisar el correo antes de abrir la campana. Lo esperado:
    - ✓ T ve «La credencial SKP-… fue revocada.» (**[correo]** también por correo).
    - ✓ **[open badge]** El verificador de 1EdTech marca revocado el mismo `.json` (puede tardar unos minutos por caché).
 2. **[E]** «Ciclo de vida» → «Mover a: Completado».
-3. **[T]** «Mi perfil» → «Tus datos y tu cuenta» → «Descargar mis datos».
-   - ✓ Descarga un archivo con su perfil, reto, evidencia, horas, validación, credencial y constancia.
+3. **[T]** «Mi perfil» → «Tus datos y tu cuenta» → «Ver y descargar mis datos».
+   - ✓ La página muestra, en palabras, su perfil, reto, evidencia, horas, validación, credencial y constancia.
+   - ✓ «Descargar / imprimir PDF» guarda lo mismo y «Descargar archivo JSON» baja el archivo para otros sistemas.
 4. **[T]** «Eliminar mi cuenta»: leer las consecuencias (la evidencia entregada se conserva con su reto) →
    «Tu contraseña» → «Entiendo que no se puede deshacer.» → **[captcha]** → «Eliminar mi cuenta definitivamente».
    - ✓ «Tu cuenta fue eliminada»; volver a entrar con su correo y contraseña ya no funciona.
@@ -412,8 +413,10 @@ la base en nombre de la cuenta admin: su inicio de sesión con código de 6 díg
 **Resultado:** todas las fases terminaron, sin pantallas de error ni errores nuevos en Talent OS; los 16 correos
 esperados llegaron a la bandeja principal; la credencial se verificó sin sesión, por QR y con una implementación
 independiente de Open Badges (también revocada); la evidencia privada devolvió 404 a las cuentas ajenas. Al revisar
-además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 33 hallazgos (el número H17
-no se usó; H33 y H34 son de la segunda pasada). Todos se corrigieron antes de abrir:
+además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 36 hallazgos (el número H17
+no se usó; H33 y H34 son de la segunda pasada, H35 y H36 los encontró una persona al recorrerlo como estudiante y
+H37 salió al repetir las pruebas).
+Todos se corrigieron antes de abrir:
 
 | # | Hallazgo | Corrección |
 |---|---|---|
@@ -438,6 +441,9 @@ no se usó; H33 y H34 son de la segunda pasada). Todos se corrigieron antes de a
 | H32 | Los botones de un solo clic callaban cuando el servidor se negaba (p. ej. quitar a quien supervisa un reto abierto), y borrar o quitar no preguntaba. | Dicen siempre cómo les fue, y lo que no se puede deshacer pregunta antes (`QuickForm`, `ConfirmForm`). |
 | H33 | Quien terminaba su registro no veía en ningún lado que su universidad aún no la confirmaba, salvo al editar su perfil. | «Inicio» y «Mi perfil» lo dicen mientras la solicitud está pendiente, y si se rechaza. |
 | H34 | En un formulario largo, el mensaje de error quedaba bajo el botón, fuera de la vista del teléfono. | La pantalla se desplaza hasta el mensaje. |
+| H35 | «Descargar mis datos» sólo entregaba un JSON, que una persona no puede leer. | «Ver y descargar mis datos» abre una página con todo en palabras, que se guarda como PDF; el JSON queda como opción para otros sistemas. |
+| H36 | «Revisa el campo: motivación.» no decía cuál campo era (en pantalla se llama «¿Por qué quieres participar?») ni qué le faltaba. | El mensaje sale junto al campo, con el nombre que se ve en pantalla y lo que pide («Escribe al menos 20 caracteres…»), en todos los formularios; lo muy corto lo detiene el propio navegador. |
+| H37 | Sólo en la demo: si la conexión se caía mientras cargaba la guía, una pantalla de error reemplazaba a la página. | La página sigue, sin la guía. |
 
 La base de datos cambió con la migración `20261223000001_rehearsal_findings.sql` ([DATABASE](DATABASE.md#migraciones)).
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { Download, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { FileText, Trash2 } from 'lucide-react';
 import { deleteMyAccount } from '@/actions/auth';
 import { useCaptcha } from '@/components/captcha';
 import { Checkbox, Field, FormFeedback, SubmitButton, useFormAction } from '@/components/ui/form';
@@ -27,7 +28,7 @@ function DeleteAccountForm({ needsPassword, captchaSiteKey }: { needsPassword: b
   );
 }
 
-/** Right of access (download) and of cancellation (delete the account), on the profile page. */
+/** Right of access (see and download, /profile/data) and of cancellation (delete the account), on the profile page. */
 export function AccountDataCard({ preview, needsPassword, captchaSiteKey = null }: { preview: DeletionPreview; needsPassword: boolean; captchaSiteKey?: string | null }) {
   const { t } = useI18n();
   const A = t.account;
@@ -45,7 +46,7 @@ export function AccountDataCard({ preview, needsPassword, captchaSiteKey = null 
     <div className="space-y-4">
       <div>
         <p className="text-sm text-ink-600">{A.downloadHelp}</p>
-        <a href="/api/me/export" download className="btn-outline mt-3"><Download className="size-4" aria-hidden /> {A.download}</a>
+        <Link href="/profile/data" className="btn-outline mt-3"><FileText className="size-4" aria-hidden /> {A.download}</Link>
       </div>
       <div className="border-t border-ink-100 pt-4">
         <p className="text-sm text-ink-600">{A.deleteHelp}</p>

@@ -4,6 +4,7 @@ import { unstable_rethrow } from 'next/navigation';
 import { ZodError } from 'zod';
 import type { ActionState } from '@/lib/action-state';
 import { dictionaries } from '@/lib/i18n';
+import { schemaError } from '@/lib/schema-error';
 import { scheduleEmailDispatch } from './email';
 import { AppError } from './errors';
 import { currentRequestContext, reportError } from './error-log';
@@ -23,11 +24,7 @@ export async function runAction(fn: () => Promise<Partial<ActionState> | void>, 
     return { ok: true, at: Date.now(), ...result };
   } catch (error) {
     unstable_rethrow(error);
-    if (error instanceof ZodError) {
-      const issue = error.issues[0];
-      const key = issue && KNOWN_ERRORS.has(issue.message) ? issue.message : 'invalid_field';
-      return { ok: false, error: key, field: issue?.path.map(String).join('.') || undefined, at: Date.now() };
-    }
+    if (error instanceof ZodError) return { ok: false, ...schemaError(error), at: Date.now() };
     if (error instanceof AppError) {
       return { ok: false, error: KNOWN_ERRORS.has(error.key) ? error.key : 'generic', field: error.field, at: Date.now() };
     }

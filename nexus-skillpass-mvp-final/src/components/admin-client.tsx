@@ -23,7 +23,7 @@ export function RevokeCredentialDialog({ id, code }: { id: string; code: string 
         <ActionForm action={revokeCredential} className="space-y-4" notice={A.revokedNotice} onSuccess={() => { close(); router.refresh(); }}>
           <input type="hidden" name="credential_id" value={id} />
           <p className="text-sm text-ink-600">{A.revokeHelp}</p>
-          <Field as="textarea" label={A.revokeReason} name="reason" required maxLength={1000} rows={3} />
+          <Field as="textarea" label={A.revokeReason} name="reason" required minLength={5} maxLength={1000} rows={3} />
           <div className="flex justify-end gap-2">
             <button type="button" className="btn-ghost" onClick={close}>{t.common.cancel}</button>
             <SubmitButton className="btn-danger">{A.revokeConfirm}</SubmitButton>
@@ -45,11 +45,11 @@ export function CompetencyDialog({ competency }: { competency?: AdminCompetency 
       {(close) => (
         <ActionForm action={saveCompetency} className="grid gap-4 sm:grid-cols-2" notice={t.common.saved} onSuccess={() => { close(); router.refresh(); }}>
           {c && <input type="hidden" name="id" value={c.id} />}
-          <Field label={A.cols.slug} name="slug" required defaultValue={c?.slug} maxLength={60} help={A.slugHelp} />
+          <Field label={A.cols.slug} name="slug" required defaultValue={c?.slug} minLength={2} maxLength={60} help={A.slugHelp} />
           <Field as="select" label={A.cols.category} name="category" required defaultValue={c?.category ?? 'technical'}
             options={(['technical', 'digital', 'business', 'human'] as const).map((k) => ({ value: k, label: t.enums.category[k] }))} />
-          <Field label={A.nameEs} name="name_es" required defaultValue={c?.name_es} maxLength={80} />
-          <Field label={A.nameEn} name="name_en" required defaultValue={c?.name_en} maxLength={80} />
+          <Field label={A.nameEs} name="name_es" required defaultValue={c?.name_es} minLength={2} maxLength={80} />
+          <Field label={A.nameEn} name="name_en" required defaultValue={c?.name_en} minLength={2} maxLength={80} />
           <Field as="textarea" label={A.descriptionEs} name="description_es" defaultValue={c?.description_es} maxLength={400} rows={3} />
           <Field as="textarea" label={A.descriptionEn} name="description_en" defaultValue={c?.description_en} maxLength={400} rows={3} />
           <div className="sm:col-span-2"><Checkbox name="is_active" label={A.competencyActive} defaultChecked={c?.is_active ?? true} /></div>

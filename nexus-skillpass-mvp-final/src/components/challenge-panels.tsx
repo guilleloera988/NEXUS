@@ -54,7 +54,7 @@ export function ApplyPanel({ challengeId, canApply, onboarding }: { challengeId:
   return (
     <ActionForm action={applyToChallenge} className="space-y-3" notice={D.applicationSent}>
       <input type="hidden" name="challenge_id" value={challengeId} />
-      <Field as="textarea" label={D.motivation} name="motivation" required help={D.motivationHelp} maxLength={2000} rows={5} />
+      <Field as="textarea" label={D.motivation} name="motivation" required help={D.motivationHelp} minLength={20} maxLength={2000} rows={5} />
       <Field label={D.availabilityNote} name="availability_note" maxLength={400} />
       <SubmitButton className="btn-primary w-full" pendingLabel={t.common.saving}><Send className="size-4" aria-hidden /> {D.sendApplication}</SubmitButton>
     </ActionForm>
@@ -166,7 +166,7 @@ export function EndAssignmentDialog({ assignmentId, label }: { assignmentId: str
     <Dialog trigger={label} title={label} triggerClassName="btn-ghost btn-sm text-danger-700">
       <ActionForm action={endAssignment} className="space-y-3" notice={t.common.saved}>
         <input type="hidden" name="assignment_id" value={assignmentId} />
-        <Field as="textarea" label={t.challenges.detail.leaveReason} name="reason" required maxLength={600} rows={3} />
+        <Field as="textarea" label={t.challenges.detail.leaveReason} name="reason" required minLength={5} maxLength={600} rows={3} />
         <SubmitButton className="btn-danger">{label}</SubmitButton>
       </ActionForm>
     </Dialog>

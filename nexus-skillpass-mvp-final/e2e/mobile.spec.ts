@@ -43,10 +43,10 @@ const CHALLENGE = '40000000-0000-4000-8000-000000000001'; // Commercial Process 
 const workspace = (...tabs: string[]) => tabs.map((tab) => `/workspace/${CHALLENGE}?tab=${tab}`);
 const SCREENS: Record<Persona, string[]> = {
   student: ['/dashboard', '/challenges', `/challenges/${CHALLENGE}`, ...workspace('overview', 'tasks', 'evidence', 'vath', 'team', 'validation'),
-    ...['credentials', 'competencies', 'progress', 'privacy'].map((tab) => `/my-skillpass?tab=${tab}`), '/my-skillpass/constancia', '/profile', '/notifications'],
+    ...['credentials', 'competencies', 'progress', 'privacy'].map((tab) => `/my-skillpass?tab=${tab}`), '/my-skillpass/constancia', '/profile', '/profile/data', '/notifications'],
   company: ['/dashboard', '/challenges?scope=mine', '/challenges/new', ...['overview', 'candidates', 'team', 'history'].map((tab) => `/challenges/${CHALLENGE}?tab=${tab}`),
     ...workspace('vath'), '/validations', '/talent', '/organization'],
-  supervisor: ['/dashboard', '/validations', ...workspace('evidence', 'vath', 'validation')],
+  supervisor: ['/dashboard', '/validations', ...workspace('evidence', 'vath', 'validation'), '/profile/data'],
   university: ['/dashboard', '/pilot', '/organization'],
   admin: ['/dashboard', ...['users', 'organizations', 'challenges', 'evidence', 'vath', 'credentials', 'incidents', 'audit', 'errors'].map((section) => `/admin/${section}`)],
 };

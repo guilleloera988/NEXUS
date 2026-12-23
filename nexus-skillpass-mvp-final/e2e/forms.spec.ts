@@ -11,6 +11,7 @@ import { SAMPLE_PDF, enterDemo, switchTo, watchConsole } from './helpers';
 test.skip(!!process.env.E2E_SUPABASE, 'writes data: embedded DEMO only');
 
 const WORKSPACE = '/workspace/40000000-0000-4000-8000-000000000001'; // Commercial Process Automation: María is assigned
+const OPEN_CHALLENGE = '/challenges/40000000-0000-4000-8000-000000000003'; // Energy Consumption Monitoring: open, and she has not applied
 const notice = (page: Page) => page.getByTestId('notice').getByRole('paragraph');
 /** Sheets of the PDF the browser would save. */
 async function sheets(page: Page) {
@@ -105,6 +106,46 @@ test('evidence: a file over the limit is explained, a lost connection loses noth
   await page.getByTestId('notice').getByRole('button', { name: 'Cerrar' }).click();
   await expect(notice(page)).toHaveCount(0);
   await expect(page.getByText('Foto del área de trabajo').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a refused field says what it needs, under it and by its name on screen, until it is corrected', async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await enterDemo(page, 'student');
+  await page.goto(OPEN_CHALLENGE);
+  const why = page.getByLabel('¿Por qué quieres participar?');
+  const send = page.getByRole('button', { name: 'Enviar aplicación' });
+  // Too short: the browser itself stops it at the field.
+  await why.pressSequentially('Porque soy el mejor');
+  await send.click();
+  await expect(why).toBeFocused();
+  expect(await why.evaluate((el: HTMLTextAreaElement) => el.validity.tooShort)).toBe(true);
+  // What only the server sees: twenty characters, almost all of them spaces.
+  await why.fill('');
+  await why.pressSequentially(`Porque sí${' '.repeat(15)}`);
+  await send.click();
+  const reason = page.getByRole('alert').filter({ hasText: 'Escribe al menos 20 caracteres en «¿Por qué quieres participar?».' });
+  await expect(reason).toHaveCount(1);
+  await expect(reason).toBeInViewport({ ratio: 1 });
+  await expect(why).toBeFocused();
+  await expect(why).toHaveAttribute('aria-invalid', 'true');
+  await expect(why).toHaveAccessibleDescription(/^Escribe al menos 20 caracteres/);
+  await why.pressSequentially(' y quiero aprender con ustedes');
+  await expect(reason).toHaveCount(0);
+  await expect(why).not.toHaveAttribute('aria-invalid', 'true');
+
+  // The challenge editor posts one JSON value, and still points at the control.
+  await enterDemo(page, 'company');
+  await page.goto('/challenges/new');
+  const problem = page.getByLabel('Problema a resolver');
+  await page.getByLabel('Nombre del reto').fill('Reto de prueba');
+  await problem.fill('Corto     '); // ten characters for the browser, five for the server
+  await page.getByLabel('Objetivo').fill('Un objetivo que se puede verificar.');
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Escribe al menos 10 caracteres en «Problema a resolver».' })).toBeInViewport({ ratio: 1 });
+  await expect(problem).toBeFocused();
+  await expect(page).toHaveURL(/\/challenges\/new/);
   expect(errors).toEqual([]);
 });
 

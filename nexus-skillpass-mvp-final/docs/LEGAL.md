@@ -70,7 +70,7 @@ Todas las cuentas aceptan la versión nueva la siguiente vez que entren; las ace
    en piloto y jurisdicción, frente a la Ley Federal de Protección al Consumidor.
 8. **Finalidades adicionales** (aviso, sección 3): novedades y encuestas. Quitarlas si AINDEV no las usará.
 9. **Baja de cuenta y conservación** (aviso, sección 7): desde el 3 dic la baja es de autoservicio e
-   inmediata (Mi perfil → «Eliminar mi cuenta»), y también hay «Descargar mis datos» (derecho de acceso). Una
+   inmediata (Mi perfil → «Eliminar mi cuenta»), y también hay «Ver y descargar mis datos» (derecho de acceso: legible, en PDF y en JSON). Una
    cuenta con historial se anonimiza en lugar de borrarse: se conservan, con el nombre «Cuenta eliminada», el
    trabajo que una empresa ya revisó o validó (horas, evidencias entregadas y sus archivos, decisiones,
    evaluaciones), la bitácora y el registro inmutable de cada credencial, que guarda el nombre con que se

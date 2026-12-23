@@ -1,7 +1,7 @@
 'use client';
 
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from 'next/navigation';
-import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode, type SubmitEvent } from 'react';
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Loader2 } from 'lucide-react';
 import { IDLE, type ActionState } from '@/lib/action-state';
@@ -33,6 +33,33 @@ export async function runFromBrowser(call: () => Promise<ActionState>): Promise<
   }
 }
 
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+const isControl = (el: Element): el is Control =>
+  (el instanceof HTMLInputElement && el.type !== 'hidden') || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+
+/** Sent to the control whose value the server refused, with the reason; FieldBox writes it there. An empty one takes it back. */
+const REFUSED = 'skillpass:refused';
+const refuse = (control: Element, reason: string) => !control.dispatchEvent(new CustomEvent(REFUSED, { bubbles: true, cancelable: true, detail: reason }));
+
+/** Takes the person to the field the server refused, and names it in the message as it reads on screen. */
+function showAtField(form: HTMLFormElement, state: ActionState, t: Messages): ActionState {
+  const { field } = state;
+  if (!field) return state;
+  // Editors that post one JSON value say which field each control is in data-field.
+  const controls = [...form.elements].filter(isControl);
+  const find = (name: string) => controls.find((el) => el.name === name || el.dataset.field === name);
+  const control = find(field) ?? find(field.split('.')[0]);
+  if (!control) return state;
+  // Several boxes with one name are one question: the legend asks it. A label starts with its words; the "*" or a note follow.
+  const group = controls.filter((el) => el.name && el.name === control.name).length > 1 && control.closest('fieldset')?.querySelector('legend');
+  const caption = group || control.labels?.[0];
+  const named = { ...state, label: (caption?.firstChild?.textContent || caption?.textContent)?.trim() || undefined };
+  const shown = refuse(control, errorText(t, named));
+  control.focus({ preventScroll: true });
+  control.scrollIntoView({ block: 'center' });
+  return { ...named, shown };
+}
+
 /**
  * State and <form> props of a form bound to a Server Action; use it instead of useActionState.
  *
@@ -43,20 +70,24 @@ export async function runFromBrowser(call: () => Promise<ActionState>): Promise<
  * `notice` confirms above the page; `problem` words a refusal there too, for forms that show no feedback of their own.
  */
 export function useFormAction(action: Action, notice?: Notice, problem?: (state: ActionState) => string) {
+  const { t } = useI18n();
   const [posted, formAction] = useActionState(action, IDLE);
-  const [sent, send] = useActionState(async (prev: ActionState, fd: FormData) => {
-    const result = await runFromBrowser(() => action(prev, fd));
+  const [sent, send] = useActionState(async (prev: ActionState, { form, data }: { form: HTMLFormElement; data: FormData }) => {
+    const answer = await runFromBrowser(() => action(prev, data));
+    const result = answer.ok ? answer : showAtField(form, answer, t);
     const text = result.ok ? (typeof notice === 'function' ? notice(result) : notice) : problem?.(result);
     if (text) announce(text, result.ok ? 'done' : 'problem');
     return result;
   }, IDLE);
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    form.querySelectorAll('[aria-invalid="true"]').forEach((control) => refuse(control, ''));
+    const data = new FormData(form);
     const pressed = event.submitter; // the button's own name and value: "approve", "reject"…
     if (pressed instanceof HTMLButtonElement && pressed.name) data.append(pressed.name, pressed.value);
     // Started in this event, the transition also drives useFormStatus (SubmitButton).
-    startTransition(() => send(data));
+    startTransition(() => send({ form, data }));
   };
   return [sent.at ? sent : posted, { action: formAction, onSubmit }] as const;
 }
@@ -67,8 +98,8 @@ export function errorText(t: Messages, state: ActionState) {
   // "<key>_any" words the error without its field, for when the server did not report one.
   const template = (!state.field && errors[`${state.error}_any`]) || errors[state.error] || t.errors.generic;
   const fieldKey = state.field?.split('.')[0] ?? '';
-  const field = (t.fields as Record<string, string>)[fieldKey] ?? state.field ?? '';
-  return fmt(template, { field });
+  const field = state.label ?? (t.fields as Record<string, string>)[fieldKey] ?? state.field ?? '';
+  return fmt(template, { field, limit: (state.limit ?? 0).toLocaleString('en-US') });
 }
 
 /**
@@ -103,7 +134,8 @@ export function FormFeedback({ state, success, t }: { state: ActionState; succes
   const ref = useRef<HTMLParagraphElement>(null);
   // It goes under the button: in a long form, on a phone above all, that is below what the person is looking at.
   useEffect(() => { if (state.at) ref.current?.scrollIntoView({ block: 'nearest' }); }, [state.at]);
-  if (!state.at) return <div aria-live="polite" className="sr-only" />;
+  // The field itself already says it.
+  if (!state.at || state.shown) return <div aria-live="polite" className="sr-only" />;
   if (state.ok) {
     return success ? (
       <p ref={ref} role="status" aria-live="polite" className="mt-3 scroll-my-4 rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700">{success}</p>
@@ -126,36 +158,58 @@ export function SubmitButton({ children, className = 'btn-primary', pendingLabel
   );
 }
 
+type ControlProps = { id: string; required?: boolean; 'aria-invalid'?: true; 'aria-describedby'?: string };
+
+/** Label, help and error of one control. `children` puts on the control what ties it to them. */
+export function FieldBox({ label, note, required, help, className, children }: {
+  label: string; note?: ReactNode; required?: boolean; help?: string; className?: string; children: (control: ControlProps) => ReactNode;
+}) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [reason, setReason] = useState(''); // why the server refused it, until the person changes it or sends the form again
+  useEffect(() => {
+    const el = box.current;
+    const hear = (event: Event) => { event.preventDefault(); setReason((event as CustomEvent<string>).detail); };
+    el?.addEventListener(REFUSED, hear);
+    return () => el?.removeEventListener(REFUSED, hear);
+  }, []);
+  const describedBy = [reason && `${id}-error`, help && `${id}-help`].filter(Boolean).join(' ');
+  return (
+    <div ref={box} className={className} onInput={() => setReason('')}>
+      <label htmlFor={id} className="label">
+        {label}{required ? <span className="text-danger-600" aria-hidden> *</span> : note}
+      </label>
+      {children({ id, required, 'aria-invalid': reason ? true : undefined, 'aria-describedby': describedBy || undefined })}
+      {reason && <p id={`${id}-error`} role="alert" className="mt-1 text-sm font-medium text-danger-700">{reason}</p>}
+      {help && <p id={`${id}-help`} className="help">{help}</p>}
+    </div>
+  );
+}
+
 type FieldProps = {
   label: string; name: string; help?: string; required?: boolean; className?: string;
-} & ({ as?: 'input'; type?: string; defaultValue?: string | number | null; placeholder?: string; min?: number | string; max?: number | string; step?: number | string; autoComplete?: string; maxLength?: number; inputMode?: 'numeric' | 'decimal' | 'email' | 'url' | 'text'; pattern?: string }
-  | { as: 'textarea'; defaultValue?: string | null; placeholder?: string; rows?: number; maxLength?: number }
+} & ({ as?: 'input'; type?: string; defaultValue?: string | number | null; placeholder?: string; min?: number | string; max?: number | string; step?: number | string; autoComplete?: string; minLength?: number; maxLength?: number; inputMode?: 'numeric' | 'decimal' | 'email' | 'url' | 'text'; pattern?: string }
+  | { as: 'textarea'; defaultValue?: string | null; placeholder?: string; rows?: number; minLength?: number; maxLength?: number }
   | { as: 'select'; defaultValue?: string | null; options: { value: string; label: string }[]; placeholder?: string });
 
 export function Field(props: FieldProps) {
-  const id = useId();
-  const helpId = props.help ? `${id}-help` : undefined;
-  const { label, name, help, required, className = '' } = props;
+  const { label, name, help, required, className } = props;
   return (
-    <div className={className}>
-      <label htmlFor={id} className="label">
-        {label}{required && <span className="text-danger-600" aria-hidden> *</span>}
-      </label>
-      {props.as === 'textarea' ? (
-        <textarea id={id} name={name} className="textarea" defaultValue={props.defaultValue ?? ''} placeholder={props.placeholder}
-          rows={props.rows ?? 4} maxLength={props.maxLength} required={required} aria-describedby={helpId} />
+    <FieldBox label={label} help={help} required={required} className={className}>
+      {(control) => (props.as === 'textarea' ? (
+        <textarea {...control} name={name} className="textarea" defaultValue={props.defaultValue ?? ''} placeholder={props.placeholder}
+          rows={props.rows ?? 4} minLength={props.minLength} maxLength={props.maxLength} />
       ) : props.as === 'select' ? (
-        <select id={id} name={name} className="select" defaultValue={props.defaultValue ?? ''} required={required} aria-describedby={helpId}>
+        <select {...control} name={name} className="select" defaultValue={props.defaultValue ?? ''}>
           {props.placeholder !== undefined && <option value="">{props.placeholder}</option>}
           {props.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ) : (
-        <input id={id} name={name} className="input" type={props.type ?? 'text'} defaultValue={props.defaultValue ?? ''} placeholder={props.placeholder}
-          min={props.min} max={props.max} step={props.step} autoComplete={props.autoComplete} maxLength={props.maxLength} inputMode={props.inputMode}
-          pattern={props.pattern} title={props.pattern ? help : undefined} required={required} aria-describedby={helpId} />
-      )}
-      {help && <p id={helpId} className="help">{help}</p>}
-    </div>
+        <input {...control} name={name} className="input" type={props.type ?? 'text'} defaultValue={props.defaultValue ?? ''} placeholder={props.placeholder}
+          min={props.min} max={props.max} step={props.step} autoComplete={props.autoComplete} minLength={props.minLength} maxLength={props.maxLength}
+          inputMode={props.inputMode} pattern={props.pattern} title={props.pattern ? help : undefined} />
+      ))}
+    </FieldBox>
   );
 }
 

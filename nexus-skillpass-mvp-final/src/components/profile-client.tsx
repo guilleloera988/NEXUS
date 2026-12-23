@@ -38,7 +38,7 @@ export function OrganizationForm({ org }: { org: { id: string; kind: string; nam
   return (
     <ActionForm action={updateOrganization} className="space-y-4" success={t.common.saved}>
       <input type="hidden" name="organization_id" value={org.id} />
-      <Field label={org.kind === 'company' ? O.company.orgName : O.university.orgName} name="name" defaultValue={org.name} required maxLength={160}
+      <Field label={org.kind === 'company' ? O.company.orgName : O.university.orgName} name="name" defaultValue={org.name} required minLength={2} maxLength={160}
         help={org.verification_status === 'verified' ? t.organization.renameWarning : undefined} />
       <div className="grid gap-4 sm:grid-cols-2">
         {org.kind === 'company' ? (
@@ -103,7 +103,7 @@ export function ReportIncidentForm({ entityType, entityId }: { entityType: strin
       {entityId && <input type="hidden" name="entity_id" value={entityId} />}
       <Field as="select" label={t.dashboard.admin.cols.category} name="category" required defaultValue="incorrect_data"
         options={(['incorrect_data', 'misconduct', 'privacy', 'suspected_fraud', 'technical', 'other'] as const).map((c) => ({ value: c, label: t.enums.incidentCategory[c] }))} />
-      <Field as="textarea" label={t.common.description} name="description" required maxLength={2000} rows={3} />
+      <Field as="textarea" label={t.common.description} name="description" required minLength={10} maxLength={2000} rows={3} />
       <SubmitButton className="btn-outline btn-sm">{t.common.submit}</SubmitButton>
     </ActionForm>
   );

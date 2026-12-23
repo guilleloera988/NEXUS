@@ -95,9 +95,9 @@ export function SignupForm({ configured, captchaSiteKey = null, initialType, leg
             </div>
           </fieldset>
           )}
-          <Field label={t.auth.fullName} name="full_name" autoComplete="name" required maxLength={160} />
+          <Field label={t.auth.fullName} name="full_name" autoComplete="name" required minLength={2} maxLength={160} />
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />
-          <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required help={t.auth.passwordHint} />
+          <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required minLength={10} help={t.auth.passwordHint} />
           {legal ? <LegalConsent /> : <p className="text-xs text-ink-500">{t.auth.terms}</p>}
           {captcha.field}
           <SubmitButton className="btn-primary w-full" pendingLabel={t.auth.creating} disabled={!captcha.ready}>{t.auth.createAccount}</SubmitButton>
@@ -201,7 +201,7 @@ export function ResetForm() {
       <h1 className="text-2xl font-extrabold">{t.auth.resetTitle}</h1>
       <p className="mt-1 text-ink-500">{t.auth.resetSubtitle}</p>
       <form {...form} className="mt-6 space-y-4">
-        <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required help={t.auth.passwordHint} />
+        <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required minLength={10} help={t.auth.passwordHint} />
         <Field label={t.common.confirm} name="confirm" type="password" autoComplete="new-password" required />
         <SubmitButton className="btn-primary w-full">{t.auth.updatePassword}</SubmitButton>
         <FormFeedback state={state} t={t} success={t.auth.passwordUpdated} />

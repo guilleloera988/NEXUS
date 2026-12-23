@@ -37,7 +37,7 @@ export function OnboardingForm({ profile, lookups, declared, needsOrganization, 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t.auth.fullName} name="full_name" defaultValue={profile.full_name} required maxLength={160} />
             <Field label={role === 'company' ? O.company.contactTitle : O.university.contactTitle} name="headline" defaultValue={profile.headline} maxLength={160} />
-            <Field label={role === 'company' ? O.company.orgName : O.university.orgName} name="organization_name" required maxLength={160} className="sm:col-span-2" />
+            <Field label={role === 'company' ? O.company.orgName : O.university.orgName} name="organization_name" required minLength={2} maxLength={160} className="sm:col-span-2" />
             {role === 'company' ? (
               <>
                 <Field as="select" label={O.company.industry} name="industry" placeholder={t.common.select}

@@ -85,6 +85,7 @@ useFormAction(serverAction)   →  runAction()  →  zod.parse()  →  write('sp
 
 - `useFormAction` envía el formulario desde `onSubmit`: React vacía un `<form action={…}>` después de cada respuesta, también si el servidor la rechazó, y así se conserva lo escrito. `action` queda para navegadores sin JavaScript.
 - `runFromBrowser` convierte lo que no llega a ser respuesta (sin conexión, versión nueva de la app, cuerpo demasiado grande) en un mensaje como cualquier otro, en vez de cambiar la página por la de error.
+- Un valor rechazado se explica en su campo: `schemaError` (`src/lib/schema-error.ts`) dice qué regla de `schemas.ts` rompió, el navegador busca el control por su `name` (o `data-field` en los editores que mandan un JSON), usa la etiqueta que se ve en pantalla, lleva ahí el foco y `FieldBox` escribe el motivo bajo el control hasta que se corrige. Si no hay control que señalar, el mensaje queda junto al botón.
 - `ActionForm` (con campos) muestra el resultado junto al formulario; `QuickForm` (un botón y sus valores) y `ConfirmForm` (pregunta antes de borrar o quitar) lo dicen en el área de avisos (`notices.tsx`, en el *layout* raíz), que sobrevive al cuadro o renglón que desaparece con la respuesta.
 
 ## 5. Archivos de evidencia
