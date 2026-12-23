@@ -10,8 +10,14 @@ export const PERSONA_BUTTON = {
 export const ROLE_LABEL = { student: 'Estudiante', company: 'Empresa', supervisor: 'Supervisor', university: 'Universidad', admin: 'Admin AINDEV' } as const;
 export type Persona = keyof typeof PERSONA_BUTTON;
 
-/** Starts a fresh, isolated DEMO scenario as the given persona. */
+let visitors = 0;
+/**
+ * Starts a fresh, isolated DEMO scenario as the given persona. Each one is another visitor with an address of its own:
+ * from a single one the local DEMO admits 30 entries a minute (LIMITS.demoLocal), and a fast run makes more.
+ */
 export async function enterDemo(page: Page, persona: Persona) {
+  visitors += 1;
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': `10.0.${visitors >> 8}.${visitors & 255}` });
   await page.goto('/demo');
   await page.getByRole('button', { name: PERSONA_BUTTON[persona] }).click();
   await page.waitForURL('**/dashboard', { timeout: 120_000 });
