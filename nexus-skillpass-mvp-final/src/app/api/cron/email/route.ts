@@ -11,8 +11,9 @@ const digest = (value: string) => createHash('sha256').update(value).digest();
 const same = (a: string, b: string) => timingSafeEqual(digest(a), digest(b));
 
 /**
- * Safety net for e-mail notices: sends what the per-action dispatch left behind (vercel.json runs it daily).
- * With CRON_SECRET set, only Vercel's cron (which sends it as a bearer token) may call it; without it the
+ * Safety net for e-mail notices: sends what the per-action dispatch left behind (a vercel.json schedule runs it
+ * every 15 minutes).
+ * With CRON_SECRET set, only Vercel's scheduler (which sends it as a bearer token) may call it; without it the
  * route is open but can only send what is already due, a few times a minute. Answers how many messages went out.
  */
 export async function GET(request: NextRequest) {

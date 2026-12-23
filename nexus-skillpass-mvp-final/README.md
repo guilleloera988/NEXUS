@@ -164,7 +164,7 @@ Ver [QA-REPORT](docs/QA-REPORT.md) para la salida del último build.
 
 ## Deployment
 
-Objetivo: `https://skillpass.aindev.com.mx` en Vercel + Supabase. Guía completa (proyecto Supabase, variables, dominio, SSL, checks y cómo hospedar la DEMO interactiva): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Demo pública en **https://skillpass.aindev.com.mx** y **https://skillpass-demo.vercel.app** (Supabase de demo; detalle en [DEPLOYMENT §8](docs/DEPLOYMENT.md#8-despliegue-actual--demo-pública)).
+Producción: **https://skillpass.aindev.com.mx** en Vercel + Supabase, con usuarios reales. Guía completa (proyecto Supabase, variables, dominio, SSL, checks y cómo hospedar la DEMO interactiva): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Demo pública con datos ficticios en **https://demo.skillpass.aindev.com.mx** y **https://skillpass-demo.vercel.app** (Supabase de demo; detalle en [DEPLOYMENT §8](docs/DEPLOYMENT.md#8-despliegue-actual--demo-pública)).
 
 ## Demo
 
@@ -181,10 +181,9 @@ Objetivo: `https://skillpass.aindev.com.mx` en Vercel + Supabase. Guía completa
 
 ## Limitaciones conocidas
 
-- `skillpass.aindev.com.mx` sirve hoy la DEMO (datos ficticios); producción con usuarios reales requiere un proyecto Supabase productivo y `NEXUS_DEMO_MODE=off` (ver [docs/STATUS.md](docs/STATUS.md)).
-- El modo Supabase se verificó en un proyecto en la nube (FLOW 01–10 E2E contra la demo); falta SMTP propio y probar registro con confirmación por correo de punta a punta.
+- Producción (`skillpass.aindev.com.mx`, con su propio proyecto Supabase y `NEXUS_DEMO_MODE=off`) corre en planes gratuitos: Supabase Free no tiene respaldos diarios y Vercel Hobby no admite uso comercial (OI-01 en [docs/STATUS.md](docs/STATUS.md)).
+- Capacidad de correo en planes gratuitos: Resend envía 100 correos al día y Supabase Auth 30 por hora; un grupo grande que se registre a la vez necesita subirla antes (OI-14 en [docs/STATUS.md](docs/STATUS.md)).
 - La DEMO local necesita disco persistente (no corre en funciones serverless de Vercel); en Vercel se usa `NEXUS_DEMO_MODE=supabase` o `off`.
-- Sin envío de correos propios (sólo los de Supabase Auth); notificaciones dentro de la app.
 - Sin IA: el Skills Match es por reglas y se declara así.
 
 ## Roadmap

@@ -86,8 +86,11 @@ Cómo funciona: cada acción que termina bien envía, ya con la respuesta entreg
 por omisión 900): lo que se acumule mientras tanto llega junto en el siguiente. No se envía lo que la persona
 ya leyó en la plataforma, ni a cuentas DEMO, ni a direcciones sin confirmar, ni a quien apagó los avisos. Un
 envío rechazado se reintenta a los 2, 4, 8 y 16 minutos y se abandona al quinto intento; los avisos con más de
-3 días ya no se envían. `vercel.json` programa además `/api/cron/email` una vez al día (lo que permite el plan
-Hobby) para lo que haya quedado sin enviar; con Vercel Pro puede programarse cada pocos minutos.
+3 días ya no se envían. Para lo que haya quedado sin enviar, `vercel.json` llama además a `/api/cron/email` cada
+15 minutos (`schedules` de Vercel: en el plan Hobby es lo más seguido que se permite y cada llamada cae en algún
+momento de su ventana de 15 minutos), así que lo acumulado durante la espera de una persona sale, a más tardar,
+unos 30 minutos después. Hasta el 23 dic era una tarea diaria (`crons`, lo único que el plan Hobby permite con
+ellas) y en el ensayo general los últimos avisos de la noche llegaron hasta la mañana siguiente.
 
 Revisión rápida en la base (SQL Editor): `select status, error, count(*) from public.email_outbox group by 1, 2;`
 
