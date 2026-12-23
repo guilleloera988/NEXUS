@@ -5,6 +5,7 @@ import { AccountDataCard } from '@/components/account-data';
 import { StaffProfileForm, StudentProfileForm } from '@/components/profile-client';
 import { BrandMark } from '@/components/ui/brand';
 import { Avatar, Badge, Card, PageHeader, StatusBadge } from '@/components/ui/primitives';
+import { UniversityRequestStatus } from '@/components/university-status';
 import { competencyName, formatHours } from '@/lib/format';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
@@ -62,7 +63,7 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
     editing ? read<Lookups>('sp_lookups') : Promise.resolve(null),
   ]);
   // Databases without migration 20261103000001 have no membership verification.
-  const membership = editing ? await read<MyUniversity>('sp_my_university').catch(() => null) : null;
+  const membership = await read<MyUniversity>('sp_my_university').catch(() => null);
   const p = pass.profile;
   const verifiedIds = new Set(pass.verified_competencies.map((c) => c.id));
   // A declared skill that was later verified is shown only once, in the verified column.
@@ -80,6 +81,7 @@ export default async function ProfilePage({ searchParams }: PageProps<'/profile'
   return (
     <>
       <PageHeader title={P.title} subtitle={P.subtitle} actions={<Link href="/profile?edit=1" className="btn-dark"><Pencil className="size-4" aria-hidden /> {P.edit}</Link>} />
+      <UniversityRequestStatus membership={membership} t={t} className="mb-5" />
       <section className="card mb-6 grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_22rem]">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <Avatar name={p.full_name} size="xl" />

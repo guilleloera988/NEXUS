@@ -100,13 +100,16 @@ export function ActionForm({ action, children, className = '', success, notice, 
 }
 
 export function FormFeedback({ state, success, t }: { state: ActionState; success?: string; t: Messages }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  // It goes under the button: in a long form, on a phone above all, that is below what the person is looking at.
+  useEffect(() => { if (state.at) ref.current?.scrollIntoView({ block: 'nearest' }); }, [state.at]);
   if (!state.at) return <div aria-live="polite" className="sr-only" />;
   if (state.ok) {
     return success ? (
-      <p role="status" aria-live="polite" className="mt-3 rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700">{success}</p>
+      <p ref={ref} role="status" aria-live="polite" className="mt-3 scroll-my-4 rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700">{success}</p>
     ) : <div aria-live="polite" className="sr-only">{t.common.done}</div>;
   }
-  return <p role="alert" className="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{errorText(t, state)}</p>;
+  return <p ref={ref} role="alert" className="mt-3 scroll-my-4 rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{errorText(t, state)}</p>;
 }
 
 export function SubmitButton({ children, className = 'btn-primary', pendingLabel, name, value, disabled, form, describedBy }: {

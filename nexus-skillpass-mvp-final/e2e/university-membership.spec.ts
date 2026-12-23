@@ -30,6 +30,11 @@ test('a student choice waits for the university, which approves it from its dash
   await page.goto('/profile?edit=1');
   await expect(page.getByText(`Solicitud enviada a ${DEMO_UNIVERSITY}.`)).toBeVisible();
   await expect(page.getByLabel('Universidad', { exact: true })).toHaveValue('20000000-0000-4000-8000-000000000002');
+  // It also says so where the student will look, without opening the editor.
+  for (const path of ['/dashboard', '/profile']) {
+    await page.goto(path);
+    await expect(page.locator('main').getByText(`Solicitud enviada a ${DEMO_UNIVERSITY}. Mientras la revisa`)).toBeVisible();
+  }
 
   await switchTo(page, 'university');
   const requests = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Solicitudes de estudiantes (1)' }) });
@@ -43,6 +48,8 @@ test('a student choice waits for the university, which approves it from its dash
   await switchTo(page, 'student');
   await page.goto('/profile?edit=1');
   await expect(page.getByText('Tu universidad confirmó tu vinculación.')).toBeVisible();
+  await page.goto('/dashboard');
+  await expect(page.locator('main').getByText('Solicitud enviada a')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

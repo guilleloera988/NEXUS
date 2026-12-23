@@ -194,6 +194,17 @@ describe('the last step of the sign-up remembers the university link', () => {
     expect(without).not.toMatch(/<option value="[^"]+" selected=""/);
   });
 
+  it('then says where the request stands, until the university answers', async () => {
+    const { UniversityRequestStatus } = await import('@/components/university-status');
+    const show = (membership: MyUniversity | null) => renderToStaticMarkup(createElement(UniversityRequestStatus, { membership, t: dictionaries.es }));
+    const request = (status: 'pending' | 'rejected' | 'removed') => show({ university: null, request: { university_id: UNIVERSITY.id, name: UNIVERSITY.name, status, requested_at: '2026-12-22T00:00:00Z' } });
+    expect(request('pending')).toContain('Solicitud enviada a Demo University. Mientras la revisa');
+    expect(request('pending')).not.toContain('href');
+    expect(request('rejected')).toMatch(/Demo University no aprobó tu vinculación\..*href="\/profile\?edit=1"/);
+    expect(request('removed')).toContain('Demo University retiró tu vinculación.');
+    expect([show(null), show(NOBODY), show({ ...NOBODY, university: { id: UNIVERSITY.id, name: UNIVERSITY.name, verified_via: 'join_link' } })]).toEqual(['', '', '']);
+  });
+
   it('joins through it when the profile is saved, before anything else', async () => {
     jar.set('sp_join', { value: TOKEN });
     await expect(finish({ university_id: UNIVERSITY.id, join: TOKEN })).rejects.toThrow('NEXT_REDIRECT:/dashboard');

@@ -41,6 +41,7 @@ test('a refused form keeps what was written, and a saved list keeps the new opti
 
 test('evidence: a file over the limit is explained, a lost connection loses nothing, and saving is confirmed', async ({ page }) => {
   const errors = watchConsole(page);
+  await page.setViewportSize({ width: 412, height: 915 });
   await enterDemo(page, 'student');
   await page.goto(`${WORKSPACE}?tab=evidence`);
   await page.getByRole('button', { name: 'Agregar evidencia' }).click();
@@ -63,7 +64,8 @@ test('evidence: a file over the limit is explained, a lost connection loses noth
   await expect(tooLarge).toHaveCount(0);
   await page.context().setOffline(true);
   await save.click();
-  await expect(dialog.getByText('No pudimos conectar con SkillPass.')).toBeVisible();
+  // Under a long form, the message is brought into sight.
+  await expect(dialog.getByText('No pudimos conectar con SkillPass.')).toBeInViewport({ ratio: 1 });
   await expect(title).toHaveValue('Foto del área de trabajo');
   await page.context().setOffline(false);
   await save.click();

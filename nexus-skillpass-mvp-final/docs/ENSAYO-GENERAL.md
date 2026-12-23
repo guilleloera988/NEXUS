@@ -157,7 +157,7 @@ select (select count(*) from auth.users) as usuarios,
 3. **[T]** Onboarding: carrera `Ingeniería en Sistemas`, semestre, 3+ áreas de interés, «Habilidades declaradas»
    Automatización de procesos, Resolución de problemas y Python, disponibilidad, biografía breve, y marcar
    «Quiero aparecer en “Talento verificado” para empresas verificadas.» → «Guardar y continuar».
-   - ✓ En «Mi perfil» se lee «Solicitud enviada a ENSAYO Universidad AINDEV. Mientras la revisa, no apareces en su analítica…».
+   - ✓ En «Inicio» y en «Mi perfil» se lee «Solicitud enviada a ENSAYO Universidad AINDEV. Mientras la revisa, no apareces en su analítica…».
    - ✓ Todo se usa bien en el teléfono: sin desbordes ni botones tapados.
 4. **[T2]** Lo mismo (pasos 1–3) en una ventana privada, como `Ensayo Estudiante Dos`.
 5. **[U]** «Analítica» (su tablero) → «Solicitudes de estudiantes» → «Aprobar» a T y «Rechazar» a T2.
@@ -412,8 +412,8 @@ la base en nombre de la cuenta admin: su inicio de sesión con código de 6 díg
 **Resultado:** todas las fases terminaron, sin pantallas de error ni errores nuevos en Talent OS; los 16 correos
 esperados llegaron a la bandeja principal; la credencial se verificó sin sesión, por QR y con una implementación
 independiente de Open Badges (también revocada); la evidencia privada devolvió 404 a las cuentas ajenas. Al revisar
-además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 31 hallazgos (el número H17
-no se usó). Todos se corrigieron antes de abrir:
+además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 33 hallazgos (el número H17
+no se usó; H33 y H34 son de la segunda pasada). Todos se corrigieron antes de abrir:
 
 | # | Hallazgo | Corrección |
 |---|---|---|
@@ -436,5 +436,15 @@ no se usó). Todos se corrigieron antes de abrir:
 | H27 | Un archivo de más de 4.5 MB llevaba a una pantalla de error. | Se explica al elegirlo, antes de enviarlo. |
 | H31 | La credencial descargable redondeaba las horas (80.25 → 80.3). | Dos decimales, como en la plataforma. |
 | H32 | Los botones de un solo clic callaban cuando el servidor se negaba (p. ej. quitar a quien supervisa un reto abierto), y borrar o quitar no preguntaba. | Dicen siempre cómo les fue, y lo que no se puede deshacer pregunta antes (`QuickForm`, `ConfirmForm`). |
+| H33 | Quien terminaba su registro no veía en ningún lado que su universidad aún no la confirmaba, salvo al editar su perfil. | «Inicio» y «Mi perfil» lo dicen mientras la solicitud está pendiente, y si se rechaza. |
+| H34 | En un formulario largo, el mensaje de error quedaba bajo el botón, fuera de la vista del teléfono. | La pantalla se desplaza hasta el mensaje. |
 
 La base de datos cambió con la migración `20261223000001_rehearsal_findings.sql` ([DATABASE](DATABASE.md#migraciones)).
+
+**Segunda pasada (23 dic, con las correcciones desplegadas).** Una estudiante nueva entró por el enlace de la
+universidad en una computadora y confirmó su correo en otro dispositivo, que nunca vio el enlace: «Completa tu perfil»
+trajo la universidad y al guardar le llegó la solicitud. Después, desde un teléfono emulado y a las 10 de la noche:
+postulación, una foto de 6 MB, un envío sin conexión, evidencia, 2.25 horas con la fecha de hoy, validación con segundo
+factor, credencial, PDFs de una hoja, constancia, tablero, CSV en español y revocación. Todo salió como se esperaba,
+sin errores en el navegador ni avisos de la CSP. La constancia de la cuenta eliminada en la primera pasada ya sólo dice
+que se revocó.

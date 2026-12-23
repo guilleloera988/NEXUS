@@ -11,7 +11,7 @@ import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
-import type { AppErrorLog, PendingInvitation } from '@/lib/types';
+import type { AppErrorLog, MyUniversity, PendingInvitation } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -34,7 +34,9 @@ export default async function DashboardPage() {
   ) : null;
   switch (me.profile.role) {
     case 'student':
-      return <StudentDashboard me={me} t={t} locale={locale} data={await read('sp_student_dashboard')} />;
+      return <StudentDashboard me={me} t={t} locale={locale} data={await read('sp_student_dashboard')}
+        // Databases without migration 20261103000001 have no membership requests yet.
+        membership={me.profile.university_id ? null : await read<MyUniversity>('sp_my_university').catch(() => null)} />;
     case 'company':
     case 'supervisor':
       return <>{pending}<CompanyDashboard me={me} t={t} locale={locale} data={await read('sp_company_dashboard')} guide={guide} /></>;

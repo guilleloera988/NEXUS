@@ -3,9 +3,10 @@ import { ArrowRight, Award, BadgeCheck, Briefcase, CheckCircle2, Circle, Clock, 
 import { Badge, Card, EmptyState, PageHeader, ProgressBar, ProgressRing, StatCard, StatusBadge } from '@/components/ui/primitives';
 import { formatDate, formatHours, formatRelative } from '@/lib/format';
 import { fmt, type Locale, type Messages } from '@/lib/i18n';
-import type { ApplicationStatus, Match, Me, NotificationItem } from '@/lib/types';
+import type { ApplicationStatus, Match, Me, MyUniversity, NotificationItem } from '@/lib/types';
 import { NotificationLink } from '../notification-link';
 import { NotificationText } from '../notification-text';
+import { UniversityRequestStatus } from '../university-status';
 
 interface StudentDashboardData {
   stats: { active_challenges: number; completed_challenges: number; verified_vath: number; pending_vath: number; draft_vath: number; pending_validations: number; verified_competencies: number; credentials: number; open_applications: number };
@@ -24,7 +25,7 @@ const STEP_LINKS: Record<keyof StudentDashboardData['progress'], string> = {
   hours_verified: '/challenges?scope=participating', competency_verified: '/challenges?scope=participating', credential: '/my-skillpass', public: '/my-skillpass?tab=privacy',
 };
 
-export function StudentDashboard({ me, data, t, locale }: { me: Me; data: StudentDashboardData; t: Messages; locale: Locale }) {
+export function StudentDashboard({ me, data, membership, t, locale }: { me: Me; data: StudentDashboardData; membership: MyUniversity | null; t: Messages; locale: Locale }) {
   const S = t.dashboard.student;
   const active = data.assignments.find((a) => a.status === 'active');
   const steps = STEP_ORDER;
@@ -40,6 +41,7 @@ export function StudentDashboard({ me, data, t, locale }: { me: Me; data: Studen
           <Link href="/challenges" className={active ? 'btn-outline' : 'btn-primary'}>{S.explore}</Link>
         </>} />
 
+      <UniversityRequestStatus membership={membership} t={t} className="mb-5" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         <StatCard icon={<Target className="size-5" />} label={S.activeChallenges} value={data.stats.active_challenges} href="/challenges?scope=participating" />
         <StatCard icon={<Briefcase className="size-5" />} label={S.completedChallenges} value={data.stats.completed_challenges} />
