@@ -413,9 +413,9 @@ la base en nombre de la cuenta admin: su inicio de sesión con código de 6 díg
 **Resultado:** todas las fases terminaron, sin pantallas de error ni errores nuevos en Talent OS; los 16 correos
 esperados llegaron a la bandeja principal; la credencial se verificó sin sesión, por QR y con una implementación
 independiente de Open Badges (también revocada); la evidencia privada devolvió 404 a las cuentas ajenas. Al revisar
-además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 36 hallazgos (el número H17
-no se usó; H33 y H34 son de la segunda pasada, H35 y H36 los encontró una persona al recorrerlo como estudiante y
-H37 salió al repetir las pruebas).
+además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 37 hallazgos (el número H17
+no se usó; H33 y H34 son de la segunda pasada; H35, H36 y H38 los encontró una persona al recorrerlo como estudiante,
+el último ya en su teléfono; H37 salió al repetir las pruebas).
 Todos se corrigieron antes de abrir:
 
 | # | Hallazgo | Corrección |
@@ -444,6 +444,7 @@ Todos se corrigieron antes de abrir:
 | H35 | «Descargar mis datos» sólo entregaba un JSON, que una persona no puede leer. | «Ver y descargar mis datos» abre una página con todo en palabras, que se guarda como PDF; el JSON queda como opción para otros sistemas. |
 | H36 | «Revisa el campo: motivación.» no decía cuál campo era (en pantalla se llama «¿Por qué quieres participar?») ni qué le faltaba. | El mensaje sale junto al campo, con el nombre que se ve en pantalla y lo que pide («Escribe al menos 20 caracteres…»), en todos los formularios; lo muy corto lo detiene el propio navegador. |
 | H37 | Sólo en la demo: si la conexión se caía mientras cargaba la guía, una pantalla de error reemplazaba a la página. | La página sigue, sin la guía. |
+| H38 | **En el teléfono, el menú se abría recortado a la altura del encabezado**: no se podía ir de una página a otra. Estaba así desde el principio; la prueba no lo notaba porque le bastaba con poder tocar un enlace. | El menú se dibuja fuera del encabezado, cuyo desenfoque lo encerraba, y ocupa toda la pantalla. La prueba lo mide con cada tipo de cuenta. |
 
 La base de datos cambió con la migración `20261223000001_rehearsal_findings.sql` ([DATABASE](DATABASE.md#migraciones)).
 

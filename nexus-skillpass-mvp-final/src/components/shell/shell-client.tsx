@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity, AlertTriangle, Award, Bell, BookOpen, Briefcase, Building2, ChartColumn, CheckCircle2, ChevronDown, Home, LifeBuoy, List, LogOut, Menu,
   Plus, Shield, Target, User, Users, X,
@@ -115,8 +116,9 @@ export function MobileNav({ items, footer }: { items: NavItem[]; footer: React.R
       <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="btn-ghost px-2.5" aria-label={t.nav.openMenu} aria-expanded={open} aria-controls="mobile-nav">
         <Menu className="size-5" aria-hidden />
       </button>
-      {open && (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={t.nav.mainNav}>
+      {/* In the body, not here: the header's blur (backdrop-filter) would keep a fixed layer inside the header, 64 pixels high. */}
+      {open && createPortal(
+        <div className="no-print fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t.nav.mainNav}>
           <button type="button" tabIndex={-1} className="absolute inset-0 bg-ink-950/60 backdrop-blur-[2px]" aria-label={t.nav.closeMenu} onClick={() => setOpen(false)} />
           <div ref={panelRef} id="mobile-nav" className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-ink-950 shadow-2xl">
             <div className="flex h-16 items-center justify-between px-4">
@@ -126,8 +128,7 @@ export function MobileNav({ items, footer }: { items: NavItem[]; footer: React.R
             <nav className="flex-1 overflow-y-auto px-3 py-2"><NavList items={items} onNavigate={() => setOpen(false)} /></nav>
             <div className="border-t border-white/10 p-4">{footer}</div>
           </div>
-        </div>
-      )}
+        </div>, document.body)}
     </div>
   );
 }

@@ -60,6 +60,36 @@ for (const [persona, paths] of Object.entries(SCREENS) as [Persona, string[]][])
   });
 }
 
+/** The whole menu is in sight, from the top of the screen to the bottom: a click alone also works on a strip of it. */
+async function expectMenuInSight(page: Page) {
+  const nav = page.locator('#mobile-nav');
+  await expect(nav).toBeVisible();
+  const { height } = page.viewportSize()!;
+  const box = (await nav.boundingBox())!;
+  expect({ top: box.y, bottom: box.y + box.height }).toEqual({ top: 0, bottom: height });
+  const links = await nav.getByRole('link').all();
+  expect(links.length).toBeGreaterThan(5);
+  for (const link of links) await expect(link).toBeInViewport({ ratio: 1 });
+}
+
+test('every role sees its whole menu on a phone, also far down a page', async ({ page }) => {
+  test.setTimeout(240_000);
+  for (const persona of Object.keys(SCREENS) as Persona[]) {
+    await enterDemo(page, persona);
+    await page.getByRole('button', { name: 'Abrir menú' }).click();
+    await expectMenuInSight(page);
+    await page.locator('#mobile-nav').getByRole('button', { name: 'Cerrar menú' }).click();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByRole('button', { name: 'Abrir menú' }).click();
+    await expectMenuInSight(page);
+    await page.keyboard.press('Escape');
+    // The person's own menu, at the other end of the header.
+    await page.getByRole('button', { name: 'Menú de usuario' }).click();
+    for (const item of await page.getByRole('menuitem').all()) await expect(item).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('the menu works on a phone', async ({ page }) => {
   const errors = watchConsole(page);
   await enterDemo(page, 'student');
