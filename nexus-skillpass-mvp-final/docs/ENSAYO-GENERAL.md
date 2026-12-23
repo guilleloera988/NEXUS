@@ -187,7 +187,7 @@ select (select count(*) from auth.users) as usuarios,
    «Tarea relacionada», «Entregable relacionado», «Competencias que demuestra», y marcar «Permitir mostrarla en mi
    SkillPass público cuando sea aprobada» → guardar.
    - ✓ «Evidencia guardada como borrador…» (el aviso aparece abajo, sobre la página); «Abrir archivo» muestra el PDF.
-   - ✓ Una foto de más de 4 MB se rechaza al elegirla, con su peso y qué hacer, sin perder lo escrito.
+   - ✓ Una foto de más de 4 MB (casi cualquiera de un teléfono) se reduce sola y se dice cuánto; otro archivo así de grande se rechaza al elegirlo, con su peso y qué hacer, sin perder lo escrito.
    - ✓ **[antivirus]** Subir también el archivo EICAR: se rechaza y la actividad del reto dice «intentó subir un
      archivo con virus (el antivirus lo bloqueó)».
 3. **[T]** Pestaña «VATH» → «Registrar VATH»: fecha de hoy, actividad, descripción, «Horas aplicadas» 2, la tarea
@@ -393,7 +393,7 @@ Hallazgos: uno por renglón, con el paso, qué se esperaba, qué pasó, la «Ref
 | El código de 6 dígitos no entra | La hora del teléfono debe ser automática; el código cambia cada 30 s. |
 | No deja publicar el reto | El panel «Ciclo de vida» dice qué falta; la organización debe estar verificada y el supervisor ser de su equipo. |
 | T no puede aplicar | Perfil incompleto, el reto no está en «Convocatoria abierta» o ya no hay lugares. |
-| No sube la evidencia | Más de 4 MB, tipo no admitido, o falta la tarea («Antes de agregar evidencia, crea en la pestaña Tareas…»). |
+| No sube la evidencia | Más de 4 MB (las fotos se reducen solas), tipo no admitido, o falta la tarea («Antes de agregar evidencia, crea en la pestaña Tareas…»). |
 | «No pudimos conectar con SkillPass…» | Se perdió la conexión al enviar: lo escrito sigue ahí. Revisar la red y enviar otra vez. |
 | «SkillPass se actualizó mientras tenías esta página abierta…» | Hubo un despliegue: copiar lo escrito, recargar y enviar. |
 | «No tienes borradores pendientes de enviar.» o «Vincula evidencia al registro: …» | Sólo se envía lo que está en borrador, y cada registro de horas necesita una evidencia vinculada: editar el registro y marcarla. |
@@ -433,7 +433,7 @@ no se usó; H33 y H34 son de la segunda pasada). Todos se corrigieron antes de a
 | H24 | El tablero del piloto contaba constancias que ya no estaban en firme. | Cuenta sólo las vigentes y marca «Desactualizada» (`sp_university_pilot`). |
 | H25 | **La constancia de una cuenta eliminada seguía mostrando sus datos** a quien tuviera el código. | Ya sólo dice que se revocó (`sp_public_hour_certificate`, [SECURITY H-7](SECURITY.md#6-supabase-advisors-y-revisión-de-seguridad-78-oct-2026)). |
 | H26 | Una lista volvía a su valor anterior después de guardar. | Conserva lo guardado. |
-| H27 | Un archivo de más de 4.5 MB llevaba a una pantalla de error. | Se explica al elegirlo, antes de enviarlo. |
+| H27 | Un archivo de más de 4.5 MB, como muchas fotos de teléfono, llevaba a una pantalla de error. | Las fotos se reducen solas en el teléfono (una de 14 MB queda en menos de 1 MB, derecha y sin su ubicación); los demás archivos se explican al elegirlos, antes de enviarlos. |
 | H31 | La credencial descargable redondeaba las horas (80.25 → 80.3). | Dos decimales, como en la plataforma. |
 | H32 | Los botones de un solo clic callaban cuando el servidor se negaba (p. ej. quitar a quien supervisa un reto abierto), y borrar o quitar no preguntaba. | Dicen siempre cómo les fue, y lo que no se puede deshacer pregunta antes (`QuickForm`, `ConfirmForm`). |
 | H33 | Quien terminaba su registro no veía en ningún lado que su universidad aún no la confirmaba, salvo al editar su perfil. | «Inicio» y «Mi perfil» lo dicen mientras la solicitud está pendiente, y si se rechaza. |
@@ -446,5 +446,5 @@ universidad en una computadora y confirmó su correo en otro dispositivo, que nu
 trajo la universidad y al guardar le llegó la solicitud. Después, desde un teléfono emulado y a las 10 de la noche:
 postulación, una foto de 6 MB, un envío sin conexión, evidencia, 2.25 horas con la fecha de hoy, validación con segundo
 factor, credencial, PDFs de una hoja, constancia, tablero, CSV en español y revocación. Todo salió como se esperaba,
-sin errores en el navegador ni avisos de la CSP. La constancia de la cuenta eliminada en la primera pasada ya sólo dice
+sin errores en el navegador ni avisos de la CSP; los avisos por correo llegaron agrupados, también el de la revocación. La constancia de la cuenta eliminada en la primera pasada ya sólo dice
 que se revocó.

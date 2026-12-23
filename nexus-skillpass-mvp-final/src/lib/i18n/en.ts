@@ -523,11 +523,12 @@ const en: Messages = {
     },
     evidence: {
       title: 'Evidence', add: 'Add evidence', empty: 'No evidence yet', emptyText: 'Upload files or add links that back your work.',
-      source: 'Evidence type', uploadFile: 'Upload file', addLink: 'Add link', file: 'File', fileHelp: 'PDF, images, Office, CSV, TXT or ZIP. Max {mb} MB.',
+      source: 'Evidence type', uploadFile: 'Upload file', addLink: 'Add link', file: 'File', fileHelp: 'PDF, images, Office, CSV, TXT or ZIP. Max {mb} MB; larger photos are reduced automatically.',
       url: 'URL (https)', urlHelp: 'Repository, presentation, video or online document.', kind: 'Evidence class', deliverable: 'Related deliverable',
       task: 'Related task', competencies: 'Competencies it demonstrates', makePublic: 'Allow showing it on my public SkillPass once approved',
       publicNotAllowed: 'This challenge does not allow publishing evidence.', version: 'v{n}', newVersion: 'Upload new version', mine: 'Mine', team: 'Team',
       reviewComment: 'Reviewer comment', openFile: 'Open file', openLink: 'Open link', added: 'Evidence saved as a draft. Submit it from the Validation tab when it is ready.',
+      shrinking: 'Reducing the photo so it can be uploaded…', shrunk: 'We reduced the photo from {from} to {to} so it can be uploaded. The original on your device stays the same.',
       tooLarge: 'That file is {size} and the maximum is {mb} MB. Make it smaller (for example, save the photo at medium size) or upload it to your cloud and add the link.', deleteConfirm: 'Delete draft',
       deleteText: 'Delete the draft “{title}”? If it has a file, it is deleted too.', deleted: 'Draft deleted.',
       filterAll: 'All', public: 'Public', private: 'Private', by: 'by {name}',

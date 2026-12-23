@@ -89,6 +89,7 @@ useFormAction(serverAction)   →  runAction()  →  zod.parse()  →  write('sp
 
 ## 5. Archivos de evidencia
 
+- Antes de enviar, el navegador revisa el tamaño (Vercel responde 413 a más de 4.5 MB sin llegar a la app) y reduce las fotos que lo pasan (`src/lib/shrink-photo.ts`: JPEG de hasta 2560 px, sin metadatos).
 - Subida por Server Action: tamaño (`MAX_UPLOAD_MB`), lista blanca MIME, verificación por *magic numbers* y nombre seguro. Ruta: `<estudiante>/<reto>/<aleatorio>-<nombre>`.
 - Supabase: bucket privado `evidence` con políticas (sólo carpeta propia y reto activo; lectura según visibilidad de la evidencia; lectura anónima sólo de evidencia publicada en una credencial vigente).
 - DEMO: disco local del escenario con protección contra *path traversal*.

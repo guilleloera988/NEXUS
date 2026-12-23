@@ -1,3 +1,5 @@
+import { randomFillSync } from 'node:crypto';
+import { PNG } from 'pngjs';
 import { expect, test, type Page } from '@playwright/test';
 import { SAMPLE_PDF, enterDemo, switchTo, watchConsole } from './helpers';
 
@@ -39,6 +41,34 @@ test('a refused form keeps what was written, and a saved list keeps the new opti
   expect(errors).toEqual([]);
 });
 
+test('a photo over the limit is made lighter on the phone and uploads', async ({ page }) => {
+  const errors = watchConsole(page);
+  await enterDemo(page, 'student');
+  await page.goto(`${WORKSPACE}?tab=evidence`);
+  await page.getByRole('button', { name: 'Agregar evidencia' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Agregar evidencia' });
+  const file = dialog.locator('input[type="file"]');
+  await dialog.getByLabel('Título').fill('Foto de la línea de producción');
+  // Noise barely compresses: 1700 × 1300 points weigh more than 6 MB.
+  const photo = new PNG({ width: 1700, height: 1300 });
+  randomFillSync(photo.data);
+  for (let i = 3; i < photo.data.length; i += 4) photo.data[i] = 255;
+  const png = PNG.sync.write(photo, { colorType: 2 });
+  expect(png.length).toBeGreaterThan(6 * 1024 * 1024);
+  await file.setInputFiles({ name: 'linea 3.png', mimeType: 'image/png', buffer: png });
+  await expect(dialog.getByText(/^Redujimos la foto de 6\.\d MB a [\d.]+ MB para poder subirla\./)).toBeVisible();
+  expect(await file.evaluate((el: HTMLInputElement) => el.files?.[0]?.name)).toBe('linea 3.jpg');
+  await dialog.getByLabel('Tarea relacionada').selectOption({ label: 'Construir el prototipo del cotizador' });
+  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await expect(dialog).toBeHidden();
+  const item = page.getByRole('listitem').filter({ hasText: 'Foto de la línea de producción' });
+  const saved = await page.request.get((await item.getByRole('link', { name: 'Abrir archivo' }).getAttribute('href'))!);
+  expect(saved.status()).toBe(200);
+  expect(saved.headers()['content-type']).toContain('image/jpeg');
+  expect((await saved.body()).length).toBeLessThan(4 * 1024 * 1024);
+  expect(errors).toEqual([]);
+});
+
 test('evidence: a file over the limit is explained, a lost connection loses nothing, and saving is confirmed', async ({ page }) => {
   const errors = watchConsole(page);
   await page.setViewportSize({ width: 412, height: 915 });
@@ -52,7 +82,7 @@ test('evidence: a file over the limit is explained, a lost connection loses noth
   await title.fill('Foto del área de trabajo');
   await dialog.getByLabel('Tarea relacionada').selectOption({ label: 'Construir el prototipo del cotizador' });
 
-  // A phone photo easily weighs more than the 4 MB a request can carry: said here, not by an error page.
+  // More than the 4 MB a request can carry, and not a photo that can be made lighter: said here, not by an error page.
   await file.setInputFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(6 * 1024 * 1024)]) });
   const tooLarge = dialog.getByRole('alert').filter({ hasText: 'Ese archivo pesa 6.0 MB y el máximo es 4 MB.' });
   await expect(tooLarge).toBeVisible();

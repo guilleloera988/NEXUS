@@ -91,7 +91,7 @@ Accesos: «Ayuda» en la navegación de estudiantes, empresas, supervisores y un
 - Errores traducidos por campo/clave; `error.tsx` y `global-error.tsx` con reintento; `not-found.tsx` de marca.
 - Mensajes de éxito con `aria-live`; botones con estado de envío; redirecciones con `?done=1` / `?submitted=1` para no perder la confirmación.
 - **Avisos sobre la página**: cuando el formulario, el cuadro o el renglón desaparece con la respuesta, la confirmación sale abajo, sobre la página (9 s; se detiene al señalarla y se puede cerrar). Ahí mismo se explica por qué se rechazó un botón de un solo clic.
-- **Nada de lo escrito se pierde**: un formulario rechazado se queda como estaba y la pantalla se desplaza hasta el mensaje. Sin conexión: «No pudimos conectar con SkillPass…»; tras un despliegue: «SkillPass se actualizó mientras tenías esta página abierta…»; un archivo de más de 4 MB se explica al elegirlo.
+- **Nada de lo escrito se pierde**: un formulario rechazado se queda como estaba y la pantalla se desplaza hasta el mensaje. Sin conexión: «No pudimos conectar con SkillPass…»; tras un despliegue: «SkillPass se actualizó mientras tenías esta página abierta…»; una foto de más de 4 MB se reduce sola en el dispositivo y se dice cuánto; otro archivo así de grande se explica al elegirlo.
 - **Antes de borrar o quitar** (tarea, registro de horas, borrador de evidencia, miembro del equipo, estudiante, postulación, enlace de registro) se pregunta y se dice qué pasará.
 - Notificaciones en la campana y en `/notifications` (aplicación recibida/decidida, asignación, validación solicitada/completada, credencial emitida/revocada, invitaciones).
 

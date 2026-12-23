@@ -8,6 +8,7 @@ import { LINK_KINDS } from '@/lib/constants';
 import { competencyName, formatBytes, formatHours, localToday } from '@/lib/format';
 import { fmt, plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 import type { Competency, Deliverable, Evidence, Task, VathEntry } from '@/lib/types';
 import { ActionForm, Checkbox, Field, SubmitButton } from '../ui/form';
 import { Dialog } from '../ui/interactive';
@@ -106,28 +107,44 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
 }
 
 /**
- * The evidence file. One over the limit is refused here, before sending it: Vercel answers requests over 4.5 MB
- * itself (413), so the server action never gets to explain it. Phone photos often weigh more than that.
+ * The evidence file. The limit is checked here, before sending it: Vercel answers requests over 4.5 MB itself (413), so
+ * the server action never gets to explain it. Phone photos often weigh more than that: they are replaced by a lighter copy.
  */
 function FileField({ maxMb }: { maxMb: number }) {
   const { t } = useI18n();
   const E = t.workspace.evidence;
   const id = useId();
-  const [problem, setProblem] = useState('');
-  const check = (input: HTMLInputElement) => {
+  const [note, setNote] = useState<{ tone: 'busy' | 'done' | 'problem'; text: string } | null>(null);
+  const check = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
-    const text = file && file.size > maxMb * 1024 * 1024 ? fmt(E.tooLarge, { size: formatBytes(file.size), mb: maxMb }) : '';
-    input.setCustomValidity(text);
-    setProblem(text);
+    const max = maxMb * 1024 * 1024;
+    // While there is something to say about it, the browser does not let the form go either.
+    const say = (tone: 'busy' | 'done' | 'problem', text: string) => { input.setCustomValidity(tone === 'done' ? '' : text); setNote({ tone, text }); };
+    if (!file || file.size <= max) { input.setCustomValidity(''); setNote(null); return; }
+    say('busy', E.shrinking);
+    const copy = await shrinkPhoto(file, max);
+    if (input.files?.[0] !== file) return; // another file was chosen in the meantime
+    try {
+      if (!copy) throw new Error('no copy');
+      const files = new DataTransfer();
+      files.items.add(copy);
+      input.files = files.files;
+      say('done', fmt(E.shrunk, { from: formatBytes(file.size), to: formatBytes(copy.size) }));
+    } catch {
+      say('problem', fmt(E.tooLarge, { size: formatBytes(file.size), mb: maxMb }));
+    }
   };
   return (
     <div>
       <label htmlFor={id} className="label">{E.file}<span className="text-danger-600" aria-hidden> *</span></label>
       <input id={id} name="file" type="file" required className="input file:mr-3 file:rounded-lg file:border-0 file:bg-ink-950 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
-        accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.zip,.pptx,.docx,.xlsx,.doc,.ppt,.xls" onChange={(e) => check(e.currentTarget)}
-        aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-p` : `${id}-h`} />
-      {problem ? <p id={`${id}-p`} role="alert" className="mt-1 text-sm font-medium text-danger-700">{problem}</p>
-        : <p id={`${id}-h`} className="help">{fmt(E.fileHelp, { mb: maxMb })}</p>}
+        accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.zip,.pptx,.docx,.xlsx,.doc,.ppt,.xls" onChange={(e) => void check(e.currentTarget)}
+        aria-invalid={note?.tone === 'problem' ? true : undefined} aria-describedby={`${id}-h`} />
+      <div id={`${id}-h`}>
+        {note?.tone === 'problem' ? <p role="alert" className="mt-1 text-sm font-medium text-danger-700">{note.text}</p>
+          : note ? <p role="status" className={`mt-1 text-sm font-medium ${note.tone === 'done' ? 'text-success-700' : 'text-ink-600'}`}>{note.text}</p>
+            : <p className="help">{fmt(E.fileHelp, { mb: maxMb })}</p>}
+      </div>
     </div>
   );
 }

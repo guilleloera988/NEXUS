@@ -523,11 +523,12 @@ const es = {
     },
     evidence: {
       title: 'Evidencias', add: 'Agregar evidencia', empty: 'Aún no hay evidencias', emptyText: 'Sube archivos o agrega enlaces que respalden tu trabajo.',
-      source: 'Tipo de evidencia', uploadFile: 'Subir archivo', addLink: 'Agregar enlace', file: 'Archivo', fileHelp: 'PDF, imágenes, Office, CSV, TXT o ZIP. Máximo {mb} MB.',
+      source: 'Tipo de evidencia', uploadFile: 'Subir archivo', addLink: 'Agregar enlace', file: 'Archivo', fileHelp: 'PDF, imágenes, Office, CSV, TXT o ZIP. Máximo {mb} MB; las fotos más grandes se reducen solas.',
       url: 'URL (https)', urlHelp: 'Repositorio, presentación, video o documento en línea.', kind: 'Clase de evidencia', deliverable: 'Entregable relacionado',
       task: 'Tarea relacionada', competencies: 'Competencias que demuestra', makePublic: 'Permitir mostrarla en mi SkillPass público cuando sea aprobada',
       publicNotAllowed: 'Este reto no permite publicar evidencia.', version: 'v{n}', newVersion: 'Subir nueva versión', mine: 'Mías', team: 'Del equipo',
       reviewComment: 'Comentario del revisor', openFile: 'Abrir archivo', openLink: 'Abrir enlace', added: 'Evidencia guardada como borrador. Envíala desde la pestaña Validación cuando esté lista.',
+      shrinking: 'Reduciendo la foto para poder subirla…', shrunk: 'Redujimos la foto de {from} a {to} para poder subirla. La original sigue igual en tu dispositivo.',
       tooLarge: 'Ese archivo pesa {size} y el máximo es {mb} MB. Redúcelo (por ejemplo, guarda la foto en tamaño mediano) o súbelo a tu nube y agrega el enlace.', deleteConfirm: 'Eliminar borrador',
       deleteText: '¿Eliminar el borrador «{title}»? Si tiene un archivo, también se borra.', deleted: 'Borrador eliminado.',
       filterAll: 'Todas', public: 'Pública', private: 'Privada', by: 'por {name}',
