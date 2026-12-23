@@ -464,3 +464,8 @@ que se revocó.
 postuló, agregó una imagen y 4 horas, y las envió a validación; las aprobó la cuenta de supervisor de ensayo. Vio su
 credencial en su teléfono: el QR, leído de una captura de su pantalla, lleva a la verificación pública, que dice
 «Credencial válida».
+
+**Limpieza (23 dic).** Con §13: corrida en seco, borrado de los 4 archivos de Storage y `--apply`. Se fueron las 2
+organizaciones de ensayo, 8 cuentas (una ya eliminada desde la app), 2 retos, 4 credenciales, 2 constancias y 1
+incidente. Lo demás quedó igual, las protecciones de inmutabilidad volvieron a encenderse y la bitácora guarda la entrada
+`rehearsal_cleanup`. El captcha se encendió después, así que ninguna pasada lo recorrió.
