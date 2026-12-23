@@ -187,6 +187,13 @@ export function ForgotForm({ configured, captchaSiteKey = null }: { configured: 
           <SubmitButton className="btn-primary w-full" disabled={!captcha.ready}>{t.auth.sendLink}</SubmitButton>
           <FormFeedback state={state} t={t} success={t.auth.linkSent} />
         </form>
+        {/* Shown to everyone alike, so it says nothing about the account; someone without one was left waiting for an e-mail. */}
+        {state.ok && (
+          <div className="mt-4 rounded-xl bg-ink-50 p-4 text-sm text-ink-700">
+            <p>{t.auth.linkMissing}</p>
+            <p className="mt-2">{t.auth.linkNoAccount} <Link href="/signup" className="link">{t.auth.createAccount}</Link></p>
+          </div>
+        )}
         <p className="mt-6 text-center text-sm"><Link href="/login" className="link">{t.auth.signIn}</Link></p>
       </div>
     </>

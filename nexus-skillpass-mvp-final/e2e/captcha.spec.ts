@@ -184,8 +184,12 @@ test.describe('with a site key', () => {
     await expect(submit).toBeDisabled();
     const token = await turnstile(page).solve();
     await submit.click();
-    await expect(page.getByText('Si el correo existe, recibirás un enlace en unos minutos.')).toBeVisible();
+    await expect(page.getByText('Si hay una cuenta con ese correo, te llegará un enlace en unos minutos.')).toBeVisible();
     expect(await authCalls(request, email)).toEqual([{ path: '/auth/v1/recover', grant: null, email, token }]);
+    // Whoever has no account with that address is not left waiting for an e-mail that will never come.
+    await expect(page.getByText('¿No te llega? Revisa Spam', { exact: false })).toBeVisible();
+    await page.getByRole('main').getByRole('link', { name: 'Crear cuenta' }).click();
+    await expect(page).toHaveURL(/\/signup$/);
   });
 
   test('sign-up sends its token', async ({ page, request }) => {

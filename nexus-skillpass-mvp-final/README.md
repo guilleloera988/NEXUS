@@ -148,7 +148,7 @@ El modo Supabase crea las 16 cuentas ficticias con la Admin API, ejecuta `supaba
 |---|---|---|
 | `npm run lint` | ESLint (Next + React hooks) | 0 errores, 0 warnings |
 | `npm run typecheck` | `next typegen` + `tsc --noEmit` estricto | OK |
-| `npm test` | Unitarias y de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage, regresiones de la revisión de seguridad y la limpieza del ensayo general) en PGlite | 429/429 (23 dic) |
+| `npm test` | Unitarias y de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage, regresiones de la revisión de seguridad y la limpieza del ensayo general) en PGlite | 430/430 (23 dic) |
 | `npm run test:pg` | Las pruebas de base de datos, de Storage y de la limpieza del ensayo general sobre **PostgreSQL real** (levanta un cluster temporal o usa `TEST_DATABASE_URL`) | 161/161 en PG 16 (23 dic; la corrida previa en PG 17.11, imagen de Supabase, fue con 39 pruebas) |
 | `npm run test:e2e` | Playwright: FLOW 01–10 por la UI real (incl. decodificación del QR), seguridad, incidentes, demo guiada de 9 pasos y móvil; con `E2E_SUPABASE=1` además registro/login reales | 16/16 en DEMO local (+3 que requieren Supabase) · 17/17 contra Supabase local (2 oct) · contra la demo en la nube ver [QA-REPORT](docs/QA-REPORT.md) |
 

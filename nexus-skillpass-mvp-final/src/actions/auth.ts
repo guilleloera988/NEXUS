@@ -12,7 +12,8 @@ import { SIGNUP_EMAIL_COOKIE } from '@/lib/server/auth-cookies';
 import { read, requireSession, write } from '@/lib/server/backend';
 import { appOrigin, supabaseConfig } from '@/lib/server/env';
 import { captchaToken } from '@/lib/server/captcha';
-import { AppError, isAuthRateLimit, isCaptchaFailure } from '@/lib/server/errors';
+import { currentRequestContext, reportError } from '@/lib/server/error-log';
+import { AppError, isAuthRateLimit, isCaptchaFailure, isMailFailure } from '@/lib/server/errors';
 import { LIMITS, clientNetwork, emailIdentity, limitAttempts, recordAttempts } from '@/lib/server/rate-limit';
 import { supabaseServer } from '@/lib/server/supabase';
 import { forgotSchema, loginSchema, resetSchema, signupSchema } from '@/lib/schemas';
@@ -45,6 +46,11 @@ async function origin() {
   const host = h.get('x-forwarded-host') ?? h.get('host');
   const proto = h.get('x-forwarded-proto') ?? 'http';
   return appOrigin(host ? `${proto}://${host}` : null);
+}
+
+/** A message that never went out is for AINDEV to see (Talent OS → Errores): the person can do nothing about it. */
+async function reportMailFailure(kind: 'sign-up' | 'confirmation' | 'recovery', error: { status?: number; message: string } | null) {
+  if (error && isMailFailure(error)) reportError(new Error(`Supabase Auth could not send the ${kind} e-mail: ${error.message}`), { source: 'action', ...(await currentRequestContext()) });
 }
 
 export async function login(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -114,6 +120,7 @@ export async function signup(_prev: ActionState, fd: FormData): Promise<ActionSt
       // Supabase rolls the sign-up back when the confirmation e-mail can't be sent (SMTP down or
       // misconfigured); say so instead of blaming the visitor's data.
       console.error('[skillpass] sign-up rejected by Supabase Auth', error.status ?? '', error.code ?? '');
+      await reportMailFailure('sign-up', error);
       if (isCaptchaFailure(error)) throw new AppError('captcha_failed', 400);
       if (/password/i.test(error.message)) throw new AppError('weak_password', 400);
       if (error.code === 'over_email_send_rate_limit' || /rate limit/i.test(error.message)) throw new AppError('email_rate_limited', 429);
@@ -155,6 +162,7 @@ export async function resendConfirmation(_prev: ActionState, fd: FormData): Prom
     });
     if (error) {
       console.error('[skillpass] confirmation resend rejected by Supabase Auth', error.status ?? '', error.code ?? '');
+      await reportMailFailure('confirmation', error);
       if (isCaptchaFailure(error)) throw new AppError('captcha_failed', 400);
       if (error.code === 'over_email_send_rate_limit' || error.status === 429) throw new AppError('email_rate_limited', 429);
       if ((error.status ?? 0) >= 500) throw new AppError('email_send_failed_resend', 503);
@@ -178,6 +186,7 @@ export async function forgotPassword(_prev: ActionState, fd: FormData): Promise<
     // A refused CAPTCHA says nothing about the account; otherwise the answer is identical whether or not the
     // account exists (no account enumeration).
     if (isCaptchaFailure(error)) throw new AppError('captcha_failed', 400);
+    await reportMailFailure('recovery', error);
     return { message: 'linkSent' };
   }, { revalidate: false });
 }

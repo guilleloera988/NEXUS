@@ -14,6 +14,7 @@ let calls: Call[] = [];
 let answer: AuthError | null = null;
 let attempts: AttemptCheck[] = [];
 let recorded: AttemptCheck[] = [];
+let reported: string[] = [];
 const jar = new Map<string, string>();
 
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
@@ -37,6 +38,7 @@ vi.mock('@/lib/server/rate-limit', async (importOriginal) => ({
   recordAttempts: async (checks: AttemptCheck[]) => { recorded.push(...checks); },
 }));
 vi.mock('@/lib/server/email', () => ({ scheduleEmailDispatch: () => undefined }));
+vi.mock('@/lib/server/error-log', () => ({ currentRequestContext: async () => ({}), reportError: (error: Error) => { reported.push(error.message); } }));
 const auth = (method: string, result: () => unknown) => async (...args: unknown[]) => {
   calls.push({ method, args });
   return { ...(result() as object), error: answer };
@@ -62,7 +64,7 @@ vi.mock('@/lib/server/backend', () => ({
 const SITE_KEY = '1x00000000000000000000AA';
 const env = { ...process.env };
 beforeEach(() => {
-  calls = []; answer = null; attempts = []; recorded = []; jar.clear();
+  calls = []; answer = null; attempts = []; recorded = []; reported = []; jar.clear();
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
   process.env.NEXT_PUBLIC_APP_URL = 'https://skillpass.test';
@@ -164,5 +166,26 @@ describe('CAPTCHA on (TURNSTILE_SITE_KEY set)', () => {
     // Recovery answers the same whether or not the account exists.
     answer = { status: 400, code: 'user_not_found', message: 'User not found' };
     expect(await actions.forgotPassword({ ok: false }, form({ email: 'nadie@example.com', captcha_token: 't' }))).toMatchObject({ ok: true, message: 'linkSent' });
+    expect(reported).toEqual([]);
+  });
+
+  it('an e-mail that Supabase cannot send reaches the error log, and recovery still answers the same', async () => {
+    const actions = await import('@/actions/auth');
+    const forgot = () => actions.forgotPassword({ ok: false }, form({ email: 'ana@example.com', captcha_token: 't' }));
+    answer = { status: 500, code: 'unexpected_failure', message: 'Error sending recovery email' };
+    expect(await forgot()).toMatchObject({ ok: true, message: 'linkSent' });
+    answer = { status: 429, code: 'over_email_send_rate_limit', message: 'email rate limit exceeded' };
+    expect(await forgot()).toMatchObject({ ok: true, message: 'linkSent' });
+    expect(reported).toEqual(['Supabase Auth could not send the recovery e-mail: Error sending recovery email', 'Supabase Auth could not send the recovery e-mail: email rate limit exceeded']);
+    // Asking twice within a minute is not a failure of the service.
+    reported = [];
+    answer = { status: 429, code: 'over_email_send_rate_limit', message: 'For security purposes, you can only request this after 41 seconds.' };
+    expect(await forgot()).toMatchObject({ ok: true, message: 'linkSent' });
+    expect(reported).toEqual([]);
+    answer = { status: 500, code: 'unexpected_failure', message: 'Error sending confirmation email' };
+    expect(await actions.signup({ ok: false }, form({ ...account, captcha_token: 't' }))).toMatchObject({ ok: false, error: 'email_send_failed' });
+    jar.set(SIGNUP_EMAIL_COOKIE, 'ana@example.com');
+    expect(await actions.resendConfirmation({ ok: false }, form({ captcha_token: 't' }))).toMatchObject({ ok: false, error: 'email_send_failed_resend' });
+    expect(reported).toEqual(['Supabase Auth could not send the sign-up e-mail: Error sending confirmation email', 'Supabase Auth could not send the confirmation e-mail: Error sending confirmation email']);
   });
 });

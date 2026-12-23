@@ -18,6 +18,10 @@ export const isAuthRateLimit = (error: { status?: number; code?: string } | null
 export const isCaptchaFailure = (error: { code?: string; message?: string } | null | undefined) =>
   error?.code === 'captcha_failed' || /captcha/i.test(error?.message ?? '');
 
+/** Supabase Auth could not hand a message over: the e-mail provider failed, or the project's allowance ran out. */
+export const isMailFailure = (error: { status?: number; message?: string } | null | undefined) =>
+  (error?.status ?? 0) >= 500 || /sending .*email|smtp|^email rate limit/i.test(error?.message ?? '');
+
 /**
  * Normalizes errors raised by PostgreSQL (PGlite or Supabase/PostgREST).
  * The RPC layer raises messages shaped "sp:<key>" with the field in DETAIL.
