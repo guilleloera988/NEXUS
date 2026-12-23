@@ -135,7 +135,12 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
     // The entry is in the page twice: as a list for phones and as a table.
     await expect(page.getByText('Levantamiento en planta').filter({ visible: true }).first()).toBeVisible();
 
-    await page.goto(`/workspace/${challengeId}?tab=validation`);
+    // The notice in «Resumen» leads to the tab that sends the work; it neither sends it nor sounds as if it did.
+    await page.goto(`/workspace/${challengeId}`);
+    await expect(page.getByText('Tienes trabajo sin enviar')).toBeVisible();
+    await expect(page.getByText('Enviar a validación')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Ir a la pestaña Validación' }).click();
+    await page.waitForURL(/tab=validation/);
     await page.getByRole('button', { name: 'Enviar a validación' }).click();
     await page.waitForURL(/submitted=1/);
     await expect(page.getByText('Enviado a validación.')).toBeVisible();

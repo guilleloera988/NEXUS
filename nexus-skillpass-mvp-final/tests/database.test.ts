@@ -2683,19 +2683,44 @@ describe('general rehearsal findings (December 2026)', () => {
     expect(byServerDay.map((r) => r.proname)).toEqual(['sp_legal_version_ok']);
   });
 
+  /**
+   * The period a credential would carry, in days from today: for a project planned from `start` to `end`, someone accepted
+   * on `joined`, late in the evening (already the next day in UTC), and verified `hours` on those days. Leaves no trace.
+   */
+  const period = async ({ start, end, joined, hours, voided = [] }: { start: number | null; end: number | null; joined: number; hours: number[]; voided?: number[] }) => {
+    const undo = new Error('undo');
+    let days: (number | null)[] = [];
+    await db.transaction(async (tx) => {
+      const today = "(now() at time zone 'America/Mexico_City')::date";
+      const [{ id: challenge }] = (await tx.query<{ id: string }>(`select id from public.challenges c where status = 'active'
+        and not exists(select 1 from public.assignments a where a.challenge_id = c.id and a.student_id = $1) limit 1`, [USERS.camila])).rows;
+      await tx.query(`update public.challenges set start_date = ${today} + $2::int, end_date = ${today} + $3::int where id = $1`, [challenge, start, end]);
+      const [{ id }] = (await tx.query<{ id: string }>(`insert into public.assignments(challenge_id, student_id, started_at)
+        values ($1, $2, (${today} + $3::int + time '23:30') at time zone 'America/Mexico_City') returning id`, [challenge, USERS.camila, joined])).rows;
+      for (const [day, verified] of [...hours.map((d) => [d, 2]), ...voided.map((d) => [d, 0])]) {
+        await tx.query(`insert into public.vath_entries(challenge_id, assignment_id, student_id, activity_date, activity, description, submitted_hours, verified_hours, status)
+          values ($1, $2, $3, ${today} + $4::int, 'Trabajo del periodo', 'Horas para comprobar el periodo.', 2, $5, $6)`, [challenge, id, USERS.camila, day, verified, verified ? 'verified' : 'adjusted']);
+      }
+      const [r] = (await tx.query<{ a: number | null; b: number | null }>(`select (s->>'start_date')::date - ${today} as a, (s->>'end_date')::date - ${today} as b
+        from (select public.sp_build_credential_snapshot($1, $2) as s) x`, [id, USERS.carlos])).rows;
+      days = [r.a, r.b];
+      throw undo;
+    }).catch((error: unknown) => { if (error !== undo) throw error; });
+    return days;
+  };
+
   it('a credential never says that the work ended on a day still to come', async () => {
-    const { id, challenge_id } = await activeAssignment();
-    const [planned] = (await db.query<{ s: string; e: string }>("select to_char(start_date, 'YYYY-MM-DD') as s, to_char(end_date, 'YYYY-MM-DD') as e from public.challenges where id = $1", [challenge_id])).rows;
-    const plan = (start: string, end: string) => db.query('update public.challenges set start_date = $2::date, end_date = $3::date where id = $1', [challenge_id, start, end]);
-    const period = async (start: number, end: number) => {
-      await plan(await day('America/Mexico_City', start), await day('America/Mexico_City', end));
-      const { s } = (await db.query<{ s: Json }>('select public.sp_build_credential_snapshot($1, $2) as s', [id, USERS.carlos])).rows[0];
-      return [s.start_date, s.end_date];
-    };
-    const today = await day('America/Mexico_City');
-    expect(await period(-30, 45)).toEqual([await day('America/Mexico_City', -30), today]);
-    expect(await period(3, 45)).toEqual([today, today]); // hours may come up to 14 days before the planned start
-    expect(await period(-30, -5)).toEqual([await day('America/Mexico_City', -30), await day('America/Mexico_City', -5)]);
-    await plan(planned.s, planned.e);
+    expect(await period({ start: -30, end: 45, joined: -30, hours: [-20, -1] })).toEqual([-30, 0]);
+    expect(await period({ start: 3, end: 45, joined: -2, hours: [-1] })).toEqual([-1, 0]); // hours may come up to 14 days before the planned start
+    expect(await period({ start: -30, end: -5, joined: -30, hours: [-20, -8] })).toEqual([-30, -5]);
+  });
+
+  it('a credential starts when the person did, not when the project was planned to', async () => {
+    expect(await period({ start: -180, end: 45, joined: -7, hours: [-5, -1] })).toEqual([-7, 0]);
+    expect(await period({ start: -30, end: 45, joined: -40, hours: [-20] })).toEqual([-30, 0]); // accepted before the project started
+    expect(await period({ start: -30, end: 45, joined: -7, hours: [-10, -1], voided: [-25] })).toEqual([-10, 0]); // worked before being accepted; hours adjusted to none do not count
+    // Joined after the planned end, or a project without dates: up to their last verified hours, never before the start.
+    expect(await period({ start: -60, end: -30, joined: -7, hours: [-6, -2] })).toEqual([-7, -2]);
+    expect(await period({ start: null, end: null, joined: -7, hours: [-6, -2] })).toEqual([-7, -2]);
   });
 });

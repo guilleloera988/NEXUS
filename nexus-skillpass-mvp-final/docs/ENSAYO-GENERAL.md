@@ -408,14 +408,15 @@ Hallazgos: uno por renglón, con el paso, qué se esperaba, qué pasó, la «Ref
 Primera corrida completa en producción, con correos reales y las cinco cuentas de §0.2 (fases 1 a 11; una sola
 persona operó todas las cuentas, con el teléfono emulado). Interruptores: `openBadges` y `email` encendidos;
 captcha, antivirus y textos legales apagados, así que sus pasos se omitieron. Los pasos de admin se corrieron desde
-la base en nombre de la cuenta admin: su inicio de sesión con código de 6 dígitos quedó sin repetir.
+la base en nombre de la cuenta admin; el 23 de diciembre la persona a cargo configuró su código de 6 dígitos,
+entró con él y verificó desde Talent OS las empresas que esperaban.
 
 **Resultado:** todas las fases terminaron, sin pantallas de error ni errores nuevos en Talent OS; los 16 correos
 esperados llegaron a la bandeja principal; la credencial se verificó sin sesión, por QR y con una implementación
 independiente de Open Badges (también revocada); la evidencia privada devolvió 404 a las cuentas ajenas. Al revisar
-además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 37 hallazgos (el número H17
-no se usó; H33 y H34 son de la segunda pasada; H35, H36 y H38 los encontró una persona al recorrerlo como estudiante,
-el último ya en su teléfono; H37 salió al repetir las pruebas).
+además cada pantalla, por rol, en teléfono y escritorio y en los dos idiomas, salieron 39 hallazgos (el número H17
+no se usó; H33 y H34 son de la segunda pasada; H35, H36 y H38 a H40 salieron de una persona que lo recorrió como
+estudiante, al final en su teléfono; H37 salió al repetir las pruebas).
 Todos se corrigieron antes de abrir:
 
 | # | Hallazgo | Corrección |
@@ -445,8 +446,11 @@ Todos se corrigieron antes de abrir:
 | H36 | «Revisa el campo: motivación.» no decía cuál campo era (en pantalla se llama «¿Por qué quieres participar?») ni qué le faltaba. | El mensaje sale junto al campo, con el nombre que se ve en pantalla y lo que pide («Escribe al menos 20 caracteres…»), en todos los formularios; lo muy corto lo detiene el propio navegador. |
 | H37 | Sólo en la demo: si la conexión se caía mientras cargaba la guía, una pantalla de error reemplazaba a la página. | La página sigue, sin la guía. |
 | H38 | **En el teléfono, el menú se abría recortado a la altura del encabezado**: no se podía ir de una página a otra. Estaba así desde el principio; la prueba no lo notaba porque le bastaba con poder tocar un enlace. | El menú se dibuja fuera del encabezado, cuyo desenfoque lo encerraba, y ocupa toda la pantalla. La prueba lo mide con cada tipo de cuenta. |
+| H39 | La credencial decía que la persona empezó el día previsto para el proyecto, aunque hubiera entrado después: a quien se une a la mitad le acreditaba meses en los que no estuvo. | El periodo empieza el día en que la aceptaron, o el de sus primeras horas verificadas si son de antes (`sp_build_credential_snapshot`). Las ya emitidas no cambian. |
+| H40 | En «Resumen», el aviso de borradores se titulaba «Enviar a validación» y su enlace decía lo mismo que el botón que envía: una persona dio por enviado un trabajo que seguía en borrador. | El aviso dice «Tienes trabajo sin enviar» y el enlace, «Ir a la pestaña Validación». |
 
-La base de datos cambió con la migración `20261223000001_rehearsal_findings.sql` ([DATABASE](DATABASE.md#migraciones)).
+La base de datos cambió con las migraciones `20261223000001_rehearsal_findings.sql` y `20261223000002_credential_period.sql`
+([DATABASE](DATABASE.md#migraciones)).
 
 **Segunda pasada (23 dic, con las correcciones desplegadas).** Una estudiante nueva entró por el enlace de la
 universidad en una computadora y confirmó su correo en otro dispositivo, que nunca vio el enlace: «Completa tu perfil»
@@ -455,3 +459,8 @@ postulación, una foto de 6 MB, un envío sin conexión, evidencia, 2.25 horas c
 factor, credencial, PDFs de una hoja, constancia, tablero, CSV en español y revocación. Todo salió como se esperaba,
 sin errores en el navegador ni avisos de la CSP; los avisos por correo llegaron agrupados, también el de la revocación. La constancia de la cuenta eliminada en la primera pasada ya sólo dice
 que se revocó.
+
+**Tercera pasada (23 dic), una persona como estudiante.** Se registró con el enlace de la universidad de ensayo, se
+postuló, agregó una imagen y 4 horas, y las envió a validación; las aprobó la cuenta de supervisor de ensayo. Vio su
+credencial en su teléfono: el QR, leído de una captura de su pantalla, lleva a la verificación pública, que dice
+«Credencial válida».

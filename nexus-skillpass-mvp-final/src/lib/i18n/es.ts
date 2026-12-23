@@ -639,6 +639,7 @@ const es = {
     team: { title: 'Equipo del reto', supervisor: 'Supervisor', role: 'Rol en el equipo', you: '(tú)', hours: 'VATH verificadas', credential: 'Credencial' },
     validation: {
       title: 'Validación', submitTitle: 'Enviar a validación', submitText: 'Se enviará a {supervisor}: {vath} ({hours} h) y {evidence} en borrador.',
+      unsentTitle: 'Tienes trabajo sin enviar', unsentText: 'Falta enviar a {supervisor}: {vath} ({hours} h) y {evidence} en borrador.', unsentLink: 'Ir a la pestaña Validación',
       nothing: 'No tienes borradores pendientes de enviar.', note: 'Nota para el supervisor (opcional)', submit: 'Enviar a validación', submitted: 'Enviado a validación.',
       history: 'Historial de validaciones', empty: 'Aún no has enviado trabajo a validación.', outcome: 'Resultado', reviewer: 'Revisó', credentialIssued: 'Credencial emitida: {code}',
       assessments: 'Competencias evaluadas', pendingBadge: 'En revisión', credentialTitle: 'Tu experiencia en este reto está verificada',

@@ -179,9 +179,9 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
             </div>
             {!reviewer && data.credential && <CredentialNotice credential={data.credential} t={t} />}
             {!reviewer && active && (draftVath.length > 0 || draftEvidence > 0) && (
-              <Alert tone="gold" title={W.validation.submitTitle}>
-                {fmt(W.validation.submitText, { vath: plural(t.counts.vathEntries, draftVath.length), hours: formatHours(locale, draft), evidence: plural(t.counts.evidence, draftEvidence), supervisor: c.supervisor?.full_name ?? '—' })}
-                <Link href={`/workspace/${c.id}?tab=validation`} className="link ml-1">{W.validation.submit} →</Link>
+              <Alert tone="gold" title={W.validation.unsentTitle}>
+                {fmt(W.validation.unsentText, { vath: plural(t.counts.vathEntries, draftVath.length), hours: formatHours(locale, draft), evidence: plural(t.counts.evidence, draftEvidence), supervisor: c.supervisor?.full_name ?? '—' })}
+                <Link href={`/workspace/${c.id}?tab=validation`} className="link ml-1">{W.validation.unsentLink} →</Link>
               </Alert>
             )}
             <Card title={W.tasks.title} action={<Link href={`/workspace/${c.id}?tab=tasks`} className="text-sm font-semibold text-ink-600 hover:text-ink-950">{t.common.viewAll}</Link>}>

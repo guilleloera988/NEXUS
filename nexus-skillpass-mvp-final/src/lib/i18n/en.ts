@@ -639,6 +639,7 @@ const en: Messages = {
     team: { title: 'Challenge team', supervisor: 'Supervisor', role: 'Team role', you: '(you)', hours: 'Verified VATH', credential: 'Credential' },
     validation: {
       title: 'Validation', submitTitle: 'Submit for validation', submitText: 'You will send {supervisor}: {vath} ({hours} h) and {evidence} in draft.',
+      unsentTitle: 'You have work to submit', unsentText: 'Still to be sent to {supervisor}: {vath} ({hours} h) and {evidence} in draft.', unsentLink: 'Go to the Validation tab',
       nothing: 'You have no drafts to submit.', note: 'Note for the supervisor (optional)', submit: 'Submit for validation', submitted: 'Submitted for validation.',
       history: 'Validation history', empty: 'You have not submitted work for validation yet.', outcome: 'Outcome', reviewer: 'Reviewed by', credentialIssued: 'Credential issued: {code}',
       assessments: 'Assessed competencies', pendingBadge: 'Under review', credentialTitle: 'Your experience in this challenge is verified',
