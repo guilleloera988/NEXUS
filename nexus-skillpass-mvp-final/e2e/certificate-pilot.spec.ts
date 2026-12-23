@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterDemo, switchTo, watchConsole } from './helpers';
+import { enterDemo, parseCsv, switchTo, watchConsole } from './helpers';
 
 /* Improvement C10: the student's verifiable hours certificate and the university pilot board. */
 // Writes data (certificates, the hours goal): never run it against the shared Supabase demo.
@@ -52,9 +52,11 @@ test('the university follows its pilot, sets an hours goal and exports the board
 
   const csv = await page.request.get('/api/university/pilot.csv');
   expect(csv.status()).toBe(200);
-  const text = await csv.text();
-  expect(text.split(/\r?\n/)[0]).toContain('verified_hours');
-  expect(text).toContain('"40"');
+  expect(csv.headers()['content-disposition']).toMatch(/filename="skillpass-piloto-\d{4}-\d{2}-\d{2}\.csv"/);
+  // In the reader's language, headers and values.
+  const maria = parseCsv(await csv.text()).find((r) => r.Estudiante === 'María Torres');
+  expect(maria).toMatchObject({ 'Meta de horas': '40', 'Datos de demostración': 'Sí' });
+  expect(Number(maria!['Horas verificadas'])).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

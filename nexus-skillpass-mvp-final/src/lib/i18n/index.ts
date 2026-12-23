@@ -18,4 +18,9 @@ export function fmt(template: string, vars: Record<string, string | number | nul
   });
 }
 
+/** A message in its singular and plural forms; {n} is the number. Spanish and English need no other form. */
+export type Counted = { one: string; other: string };
+export const plural = (forms: Counted, n: number | string, vars: Record<string, string | number | null | undefined> = {}) =>
+  fmt(Number(n) === 1 ? forms.one : forms.other, { n, ...vars });
+
 export const intlLocale = (locale: Locale) => (locale === 'es' ? 'es-MX' : 'en-US');

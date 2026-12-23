@@ -11,7 +11,7 @@ import { isUuid } from './demo-session';
  * Local DEMO engine.
  * Every visitor gets an isolated copy of an embedded PostgreSQL (PGlite) database built
  * from the SAME migrations and seed used for Supabase, so RLS and RPC logic are identical.
- * A template is built once per SQL version and cloned per session (~1 s).
+ * A template is built once per SQL and engine version and cloned per session (~1 s).
  */
 
 const MAX_OPEN = 4;
@@ -35,7 +35,10 @@ async function sqlSources() {
   const migrations = (await readdir(path.join(supabaseDir(), 'migrations'))).filter((f) => f.endsWith('.sql')).sort();
   const files = ['demo-bootstrap.sql', ...migrations.map((m) => `migrations/${m}`), 'seed/demo-auth-users.sql', 'seed.sql'];
   const contents = await Promise.all(files.map((f) => readFile(path.join(supabaseDir(), f), 'utf8')));
-  const hash = createHash('sha256').update(contents.join('\n--file--\n')).digest('hex').slice(0, 16);
+  // A data directory only opens with the PostgreSQL that wrote it, so an engine update needs a new template.
+  const engine = await readFile(path.join(process.cwd(), 'node_modules/@electric-sql/pglite/package.json'), 'utf8')
+    .then((text) => String((JSON.parse(text) as { version?: string }).version), () => '');
+  const hash = createHash('sha256').update([engine, ...contents].join('\n--file--\n')).digest('hex').slice(0, 16);
   return { contents, hash };
 }
 

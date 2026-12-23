@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Award, BadgeCheck, ClipboardCheck, FileClock, Plus, Target, UserPlus, Users } from 'lucide-react';
 import { Alert, Avatar, Badge, Card, EmptyState, PageHeader, ProgressBar, StatCard, StatusBadge } from '@/components/ui/primitives';
 import { formatDate, formatHours, formatRelative } from '@/lib/format';
-import type { Locale, Messages } from '@/lib/i18n';
+import { plural, type Locale, type Messages } from '@/lib/i18n';
 import type { ChallengeStatus, Me } from '@/lib/types';
 
 interface CompanyDashboardData {
@@ -43,10 +43,10 @@ export function CompanyDashboard({ me, data, t, locale, guide }: { me: Me; data:
       {guide}
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard icon={<Target className="size-5" />} label={C.active} value={data.stats.active} hint={`${data.stats.open} ${C.open.toLowerCase()} · ${data.stats.challenges} ${C.challenges.toLowerCase()}`} href="/challenges?scope=mine" />
-        <StatCard icon={<Users className="size-5" />} label={C.participants} value={data.stats.participants} hint={`${data.stats.pending_applications} ${C.pendingApplications.toLowerCase()}`} />
+        <StatCard icon={<Target className="size-5" />} label={C.active} value={data.stats.active} hint={`${data.stats.open} ${C.open.toLowerCase()} · ${plural(t.counts.challenges, data.stats.challenges)}`} href="/challenges?scope=mine" />
+        <StatCard icon={<Users className="size-5" />} label={C.participants} value={data.stats.participants} hint={plural(t.counts.candidatesToReview, data.stats.pending_applications)} />
         <StatCard icon={<ClipboardCheck className="size-5" />} label={C.pendingValidations} value={data.stats.pending_validations} accent={data.stats.pending_validations > 0}
-          hint={`${data.stats.evidence_pending} ${C.evidencePending.toLowerCase()}`} href="/validations" />
+          hint={plural(t.counts.evidenceToReview, data.stats.evidence_pending)} href="/validations" />
         <StatCard icon={<Award className="size-5" />} label={C.credentials} value={data.stats.credentials} hint={`${formatHours(locale, data.stats.verified_vath)} ${C.verifiedVath}`} />
       </div>
 
@@ -69,12 +69,12 @@ export function CompanyDashboard({ me, data, t, locale, guide }: { me: Me; data:
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {c.pending_applications > 0 && <Badge tone="gold">{c.pending_applications} {C.pendingApplications.toLowerCase()}</Badge>}
-                        {c.pending_validations > 0 && <Badge tone="warning">{c.pending_validations} {C.pendingValidations.toLowerCase()}</Badge>}
+                        {c.pending_applications > 0 && <Badge tone="gold">{plural(t.counts.candidatesToReview, c.pending_applications)}</Badge>}
+                        {c.pending_validations > 0 && <Badge tone="warning">{plural(t.counts.validationsPending, c.pending_validations)}</Badge>}
                         <StatusBadge status={c.status} label={t.status.challenge[c.status]} />
                       </div>
                     </div>
-                    {c.tasks_total > 0 && <div className="mt-2 max-w-md"><ProgressBar value={c.tasks_done} max={c.tasks_total} label={t.workspace.progress} /></div>}
+                    {c.tasks_total > 0 && !['completed', 'archived'].includes(c.status) && <div className="mt-2 max-w-md"><ProgressBar value={c.tasks_done} max={c.tasks_total} label={t.workspace.progress} /></div>}
                     <div className="mt-2 flex flex-wrap gap-3 text-sm">
                       <Link href={`/challenges/${c.id}`} className="link text-xs">{t.challenges.detail.manage}</Link>
                       {['active', 'under_review', 'recruiting', 'published'].includes(c.status) && c.participants > 0 && <Link href={`/workspace/${c.id}`} className="link text-xs">{t.challenges.openWorkspace}</Link>}

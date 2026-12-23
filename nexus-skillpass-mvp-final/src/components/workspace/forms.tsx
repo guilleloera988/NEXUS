@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { Link2, Plus, Send, Upload } from 'lucide-react';
 import { addEvidence, saveTask, saveVath, submitForValidation } from '@/actions/workspace';
 import { LINK_KINDS } from '@/lib/constants';
-import { competencyName, formatHours } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { competencyName, formatBytes, formatHours, localToday } from '@/lib/format';
+import { fmt, plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { Competency, Deliverable, Evidence, Task, VathEntry } from '@/lib/types';
 import { ActionForm, Checkbox, Field, SubmitButton } from '../ui/form';
@@ -22,7 +22,7 @@ export function TaskDialog({ challengeId, team, deliverables, task }: {
   return (
     <Dialog open={open} onOpenChange={setOpen} title={task ? t.common.edit : T.add} trigger={task ? t.common.edit : <><Plus className="size-4" aria-hidden /> {T.add}</>}
       triggerClassName={task ? 'btn-ghost btn-sm' : 'btn-primary btn-sm'}>
-      <ActionForm action={saveTask} className="space-y-4" onSuccess={() => setOpen(false)}>
+      <ActionForm action={saveTask} className="space-y-4" notice={T.saved} onSuccess={() => setOpen(false)}>
         <input type="hidden" name="challenge_id" value={challengeId} />
         {task && <input type="hidden" name="id" value={task.id} />}
         {task && <input type="hidden" name="status" value={task.status} />}
@@ -48,7 +48,6 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
   const E = t.workspace.evidence;
   const [open, setOpen] = useState(false);
   const [source, setSource] = useState<'file' | 'link'>(previous?.has_file ? 'file' : previous ? 'link' : 'file');
-  const fileId = useId();
   return (
     <Dialog open={open} onOpenChange={setOpen} wide title={previous ? E.newVersion : E.add}
       trigger={previous ? E.newVersion : <><Plus className="size-4" aria-hidden /> {E.add}</>} triggerClassName={previous ? 'btn-ghost btn-sm' : 'btn-primary btn-sm'}>
@@ -58,7 +57,7 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
           <Link href={`/workspace/${challengeId}?tab=tasks`} className="font-semibold underline" onClick={() => setOpen(false)}>{E.goToTasks}</Link>
         </Alert>
       ) : (
-        <ActionForm action={addEvidence} className="space-y-4" onSuccess={() => setOpen(false)}>
+        <ActionForm action={addEvidence} className="space-y-4" notice={E.added} onSuccess={() => setOpen(false)}>
           <input type="hidden" name="challenge_id" value={challengeId} />
           <input type="hidden" name="source" value={source} />
           {previous && <input type="hidden" name="previous_id" value={previous.id} />}
@@ -76,12 +75,7 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
           <Field label={t.common.title} name="title" required maxLength={160} defaultValue={previous?.title} />
           <Field as="textarea" label={t.common.description} name="description" maxLength={2000} rows={3} defaultValue={previous?.description} />
           {source === 'file' ? (
-            <div>
-              <label htmlFor={fileId} className="label">{E.file}<span className="text-danger-600" aria-hidden> *</span></label>
-              <input id={fileId} name="file" type="file" required className="input file:mr-3 file:rounded-lg file:border-0 file:bg-ink-950 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
-                accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.zip,.pptx,.docx,.xlsx,.doc,.ppt,.xls" aria-describedby={`${fileId}-h`} />
-              <p id={`${fileId}-h`} className="help">{fmt(E.fileHelp, { mb: maxMb })}</p>
-            </div>
+            <FileField maxMb={maxMb} />
           ) : (
             <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
               <Field label={E.url} name="url" type="url" required placeholder="https://" help={E.urlHelp} maxLength={2048} defaultValue={previous?.url ?? ''} />
@@ -108,6 +102,33 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
         </ActionForm>
       )}
     </Dialog>
+  );
+}
+
+/**
+ * The evidence file. One over the limit is refused here, before sending it: Vercel answers requests over 4.5 MB
+ * itself (413), so the server action never gets to explain it. Phone photos often weigh more than that.
+ */
+function FileField({ maxMb }: { maxMb: number }) {
+  const { t } = useI18n();
+  const E = t.workspace.evidence;
+  const id = useId();
+  const [problem, setProblem] = useState('');
+  const check = (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    const text = file && file.size > maxMb * 1024 * 1024 ? fmt(E.tooLarge, { size: formatBytes(file.size), mb: maxMb }) : '';
+    input.setCustomValidity(text);
+    setProblem(text);
+  };
+  return (
+    <div>
+      <label htmlFor={id} className="label">{E.file}<span className="text-danger-600" aria-hidden> *</span></label>
+      <input id={id} name="file" type="file" required className="input file:mr-3 file:rounded-lg file:border-0 file:bg-ink-950 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+        accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.zip,.pptx,.docx,.xlsx,.doc,.ppt,.xls" onChange={(e) => check(e.currentTarget)}
+        aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-p` : `${id}-h`} />
+      {problem ? <p id={`${id}-p`} role="alert" className="mt-1 text-sm font-medium text-danger-700">{problem}</p>
+        : <p id={`${id}-h`} className="help">{fmt(E.fileHelp, { mb: maxMb })}</p>}
+    </div>
   );
 }
 
@@ -157,15 +178,14 @@ export function VathDialog({ challengeId, tasks, evidence, entry }: { challengeI
   const V = t.workspace.vath;
   const [open, setOpen] = useState(false);
   const usable = evidence.filter((e) => e.is_mine && e.status !== 'rejected');
-  const today = new Date().toISOString().slice(0, 10);
   return (
     <Dialog open={open} onOpenChange={setOpen} wide title={entry ? t.common.edit : V.add} trigger={entry ? t.common.edit : <><Plus className="size-4" aria-hidden /> {V.add}</>}
       triggerClassName={entry ? 'btn-ghost btn-sm' : 'btn-primary btn-sm'}>
-      <ActionForm action={saveVath} className="space-y-4" onSuccess={() => setOpen(false)}>
+      <ActionForm action={saveVath} className="space-y-4" notice={V.saved} onSuccess={() => setOpen(false)}>
         <input type="hidden" name="challenge_id" value={challengeId} />
         {entry && <input type="hidden" name="id" value={entry.id} />}
         <div className="grid gap-4 sm:grid-cols-[1fr_2fr_1fr]">
-          <Field label={V.fields.date} name="activity_date" type="date" required defaultValue={entry?.activity_date ?? today} />
+          <Field label={V.fields.date} name="activity_date" type="date" required max={localToday()} defaultValue={entry?.activity_date ?? localToday()} />
           <Field label={V.fields.activity} name="activity" required maxLength={160} defaultValue={entry?.activity} />
           <Field label={V.fields.hours} name="hours" type="number" required min={0.25} max={16} step={0.25} inputMode="decimal" defaultValue={entry?.submitted_hours ?? ''} />
         </div>
@@ -199,7 +219,7 @@ export function SubmitPanel({ challengeId, draftVath, draftHours, draftEvidence,
   return (
     <ActionForm action={submitForValidation} className="space-y-3" success={W.submitted}>
       <input type="hidden" name="challenge_id" value={challengeId} />
-      <p className="text-sm text-ink-700">{fmt(W.submitText, { vath: draftVath, hours: formatHours(locale, draftHours), evidence: draftEvidence, supervisor })}</p>
+      <p className="text-sm text-ink-700">{fmt(W.submitText, { vath: plural(t.counts.vathEntries, draftVath), hours: formatHours(locale, draftHours), evidence: plural(t.counts.evidence, draftEvidence), supervisor })}</p>
       <Field as="textarea" label={W.note} name="note" maxLength={1000} rows={2} />
       <SubmitButton pendingLabel={t.common.saving}><Send className="size-4" aria-hidden /> {W.submit}</SubmitButton>
     </ActionForm>

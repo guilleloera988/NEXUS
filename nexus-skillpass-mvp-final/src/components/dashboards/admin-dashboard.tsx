@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { AlertTriangle, Award, BadgeCheck, Building2, CheckCircle2, ClipboardCheck, Clock, FileText, Target, Users } from 'lucide-react';
 import { setOrganizationStatus } from '@/actions/admin';
+import { SubmitButton } from '@/components/ui/form';
 import { Alert, Badge, Card, PageHeader, StatCard } from '@/components/ui/primitives';
+import { QuickForm } from '@/components/ui/quick-form';
 import { formatHours, formatNumber, formatRelative } from '@/lib/format';
 import { fmt, type Locale, type Messages } from '@/lib/i18n';
 import type { AppErrorLog } from '@/lib/types';
@@ -59,14 +61,12 @@ export function AdminDashboard({ data, errors, t, locale }: { data: AdminOvervie
                     <p className="text-xs text-ink-500">{t.roles[o.kind as 'company' | 'university'] ?? o.kind} · {o.location || '—'} · {formatRelative(locale, o.created_at)}</p>
                   </div>
                   <div className="flex gap-2">
-                    <form action={setOrganizationStatus}>
-                      <input type="hidden" name="organization_id" value={o.id} /><input type="hidden" name="status" value="verified" />
-                      <button type="submit" className="btn-primary btn-sm"><CheckCircle2 className="size-4" aria-hidden /> {A.verify}</button>
-                    </form>
-                    <form action={setOrganizationStatus}>
-                      <input type="hidden" name="organization_id" value={o.id} /><input type="hidden" name="status" value="rejected" />
-                      <button type="submit" className="btn-danger btn-sm">{A.reject}</button>
-                    </form>
+                    <QuickForm action={setOrganizationStatus} values={{ organization_id: o.id, status: 'verified' }} notice={A.orgVerified}>
+                      <SubmitButton className="btn-primary btn-sm"><CheckCircle2 className="size-4" aria-hidden /> {A.verify}</SubmitButton>
+                    </QuickForm>
+                    <QuickForm action={setOrganizationStatus} values={{ organization_id: o.id, status: 'rejected' }} notice={A.orgRejected}>
+                      <SubmitButton className="btn-danger btn-sm">{A.reject}</SubmitButton>
+                    </QuickForm>
                   </div>
                 </li>
               ))}
@@ -80,7 +80,7 @@ export function AdminDashboard({ data, errors, t, locale }: { data: AdminOvervie
                 <li key={i.id} className="text-sm">
                   <Badge tone="warning">{t.status.incident[i.status as keyof typeof t.status.incident]}</Badge>
                   <p className="mt-1 line-clamp-2 text-ink-700">{i.description}</p>
-                  <p className="text-xs text-ink-400">{formatRelative(locale, i.created_at)}</p>
+                  <p className="text-xs text-ink-500">{formatRelative(locale, i.created_at)}</p>
                 </li>
               ))}
             </ul>
@@ -88,14 +88,14 @@ export function AdminDashboard({ data, errors, t, locale }: { data: AdminOvervie
         </Card>
       </div>
 
-      <Card title={A.recentAudit} className="mt-6" action={<Link href="/admin/audit" className="text-sm font-semibold text-ink-600 hover:text-ink-950">{t.common.viewAll}</Link>} bodyClassName="overflow-x-auto">
+      <Card title={A.recentAudit} className="mt-6" action={<Link href="/admin/audit" className="text-sm font-semibold text-ink-600 hover:text-ink-950">{t.common.viewAll}</Link>} scrollLabel={A.recentAudit}>
         <table className="table min-w-[560px]">
           <thead><tr><th scope="col">{t.common.date}</th><th scope="col">{t.common.actions}</th><th scope="col">Actor</th><th scope="col">{t.roles.student}</th></tr></thead>
           <tbody>
             {data.recent_audit.map((l) => (
               <tr key={l.id}>
                 <td className="whitespace-nowrap text-ink-500">{formatRelative(locale, l.created_at)}</td>
-                <td><span className="font-mono text-xs">{l.action}</span> <span className="text-xs text-ink-400">({l.entity_type})</span></td>
+                <td><span className="font-mono text-xs">{l.action}</span> <span className="text-xs text-ink-500">({l.entity_type})</span></td>
                 <td>{l.actor_name ?? '—'}</td>
                 <td>{l.subject_name ?? '—'}</td>
               </tr>

@@ -57,6 +57,11 @@
   ::selection { background: var(--color-gold-200); color: var(--color-ink-950); }
   :focus-visible { outline: 2px solid var(--color-gold-500); outline-offset: 2px; border-radius: 6px; }
   [hidden] { display: none !important; }
+  /* Browsers never let a fieldset be narrower than its content, so on phones it ran out of its dialog. */
+  fieldset { min-width: 0; }
+  /* A grid with no columns of its own is as wide as its longest line that cannot wrap, and pushed whole pages past the
+     edge of a phone. It starts as one column that can shrink; the grid-cols-* utilities still decide everything else. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 }
 
@@ -84,7 +89,7 @@
   .label { @apply mb-1.5 block text-sm font-semibold text-ink-800; }
   .help { @apply mt-1 text-xs text-ink-500; }
   .input, .select, .textarea {
-    @apply block w-full rounded-xl border border-ink-300 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-ink-400
+    @apply block w-full rounded-xl border border-ink-300 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-ink-500
       transition focus:border-gold-500 focus:outline-none focus:ring-4 focus:ring-gold-200/60 disabled:bg-ink-100 aria-[invalid=true]:border-danger-600;
   }
   .textarea { @apply min-h-24 leading-relaxed; }
@@ -124,12 +129,21 @@
   }
 }
 
+/*
+ * Paper and "Save as PDF". Browsers leave backgrounds out unless the page asks for them: the black credential came out
+ * as pale grey text on white. The smaller type is what fits a credential, or a certificate, on one sheet.
+ */
 @media print {
   @page { margin: 12mm; }
+  html { font-size: 13px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body { background: white !important; }
+  main { padding-block: 0 !important; }
   .no-print { display: none !important; }
   .print-only { display: block !important; }
-  .card { box-shadow: none !important; }
+  .card { box-shadow: none !important; break-inside: avoid; }
   a { text-decoration: none !important; }
+  /* PrintButton with a target: that element alone. .print-path marks it and the boxes around it. */
+  .print-one .print-path:not(.print-target) { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .print-one .print-path:not(.print-target) > :not(.print-path) { display: none !important; }
 }
 .print-only { display: none; }

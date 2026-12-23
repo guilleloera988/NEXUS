@@ -1,13 +1,65 @@
 'use client';
 
-import { useActionState, useEffect, useId, useRef, type ReactNode } from 'react';
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from 'next/navigation';
+import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode, type SubmitEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Loader2 } from 'lucide-react';
 import { IDLE, type ActionState } from '@/lib/action-state';
+import { sendClientError } from '@/lib/client-error';
 import { fmt, type Messages } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
+import { announce } from './notices';
 
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
+/** A confirmation shown above the page (notices.tsx): for forms that go away once the server accepts them. */
+type Notice = string | ((state: ActionState) => string | undefined);
+
+/**
+ * Runs a Server Action from the browser. A request that got no proper answer (no connection, a new version of
+ * SkillPass, a body over the limit) becomes a message like any other instead of replacing the page by an error page.
+ */
+export async function runFromBrowser(call: () => Promise<ActionState>): Promise<ActionState> {
+  try {
+    return await call();
+  } catch (error) {
+    unstable_rethrow(error); // redirect() and notFound() belong to Next
+    const at = Date.now();
+    if (unstable_isUnrecognizedActionError(error)) return { ok: false, error: 'new_version', at };
+    // What fetch() throws when there is no answer at all.
+    if (error instanceof TypeError || navigator.onLine === false) return { ok: false, error: 'no_connection', at };
+    if (/too large|body exceeded/i.test(error instanceof Error ? error.message : '')) return { ok: false, error: 'file_too_large', at };
+    sendClientError(error, 'error');
+    return { ok: false, error: 'unexpected', at };
+  }
+}
+
+/**
+ * State and <form> props of a form bound to a Server Action; use it instead of useActionState.
+ *
+ * React resets an uncontrolled form after every <form action={…}> run, also when the server refused it: people lost
+ * what they had written, and a saved <select> went back to its old option. So the form is sent from onSubmit and stays
+ * as it was; `action` remains for browsers without JavaScript (and a click before the page is ready).
+ *
+ * `notice` confirms above the page; `problem` words a refusal there too, for forms that show no feedback of their own.
+ */
+export function useFormAction(action: Action, notice?: Notice, problem?: (state: ActionState) => string) {
+  const [posted, formAction] = useActionState(action, IDLE);
+  const [sent, send] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const result = await runFromBrowser(() => action(prev, fd));
+    const text = result.ok ? (typeof notice === 'function' ? notice(result) : notice) : problem?.(result);
+    if (text) announce(text, result.ok ? 'done' : 'problem');
+    return result;
+  }, IDLE);
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const pressed = event.submitter; // the button's own name and value: "approve", "reject"…
+    if (pressed instanceof HTMLButtonElement && pressed.name) data.append(pressed.name, pressed.value);
+    // Started in this event, the transition also drives useFormStatus (SubmitButton).
+    startTransition(() => send(data));
+  };
+  return [sent.at ? sent : posted, { action: formAction, onSubmit }] as const;
+}
 
 export function errorText(t: Messages, state: ActionState) {
   if (!state.error) return '';
@@ -19,12 +71,15 @@ export function errorText(t: Messages, state: ActionState) {
   return fmt(template, { field });
 }
 
-/** Form bound to a Server Action with accessible success/error feedback. */
-export function ActionForm({ action, children, className = '', success, resetOnSuccess = false, onSuccess, id }: {
-  action: Action; children: ReactNode; className?: string; success?: string; resetOnSuccess?: boolean;
+/**
+ * Form bound to a Server Action with accessible feedback. `success` is written under the form; `notice` above the page,
+ * for forms that disappear when they succeed (a dialog that closes, a request that leaves the list).
+ */
+export function ActionForm({ action, children, className = '', success, notice, resetOnSuccess = false, onSuccess, id }: {
+  action: Action; children: ReactNode; className?: string; success?: string; notice?: Notice; resetOnSuccess?: boolean;
   onSuccess?: (state: ActionState) => void; id?: string;
 }) {
-  const [state, formAction] = useActionState(action, IDLE);
+  const [state, form] = useFormAction(action, notice);
   const { t } = useI18n();
   const ref = useRef<HTMLFormElement>(null);
   const last = useRef<number | undefined>(undefined);
@@ -37,7 +92,7 @@ export function ActionForm({ action, children, className = '', success, resetOnS
     }
   }, [state, resetOnSuccess, onSuccess]);
   return (
-    <form ref={ref} action={formAction} className={className} id={id}>
+    <form ref={ref} {...form} className={className} id={id}>
       {children}
       <FormFeedback state={state} success={success} t={t} />
     </form>
@@ -70,7 +125,7 @@ export function SubmitButton({ children, className = 'btn-primary', pendingLabel
 
 type FieldProps = {
   label: string; name: string; help?: string; required?: boolean; className?: string;
-} & ({ as?: 'input'; type?: string; defaultValue?: string | number | null; placeholder?: string; min?: number; max?: number; step?: number | string; autoComplete?: string; maxLength?: number; inputMode?: 'numeric' | 'decimal' | 'email' | 'url' | 'text'; pattern?: string }
+} & ({ as?: 'input'; type?: string; defaultValue?: string | number | null; placeholder?: string; min?: number | string; max?: number | string; step?: number | string; autoComplete?: string; maxLength?: number; inputMode?: 'numeric' | 'decimal' | 'email' | 'url' | 'text'; pattern?: string }
   | { as: 'textarea'; defaultValue?: string | null; placeholder?: string; rows?: number; maxLength?: number }
   | { as: 'select'; defaultValue?: string | null; options: { value: string; label: string }[]; placeholder?: string });
 

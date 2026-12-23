@@ -1,10 +1,8 @@
 'use client';
 
-import { useActionState } from 'react';
 import { ArrowRight, Building2, ClipboardCheck, GraduationCap, Shield, UserRound } from 'lucide-react';
 import { enterDemo } from '@/actions/demo';
-import { FormFeedback, SubmitButton } from '@/components/ui/form';
-import { IDLE } from '@/lib/action-state';
+import { FormFeedback, SubmitButton, useFormAction } from '@/components/ui/form';
 import type { DemoPersona } from '@/lib/demo-personas';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
@@ -13,9 +11,9 @@ const ICONS: Record<DemoPersona, typeof UserRound> = { student: UserRound, compa
 
 export function StartGuided() {
   const { t } = useI18n();
-  const [state, action] = useActionState(enterDemo, IDLE);
+  const [state, form] = useFormAction(enterDemo);
   return (
-    <form action={action}>
+    <form {...form}>
       <input type="hidden" name="persona" value="student" />
       <input type="hidden" name="next" value="/dashboard?guide=1" />
       <input type="hidden" name="fresh" value="1" />
@@ -27,11 +25,11 @@ export function StartGuided() {
 
 export function PersonaCard({ persona }: { persona: DemoPersona }) {
   const { t } = useI18n();
-  const [state, action] = useActionState(enterDemo, IDLE);
+  const [state, form] = useFormAction(enterDemo);
   const info = t.demo.personas[persona];
   const Icon = ICONS[persona];
   return (
-    <form action={action} className="card flex flex-col p-5">
+    <form {...form} className="card flex flex-col p-5">
       <input type="hidden" name="persona" value={persona} />
       <input type="hidden" name="next" value="/dashboard" />
       <span className="grid size-11 place-items-center rounded-xl bg-ink-950 text-gold-300"><Icon className="size-5" aria-hidden /></span>

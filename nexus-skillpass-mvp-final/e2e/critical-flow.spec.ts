@@ -26,9 +26,9 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
     await enterDemo(page, 'university');
     const csv = await page.request.get('/api/university/students.csv');
     expect(csv.status()).toBe(200);
-    const maria = parseCsv(await csv.text()).find((r) => r.student === 'María Torres');
+    const maria = parseCsv(await csv.text()).find((r) => r.Estudiante === 'María Torres');
     expect(maria).toBeDefined();
-    vathBefore = Number(maria!.verified_vath);
+    vathBefore = Number(maria!['Horas verificadas']);
   });
 
   await test.step('FLOW 01 · company creates and publishes a challenge that persists', async () => {
@@ -132,14 +132,15 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
     await dialog.getByLabel('Descripción del trabajo realizado').fill('Entrevistas con técnicos y revisión de órdenes de mantenimiento del último trimestre.');
     await dialog.getByLabel(evidenceTitle, { exact: false }).check();
     await dialog.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByText('Levantamiento en planta').first()).toBeVisible();
+    // The entry is in the page twice: as a list for phones and as a table.
+    await expect(page.getByText('Levantamiento en planta').filter({ visible: true }).first()).toBeVisible();
 
     await page.goto(`/workspace/${challengeId}?tab=validation`);
     await page.getByRole('button', { name: 'Enviar a validación' }).click();
     await page.waitForURL(/submitted=1/);
     await expect(page.getByText('Enviado a validación.')).toBeVisible();
     await page.goto(`/workspace/${challengeId}?tab=vath`);
-    await expect(page.getByText('En validación').first()).toBeVisible();
+    await expect(page.getByText('En validación').filter({ visible: true }).first()).toBeVisible();
   });
 
   let evidenceHref = '';
@@ -181,7 +182,7 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
     publicLink = (await card.getByRole('link', { name: 'Ver en línea' }).getAttribute('href')) ?? '';
     expect(publicLink.startsWith(`${baseURL}/verify/${code}`)).toBe(true);
     await page.goto(`/workspace/${challengeId}?tab=vath`);
-    await expect(page.getByText('Verificada').first()).toBeVisible();
+    await expect(page.getByText('Verificada').filter({ visible: true }).first()).toBeVisible();
   });
 
   await test.step('FLOW 08 · the public URL verifies the credential without signing in', async () => {
@@ -220,8 +221,8 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
     await switchTo(page, 'university');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const csv = await page.request.get('/api/university/students.csv');
-    const maria = parseCsv(await csv.text()).find((r) => r.student === 'María Torres');
-    expect(Number(maria!.verified_vath)).toBeCloseTo(vathBefore + hours, 2);
+    const maria = parseCsv(await csv.text()).find((r) => r.Estudiante === 'María Torres');
+    expect(Number(maria!['Horas verificadas'])).toBeCloseTo(vathBefore + hours, 2);
   });
 
   expect(errors).toEqual([]);

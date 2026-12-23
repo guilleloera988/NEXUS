@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { ScrollArea } from './ui/primitives';
 
 /*
  * Small, dependency-free charts following the dataviz method:
@@ -28,12 +29,12 @@ export function TableView({ summary, columns, rows }: { summary: string; columns
   return (
     <details className="mt-4 text-sm">
       <summary className="cursor-pointer text-xs font-semibold text-ink-500 hover:text-ink-900">{summary}</summary>
-      <div className="mt-2 overflow-x-auto">
+      <ScrollArea label={`${summary}: ${columns.join(', ')}`} className="mt-2">
         <table className="table">
           <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>{r.map((cell, j) => <td key={j} className={j > 0 ? 'tabular-nums' : ''}>{cell}</td>)}</tr>)}</tbody>
         </table>
-      </div>
+      </ScrollArea>
     </details>
   );
 }

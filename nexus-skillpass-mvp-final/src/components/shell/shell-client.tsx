@@ -10,6 +10,7 @@ import {
 import { logout } from '@/actions/auth';
 import { BrandLink } from '@/components/ui/brand';
 import { Avatar } from '@/components/ui/primitives';
+import { QuickForm } from '@/components/ui/quick-form';
 import { useI18n } from '@/lib/i18n/client';
 import type { NavIcon, NavItem } from './nav';
 
@@ -159,11 +160,11 @@ export function UserMenu({ name, roleLabel, links }: { name: string; roleLabel: 
           {links.map((l) => (
             <Link key={l.href} role="menuitem" href={l.href} onClick={() => setOpen(false)} className="block px-4 py-2 text-sm text-ink-800 hover:bg-ink-50">{l.label}</Link>
           ))}
-          <form action={logout} className="border-t border-ink-100">
+          <QuickForm action={logout} values={{}} className="border-t border-ink-100">
             <button type="submit" role="menuitem" className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-semibold text-danger-700 hover:bg-danger-50">
               <LogOut className="size-4" aria-hidden /> {t.nav.signOut}
             </button>
-          </form>
+          </QuickForm>
         </div>
       )}
     </div>

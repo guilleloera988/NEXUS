@@ -1,21 +1,25 @@
 import { NextResponse } from 'next/server';
 import type { UniversityData } from '@/components/dashboards/university-dashboard';
+import { mexicoToday } from '@/lib/format';
+import { getMessages } from '@/lib/i18n/server';
 import { read } from '@/lib/server/backend';
 import { toCsv } from '@/lib/safety';
 import { failureStatus } from '@/lib/server/error-log';
 
-/** CSV export of the university's aggregated student results (same data as the dashboard, same authorization). */
+/** CSV export of the university's student results, in the reader's language (same data and authorization as the dashboard). */
 export async function GET() {
   try {
     const data = await read<UniversityData>('sp_university_dashboard');
     if (!data.organization || data.pending || !data.students) return new NextResponse('Forbidden', { status: 403 });
-    const header = ['student', 'program', 'semester', 'challenges', 'verified_vath', 'verified_competencies', 'credentials', 'active', 'demo_data'];
-    const rows = data.students.map((s) => [s.full_name, s.career, s.semester ?? '', s.challenges, s.verified_vath, s.competencies, s.credentials, s.active, s.is_demo]);
-    const csv = toCsv([header, ...rows]);
-    return new NextResponse(csv, {
+    const { t } = await getMessages();
+    const C = t.pilot.csv;
+    const yesNo = (value: boolean) => (value ? t.common.yes : t.common.no);
+    const header = [C.student, C.program, C.semester, C.challenges, C.hours, C.competencies, C.credentials, C.active, C.demo];
+    const rows = data.students.map((s) => [s.full_name, s.career, s.semester ?? '', s.challenges, s.verified_vath, s.competencies, s.credentials, yesNo(s.active), yesNo(s.is_demo)]);
+    return new NextResponse(toCsv([header, ...rows]), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="skillpass-students-${new Date().toISOString().slice(0, 10)}.csv"`,
+        'Content-Disposition': `attachment; filename="${C.studentsFile}-${mexicoToday()}.csv"`,
         'Cache-Control': 'private, no-store',
       },
     });

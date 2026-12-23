@@ -35,12 +35,12 @@ export function LegalDocumentPage({ doc, entity, locale, t, other }: {
           </section>
         ))}
 
-        <aside className="card card-pad mt-12 text-sm">
+        <div className="card card-pad mt-12 text-sm">
           <p className="font-bold">{entity.name}</p>
           <p className="mt-1 text-ink-600">{entity.address}</p>
           <p className="mt-1"><a className="link" href={`mailto:${entity.email}`}>{entity.email}</a></p>
           <p className="mt-4 text-ink-600">{L.seeAlso} <Link className="link" href={other.href}>{other.label}</Link></p>
-        </aside>
+        </div>
       </main>
       <PublicFooter />
     </>

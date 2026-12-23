@@ -6,9 +6,11 @@ import {
 } from 'lucide-react';
 import { deleteEvidence, deleteTask, deleteVath, setEvidenceVisibility, setTaskStatus } from '@/actions/workspace';
 import { EvidenceDialog, SubmitPanel, TaskDialog, VathDialog } from '@/components/workspace/forms';
-import { Alert, Avatar, Badge, Card, EmptyState, LinkTabs, ProgressRing, StatCard, StatusBadge } from '@/components/ui/primitives';
-import { competencyName, formatBytes, formatDate, formatDateTime, formatHours, formatRelative } from '@/lib/format';
-import { fmt, type Messages } from '@/lib/i18n';
+import { SubmitButton } from '@/components/ui/form';
+import { Alert, Avatar, Badge, Card, EmptyState, LinkTabs, ProgressRing, ScrollArea, StatCard, StatusBadge } from '@/components/ui/primitives';
+import { ConfirmForm, QuickForm } from '@/components/ui/quick-form';
+import { competencyName, formatBytes, formatDate, formatDateTime, formatHours, formatPeriod, formatRelative } from '@/lib/format';
+import { fmt, plural, type Messages } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -34,8 +36,42 @@ function activityText(t: Messages, a: Workspace['activity'][number]) {
   const labels: Record<string, string> = {
     task_created: '＋', task_status_changed: '✓', evidence_added: '📎', validation_requested: '⇢', validation_completed: '✔', credential_issued: '★', challenge_status_changed: '◎', application_decided: '•',
   };
-  const detail = a.details.title ?? (a.details.outcome ? (t.status.outcome as Record<string, string>)[a.details.outcome] : a.details.status ? (t.status.challenge as Record<string, string>)[a.details.status] ?? (t.status.task as Record<string, string>)[a.details.status] ?? a.details.status : '');
+  // The same word means different things ("accepted", "in_progress"): each action has its own list of states.
+  const states: Record<string, string> = a.action === 'application_decided' ? t.status.application : a.action === 'task_status_changed' ? t.status.task : t.status.challenge;
+  const detail = a.details.title ?? (a.details.outcome ? (t.status.outcome as Record<string, string>)[a.details.outcome] : a.details.status ? states[a.details.status] ?? '' : '');
   return { icon: labels[a.action] ?? '•', detail };
+}
+
+type Entry = Workspace['vath'][number];
+
+/** What an hours entry says: the work, its evidence and the supervisor's comment. */
+function VathNotes({ v, t, titles }: { v: Entry; t: Messages; titles: string }) {
+  return (
+    <>
+      <p className="text-xs text-ink-500">{v.description}</p>
+      {titles && <p className="mt-1 text-xs text-ink-500">📎 {titles}</p>}
+      {v.validation_comment && <p className="mt-1 text-xs text-warning-700">{t.workspace.vath.comment}: {v.validation_comment}</p>}
+    </>
+  );
+}
+
+function DeleteVathButton({ v, t, hours }: { v: Entry; t: Messages; hours: string }) {
+  const V = t.workspace.vath;
+  return (
+    <ConfirmForm action={deleteVath} values={{ id: v.id }} notice={V.deleted} title={V.deleteTitle} text={fmt(V.deleteText, { activity: v.activity, hours })} confirm={t.common.delete}
+      trigger={<Trash2 className="size-3.5" aria-hidden />} triggerLabel={`${t.common.delete}: ${v.activity}`} />
+  );
+}
+
+/** The student's credential for this challenge, or the news that it was revoked. */
+function CredentialNotice({ credential, t }: { credential: NonNullable<Workspace['credential']>; t: Messages }) {
+  const V = t.workspace.validation;
+  const revoked = credential.status === 'revoked';
+  return (
+    <Alert tone={revoked ? 'warning' : 'success'} title={revoked ? V.revokedTitle : V.credentialTitle}>
+      {fmt(revoked ? V.revokedText : V.credentialText, { code: credential.code })} <Link href="/my-skillpass" className="link ml-1">{V.viewCredential}</Link>
+    </Alert>
+  );
 }
 
 export default async function WorkspacePage({ params, searchParams }: PageProps<'/workspace/[id]'>) {
@@ -66,11 +102,16 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
   const draftEvidence = data.evidence.filter((e) => e.is_mine && e.status === 'draft').length;
   const tasksDone = data.tasks.filter((x) => x.status === 'done').length;
   const deliverablesDone = data.deliverables.filter((d) => (d.evidence_approved ?? 0) > 0).length;
-  const progressPct = data.tasks.length ? Math.round((tasksDone / data.tasks.length) * 100) : 0;
+  // Tasks measure the work under way; once the company has verified the experience, it is complete whatever the board says.
+  const verifiedExperience = reviewer
+    ? data.team.length > 0 && data.team.every((m) => m.status === 'completed')
+    : data.my_assignment?.status === 'completed';
+  const progressPct = verifiedExperience ? 100 : data.tasks.length ? Math.round((tasksDone / data.tasks.length) * 100) : 0;
   const competencyById = new Map(data.competencies.map((k) => [k.id, k]));
   const myRequests = reviewer ? data.requests : data.requests.filter((r) => r.student_id === me.profile.id);
   const myAssessments = reviewer ? data.assessments : data.assessments.filter((a) => a.student_id === me.profile.id);
   const evidenceById = new Map(data.evidence.map((e) => [e.id, e]));
+  const evidenceTitles = (ids: string[]) => ids.map((eid) => evidenceById.get(eid)?.title).filter(Boolean).join(', ');
   const maxMb = Math.round(maxUploadBytes() / 1024 / 1024);
   const team = data.team.filter((m) => m.status === 'active');
 
@@ -91,7 +132,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
             </div>
             <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">{c.title}</h1>
             <p className="mt-1 text-sm text-ink-500">
-              {c.organization?.name} · {W.supervisor}: {c.supervisor?.full_name ?? t.common.notSet} · <CalendarDays className="inline size-3.5" aria-hidden /> {formatDate(locale, c.start_date)} – {formatDate(locale, c.end_date)}
+              {c.organization?.name} · {W.supervisor}: {c.supervisor?.full_name ?? t.common.notSet} · <CalendarDays className="inline size-3.5" aria-hidden /> {formatPeriod(locale, c.start_date, c.end_date)}
             </p>
             <p className="mt-3 max-w-3xl text-sm text-ink-700"><span className="font-semibold">{W.objective}:</span> {c.objective}</p>
           </div>
@@ -129,21 +170,17 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
       {tab === 'overview' && (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
               <StatCard icon={<CheckCircle2 className="size-5" />} label={W.stats.tasks} value={`${tasksDone}/${data.tasks.length}`} />
               <StatCard icon={<BadgeCheck className="size-5" />} label={W.stats.verified} value={formatHours(locale, verified)} accent />
               <StatCard icon={<Hourglass className="size-5" />} label={W.stats.pending} value={formatHours(locale, pending)} />
               {!reviewer ? <StatCard icon={<Clock className="size-5" />} label={W.stats.draft} value={formatHours(locale, draft)} href={`/workspace/${c.id}?tab=validation`} />
                 : <StatCard icon={<Award className="size-5" />} label={W.stats.deliverables} value={`${deliverablesDone}/${data.deliverables.length}`} />}
             </div>
-            {!reviewer && data.credential && (
-              <Alert tone="success" title={W.validation.credentialTitle}>
-                {fmt(W.validation.credentialText, { code: data.credential.code })} <Link href="/my-skillpass" className="link ml-1">{W.validation.viewCredential}</Link>
-              </Alert>
-            )}
+            {!reviewer && data.credential && <CredentialNotice credential={data.credential} t={t} />}
             {!reviewer && active && (draftVath.length > 0 || draftEvidence > 0) && (
               <Alert tone="gold" title={W.validation.submitTitle}>
-                {fmt(W.validation.submitText, { vath: draftVath.length, hours: formatHours(locale, draft), evidence: draftEvidence, supervisor: c.supervisor?.full_name ?? '—' })}
+                {fmt(W.validation.submitText, { vath: plural(t.counts.vathEntries, draftVath.length), hours: formatHours(locale, draft), evidence: plural(t.counts.evidence, draftEvidence), supervisor: c.supervisor?.full_name ?? '—' })}
                 <Link href={`/workspace/${c.id}?tab=validation`} className="link ml-1">{W.validation.submit} →</Link>
               </Alert>
             )}
@@ -155,7 +192,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
                       {task.status === 'done' ? <CheckCircle2 className="size-4 text-success-600" aria-hidden /> : task.status === 'in_progress' ? <CircleDot className="size-4 text-gold-600" aria-hidden /> : <Circle className="size-4 text-ink-300" aria-hidden />}
                       <span className={`flex-1 ${task.status === 'done' ? 'text-ink-500 line-through' : 'text-ink-900'}`}>{task.title}</span>
                       <span className="text-xs text-ink-500">{task.assignee_name ?? W.tasks.unassigned}</span>
-                      {task.due_date && <span className="hidden text-xs text-ink-400 sm:inline">{formatDate(locale, task.due_date)}</span>}
+                      {task.due_date && <span className="hidden text-xs text-ink-500 sm:inline">{formatDate(locale, task.due_date)}</span>}
                     </li>
                   ))}
                 </ul>
@@ -183,7 +220,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
                         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink-100 text-xs" aria-hidden>{icon}</span>
                         <div className="min-w-0">
                           <p className="text-ink-800"><span className="font-semibold">{a.actor_name ?? '—'}</span> {(W.actions as Record<string, string>)[a.action] ?? a.action}{detail ? <>: <span className="text-ink-600">{detail}</span></> : null}</p>
-                          <p className="text-xs text-ink-400">{formatRelative(locale, a.created_at)}</p>
+                          <p className="text-xs text-ink-500">{formatRelative(locale, a.created_at)}</p>
                         </div>
                       </li>
                     );
@@ -212,16 +249,14 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
                         {!locked && (active || reviewer) && (
                           <div className="mt-2 flex flex-wrap items-center gap-1">
                             {(['todo', 'in_progress', 'done'] as const).filter((s) => s !== task.status).map((s) => (
-                              <form key={s} action={setTaskStatus}>
-                                <input type="hidden" name="task_id" value={task.id} /><input type="hidden" name="status" value={s} />
-                                <button type="submit" className="btn-outline btn-sm">{s === 'todo' ? W.tasks.markTodo : s === 'in_progress' ? W.tasks.markProgress : W.tasks.markDone}</button>
-                              </form>
+                              <QuickForm key={s} action={setTaskStatus} values={{ task_id: task.id, status: s }} notice={W.tasks.saved}>
+                                <SubmitButton className="btn-outline btn-sm">{s === 'todo' ? W.tasks.markTodo : s === 'in_progress' ? W.tasks.markProgress : W.tasks.markDone}</SubmitButton>
+                              </QuickForm>
                             ))}
                             <TaskDialog challengeId={c.id} team={team} deliverables={data.deliverables} task={task} />
                             {(task.created_by === me.profile.id || reviewer) && (
-                              <form action={deleteTask}><input type="hidden" name="task_id" value={task.id} />
-                                <button type="submit" className="btn-ghost btn-sm text-danger-700" aria-label={`${t.common.delete}: ${task.title}`}><Trash2 className="size-3.5" aria-hidden /></button>
-                              </form>
+                              <ConfirmForm action={deleteTask} values={{ task_id: task.id }} notice={W.tasks.deleted} title={W.tasks.deleteTitle} text={fmt(W.tasks.deleteText, { title: task.title })} confirm={t.common.delete}
+                                trigger={<Trash2 className="size-3.5" aria-hidden />} triggerLabel={`${t.common.delete}: ${task.title}`} />
                             )}
                           </div>
                         )}
@@ -263,18 +298,16 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
                     ) : null}
                     {e.is_mine && <Badge tone={e.is_public ? 'info' : 'neutral'}>{e.is_public ? <Globe className="size-3" aria-hidden /> : <Lock className="size-3" aria-hidden />} {e.is_public ? W.evidence.public : W.evidence.private}</Badge>}
                     {e.is_mine && e.status === 'approved' && c.publication_policy === 'public_allowed' && (
-                      <form action={setEvidenceVisibility}>
-                        <input type="hidden" name="id" value={e.id} /><input type="hidden" name="is_public" value={e.is_public ? 'false' : 'true'} />
-                        <button type="submit" className="btn-ghost btn-sm">{e.is_public ? W.evidence.private : W.evidence.public}</button>
-                      </form>
+                      <QuickForm action={setEvidenceVisibility} values={{ id: e.id, is_public: e.is_public ? 'false' : 'true' }} notice={t.common.saved}>
+                        <SubmitButton className="btn-ghost btn-sm">{e.is_public ? W.evidence.private : W.evidence.public}</SubmitButton>
+                      </QuickForm>
                     )}
                     {e.is_mine && active && ['reviewed', 'rejected', 'approved'].includes(e.status) && (
                       <EvidenceDialog challengeId={c.id} deliverables={data.deliverables} tasks={data.tasks} competencies={data.competencies} publicationAllowed={c.publication_policy === 'public_allowed'} maxMb={maxMb} previous={e} />
                     )}
                     {e.is_mine && e.status === 'draft' && (
-                      <form action={deleteEvidence} className="ml-auto"><input type="hidden" name="id" value={e.id} />
-                        <button type="submit" className="btn-ghost btn-sm text-danger-700"><Trash2 className="size-3.5" aria-hidden /> {W.evidence.deleteConfirm}</button>
-                      </form>
+                      <ConfirmForm action={deleteEvidence} values={{ id: e.id }} notice={W.evidence.deleted} title={W.evidence.deleteConfirm} text={fmt(W.evidence.deleteText, { title: e.title })} confirm={t.common.delete}
+                        triggerClassName="btn-ghost btn-sm ml-auto text-danger-700" trigger={<><Trash2 className="size-3.5" aria-hidden /> {W.evidence.deleteConfirm}</>} />
                     )}
                   </div>
                 </li>
@@ -285,46 +318,71 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
       )}
 
       {tab === 'vath' && (
-        <Card title={W.vath.title} action={active ? <VathDialog challengeId={c.id} tasks={data.tasks} evidence={data.evidence} /> : undefined} bodyClassName="overflow-x-auto">
+        <Card title={W.vath.title} action={active ? <VathDialog challengeId={c.id} tasks={data.tasks} evidence={data.evidence} /> : undefined} bodyClassName="">
           <div className="flex flex-wrap gap-4 px-5 pt-5 text-sm sm:px-6">
             <span><span className="text-ink-500">{W.vath.totalVerified}:</span> <span className="font-bold">{formatHours(locale, verified)} h</span></span>
             <span><span className="text-ink-500">{t.status.vath.submitted}:</span> <span className="font-bold">{formatHours(locale, pending)} h</span></span>
             {!reviewer && <span><span className="text-ink-500">{t.status.vath.draft}:</span> <span className="font-bold">{formatHours(locale, draft)} h</span></span>}
           </div>
           {scopeVath.length === 0 ? <div className="p-5"><EmptyState icon={<Clock className="size-6" />} title={W.vath.empty} text={W.vath.emptyText} /></div> : (
-            <table className="table mt-3 min-w-[760px]">
-              <thead>
-                <tr>
-                  <th scope="col">{W.vath.fields.date}</th><th scope="col">{W.vath.fields.activity}</th>{reviewer && <th scope="col">{t.roles.student}</th>}
-                  <th scope="col" className="text-right">{W.vath.submitted}</th><th scope="col" className="text-right">{W.vath.verified}</th><th scope="col">{t.common.status}</th><th scope="col"><span className="sr-only">{t.common.actions}</span></th>
-                </tr>
-              </thead>
-              <tbody>
+            <>
+              {/* Phones: one block per entry, so the hours and the status are in sight. The table is for wider screens. */}
+              <ul className="mt-4 divide-y divide-ink-100 border-t border-ink-100 sm:hidden" aria-label={W.vath.title}>
                 {scopeVath.map((v) => (
-                  <tr key={v.id}>
-                    <td className="whitespace-nowrap text-ink-600">{formatDate(locale, v.activity_date)}</td>
-                    <td>
-                      <p className="font-semibold text-ink-900">{v.activity}</p>
-                      <p className="text-xs text-ink-500">{v.description}</p>
-                      {v.evidence_ids.length > 0 && <p className="mt-1 text-xs text-ink-500">📎 {v.evidence_ids.map((eid) => evidenceById.get(eid)?.title).filter(Boolean).join(', ')}</p>}
-                      {v.validation_comment && <p className="mt-1 text-xs text-warning-700">{W.vath.comment}: {v.validation_comment}</p>}
-                    </td>
-                    {reviewer && <td className="text-ink-700">{v.student_name}</td>}
-                    <td className="text-right tabular-nums">{formatHours(locale, v.submitted_hours)}</td>
-                    <td className="text-right font-semibold tabular-nums">{v.verified_hours === null ? '—' : formatHours(locale, v.verified_hours)}</td>
-                    <td><StatusBadge status={v.status} label={t.status.vath[v.status]} /></td>
-                    <td className="whitespace-nowrap text-right">
-                      {v.is_mine && v.status === 'draft' && active && (
-                        <div className="flex justify-end gap-1">
-                          <VathDialog challengeId={c.id} tasks={data.tasks} evidence={data.evidence} entry={v} />
-                          <form action={deleteVath}><input type="hidden" name="id" value={v.id} /><button type="submit" className="btn-ghost btn-sm text-danger-700" aria-label={`${t.common.delete}: ${v.activity}`}><Trash2 className="size-3.5" aria-hidden /></button></form>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
+                  <li key={v.id} className="space-y-1.5 px-5 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 text-sm font-semibold text-ink-900">{v.activity}</p>
+                      <StatusBadge status={v.status} label={t.status.vath[v.status]} />
+                    </div>
+                    <p className="text-xs text-ink-500">{formatDate(locale, v.activity_date)}{reviewer ? ` · ${v.student_name}` : ''}</p>
+                    <p className="text-xs text-ink-700">
+                      {W.vath.submitted}: <span className="font-semibold">{formatHours(locale, v.submitted_hours)} h</span>
+                      {v.verified_hours !== null && <> · {W.vath.verified}: <span className="font-semibold">{formatHours(locale, v.verified_hours)} h</span></>}
+                    </p>
+                    <VathNotes v={v} t={t} titles={evidenceTitles(v.evidence_ids)} />
+                    {v.is_mine && v.status === 'draft' && active && (
+                      <div className="flex gap-1 pt-1">
+                        <VathDialog challengeId={c.id} tasks={data.tasks} evidence={data.evidence} entry={v} />
+                        <DeleteVathButton v={v} t={t} hours={formatHours(locale, v.submitted_hours)} />
+                      </div>
+                    )}
+                  </li>
                 ))}
-              </tbody>
-            </table>
+              </ul>
+              <ScrollArea label={W.vath.title} className="mt-3 hidden sm:block">
+                <table className="table min-w-[760px]">
+                  <thead>
+                    <tr>
+                      <th scope="col">{W.vath.fields.date}</th><th scope="col">{W.vath.fields.activity}</th>{reviewer && <th scope="col">{t.roles.student}</th>}
+                      <th scope="col" className="text-right">{W.vath.submitted}</th><th scope="col" className="text-right">{W.vath.verified}</th><th scope="col">{t.common.status}</th><th scope="col"><span className="sr-only">{t.common.actions}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scopeVath.map((v) => (
+                      <tr key={v.id}>
+                        <td className="whitespace-nowrap text-ink-600">{formatDate(locale, v.activity_date)}</td>
+                        <td>
+                          <p className="font-semibold text-ink-900">{v.activity}</p>
+                          <VathNotes v={v} t={t} titles={evidenceTitles(v.evidence_ids)} />
+                        </td>
+                        {reviewer && <td className="text-ink-700">{v.student_name}</td>}
+                        <td className="text-right tabular-nums">{formatHours(locale, v.submitted_hours)}</td>
+                        <td className="text-right font-semibold tabular-nums">{v.verified_hours === null ? '—' : formatHours(locale, v.verified_hours)}</td>
+                        <td><StatusBadge status={v.status} label={t.status.vath[v.status]} /></td>
+                        <td className="whitespace-nowrap text-right">
+                          {v.is_mine && v.status === 'draft' && active && (
+                            <div className="flex justify-end gap-1">
+                              <VathDialog challengeId={c.id} tasks={data.tasks} evidence={data.evidence} entry={v} />
+                              <DeleteVathButton v={v} t={t} hours={formatHours(locale, v.submitted_hours)} />
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollArea>
+            </>
           )}
           <p className="px-5 pb-5 pt-3 text-xs text-ink-500 sm:px-6">{t.vath.definition} {t.vath.disclaimer}</p>
         </Card>
@@ -359,7 +417,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
             {!reviewer && (
               <Card title={W.validation.submitTitle}>
                 {data.credential ? (
-                  <Alert tone="success" title={W.validation.credentialTitle}>{fmt(W.validation.credentialText, { code: data.credential.code })} <Link href="/my-skillpass" className="link ml-1">{W.validation.viewCredential}</Link></Alert>
+                  <CredentialNotice credential={data.credential} t={t} />
                 ) : active ? (
                   <SubmitPanel challengeId={c.id} draftVath={draftVath.length} draftHours={draft} draftEvidence={draftEvidence} supervisor={c.supervisor?.full_name ?? t.roles.supervisor} />
                 ) : <p className="text-sm text-ink-500">{W.validation.nothing}</p>}
@@ -398,7 +456,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
                       <Badge tone={a.level >= 3 ? 'success' : 'warning'}>{t.rubric.level} {a.level} · {t.rubric.levels[a.level as 1 | 2 | 3 | 4 | 5].label}</Badge>
                     </div>
                     {a.comment && <p className="text-xs text-ink-500">{a.comment}</p>}
-                    <p className="text-xs text-ink-400">{a.assessor_name} · {formatDate(locale, a.created_at)}</p>
+                    <p className="text-xs text-ink-500">{a.assessor_name} · {formatDate(locale, a.created_at)}</p>
                   </li>
                 ))}
               </ul>

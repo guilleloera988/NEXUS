@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, Clock, FileText, Hourglass } from 'lucide-react';
 import { ValidationReview } from '@/components/validation-review';
 import { Alert, Avatar, Badge, Card, StatCard, StatusBadge } from '@/components/ui/primitives';
-import { competencyName, formatDate, formatDateTime, formatHours } from '@/lib/format';
+import { competencyName, formatDateTime, formatHours, formatPeriod } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
@@ -44,7 +44,7 @@ export default async function ValidationPage({ params, searchParams }: PageProps
         <div className="min-w-0 border-ink-100 lg:border-l lg:pl-5">
           <p className="kicker">{D.challenge}</p>
           <Link href={`/workspace/${data.challenge.id}`} className="text-lg font-bold hover:underline">{data.challenge.title}</Link>
-          <p className="text-sm text-ink-500">{data.challenge.organization_name} · {formatDate(locale, data.challenge.start_date)} – {formatDate(locale, data.challenge.end_date)}</p>
+          <p className="text-sm text-ink-500">{data.challenge.organization_name} · {formatPeriod(locale, data.challenge.start_date, data.challenge.end_date)}</p>
           {data.request.student_note && <p className="mt-2 text-sm text-ink-700"><span className="font-semibold">{D.studentNote}:</span> “{data.request.student_note}”</p>}
         </div>
         <div className="flex items-start"><StatusBadge status={data.request.outcome ?? data.request.status} label={data.request.outcome ? t.status.outcome[data.request.outcome] : t.status.request[data.request.status]} /></div>
@@ -76,14 +76,14 @@ export default async function ValidationPage({ params, searchParams }: PageProps
           <Card title={D.step3}>
             <ul className="grid gap-2 sm:grid-cols-2">
               {data.competencies.map((c) => (
-                <li key={c.id} className="flex items-center justify-between rounded-xl border border-ink-200 px-3 py-2 text-sm">
-                  <span className="font-semibold">{competencyName(locale, c)}</span>
-                  {c.assessed_level ? <Badge tone={c.assessed_level >= 3 ? 'success' : 'warning'}>{t.rubric.level} {c.assessed_level}</Badge> : <span className="text-xs text-ink-400">{t.rubric.notAssessed}</span>}
+                <li key={c.id} className="flex items-center justify-between gap-3 rounded-xl border border-ink-200 px-3 py-2 text-sm">
+                  <span className="min-w-0 font-semibold">{competencyName(locale, c)}</span>
+                  {c.assessed_level ? <Badge tone={c.assessed_level >= 3 ? 'success' : 'warning'}>{t.rubric.level} {c.assessed_level}</Badge> : <span className="text-xs text-ink-500">{t.rubric.notAssessed}</span>}
                 </li>
               ))}
             </ul>
           </Card>
-          <Card title={D.decisions} bodyClassName="overflow-x-auto">
+          <Card title={D.decisions} scrollLabel={D.decisions}>
             <table className="table min-w-[620px]">
               <thead><tr><th scope="col">{t.common.date}</th><th scope="col">{t.common.details}</th><th scope="col">{t.common.status}</th><th scope="col">{D.comment}</th></tr></thead>
               <tbody>

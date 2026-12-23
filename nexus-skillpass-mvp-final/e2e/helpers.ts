@@ -42,7 +42,11 @@ export function watchConsole(page: Page) {
   return errors;
 }
 
-export const isoDate = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+/** A calendar day counted from today in central Mexico, where the tests' browser is; in the evening UTC is already tomorrow. */
+export const isoDate = (offsetDays: number) => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return new Date(Date.parse(today) + offsetDays * 86_400_000).toISOString().slice(0, 10);
+};
 
 /** Minimal valid PDF so the server's content sniffing accepts it. */
 export const SAMPLE_PDF = Buffer.from(

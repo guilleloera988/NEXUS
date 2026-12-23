@@ -55,7 +55,10 @@ test('evidence is not saved until it names its task and its deliverable', async 
   await dropRequired(task);
   await save.click();
   await expect(dialog.getByText('Completa el campo obligatorio: tarea relacionada.')).toBeVisible();
-  await fill();
+  // A refused form keeps everything: the title, the file and the chosen deliverable.
+  await expect(dialog.getByLabel('Título')).toHaveValue(title);
+  expect(await dialog.locator('input[type="file"]').evaluate((el) => (el as HTMLInputElement).files?.[0]?.name)).toBe('avance.pdf');
+  await expect(deliverable.locator('option:checked')).toHaveText('Prototipo de automatización de cotizaciones');
   await task.selectOption({ label: 'Construir el prototipo del cotizador' });
   // Choosing the task fills in the deliverable it belongs to.
   await expect(deliverable.locator('option:checked')).toHaveText('Prototipo de automatización de cotizaciones');

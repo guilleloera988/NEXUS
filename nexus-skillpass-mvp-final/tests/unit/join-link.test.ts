@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createElement, type ComponentProps } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { dictionaries } from '@/lib/i18n';
 import { SIGNUP_EMAIL_COOKIE } from '@/lib/server/auth-cookies';
+import type { Lookups, Me, MyUniversity, Profile, PublicJoinLink } from '@/lib/types';
 
 /*
  * University sign-up link (migration 20261203000001): the actions and the sign-up wiring. The Supabase client and
@@ -10,7 +14,13 @@ const signUps: { email: string; options: { data: Record<string, unknown>; emailR
 const resends: { options: { emailRedirectTo: string } }[] = [];
 const writes: { fn: string; payload: Record<string, unknown> }[] = [];
 const jar = new Map<string, { value: string; options?: Record<string, unknown> }>();
+const UNIVERSITY = { id: '20000000-0000-4000-8000-000000000002', name: 'Demo University', campus: 'Centro', is_demo: false };
+const NOBODY: MyUniversity = { university: null, request: null };
 let joinAnswer: Record<string, unknown> = { status: 'linked', university: 'Demo University' };
+let joinError: Error | null = null;
+let me: Me;
+let session: { mode: 'supabase'; userId: string; email: string; joinToken: string | null } | null = null;
+let publicLink: PublicJoinLink | null = null;
 
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 vi.mock('next/navigation', () => ({
@@ -41,13 +51,27 @@ vi.mock('@/lib/server/supabase', () => ({
   }),
 }));
 vi.mock('@/lib/server/backend', () => ({
-  write: async (fn: string, payload: Record<string, unknown>) => { writes.push({ fn, payload }); return fn === 'sp_join_university' ? joinAnswer : {}; },
+  write: async (fn: string, payload: Record<string, unknown>) => {
+    writes.push({ fn, payload });
+    if (fn === 'sp_join_university' && joinError) throw joinError;
+    return fn === 'sp_join_university' ? joinAnswer : {};
+  },
+  getMe: async () => me,
+  getSession: async () => session,
+  publicRead: async (fn: string, payload: { token: string }) => {
+    if (fn !== 'sp_public_join_link') throw new Error(`unexpected ${fn}`);
+    return payload.token === TOKEN ? publicLink : null;
+  },
 }));
 
 const env = { ...process.env };
 beforeEach(() => {
   signUps.length = 0; resends.length = 0; writes.length = 0; jar.clear();
   joinAnswer = { status: 'linked', university: 'Demo University' };
+  joinError = null;
+  me = { mode: 'supabase', profile: { id: 'u1', role: 'student', full_name: 'Ana Pruebas', interests: [], university_id: null }, memberships: [] } as unknown as Me;
+  session = { mode: 'supabase', userId: 'u1', email: account.email, joinToken: TOKEN };
+  publicLink = { university: UNIVERSITY, domains: [], auto_approve: false, expires_at: '2099-01-01T00:00:00Z' };
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
   process.env.NEXT_PUBLIC_APP_URL = 'https://skillpass.test';
@@ -65,6 +89,8 @@ describe('sign-up from a university link', () => {
     const { signup, resendConfirmation } = await import('@/actions/auth');
     await expect(signup({ ok: false }, form({ ...account, join: TOKEN }))).rejects.toThrow('NEXT_REDIRECT:/signup/check-email');
     expect(nextOf(signUps[0].options.emailRedirectTo)).toBe(`/join/${TOKEN}`);
+    // The account itself keeps the link: the confirmation e-mail leads to the profile, often on another device.
+    expect(signUps[0].options.data).toMatchObject({ account_type: 'student', join_token: TOKEN });
     expect(jar.get('sp_join')).toMatchObject({ value: TOKEN, options: { httpOnly: true, sameSite: 'lax', secure: true, maxAge: 604800 } });
     expect(jar.get(SIGNUP_EMAIL_COOKIE)?.value).toBe(account.email);
     await resendConfirmation({ ok: false }, new FormData());
@@ -77,6 +103,7 @@ describe('sign-up from a university link', () => {
       signUps.length = 0;
       await expect(signup({ ok: false }, form({ ...account, join }))).rejects.toThrow('NEXT_REDIRECT:/signup/check-email');
       expect(nextOf(signUps[0].options.emailRedirectTo), join).toBe('/onboarding');
+      expect(signUps[0].options.data, join).not.toHaveProperty('join_token');
     }
     expect(jar.has('sp_join')).toBe(false);
     await resendConfirmation({ ok: false }, new FormData());
@@ -115,5 +142,80 @@ describe('sign-up link actions', () => {
     expect(await setJoinLink({ ok: false }, form({ organization_id: org, action: 'share' }))).toMatchObject({ ok: false, error: 'invalid_field', field: 'action' });
     expect(await setJoinLink({ ok: false }, form({ organization_id: org, action: 'save', days: '45' }))).toMatchObject({ ok: false, error: 'invalid_field', field: 'days' });
     expect(writes).toEqual([]);
+  });
+});
+
+/* Rehearsal finding H4: the link was forgotten after the confirmation e-mail, and nobody noticed. */
+describe('the last step of the sign-up remembers the university link', () => {
+  const profile = { full_name: 'Ana Pruebas', career: 'Ingeniería Industrial', semester: '5', availability: '' };
+  const finish = async (values: Record<string, string>) => {
+    const { completeOnboarding } = await import('@/actions/profile');
+    return completeOnboarding({ ok: false }, form({ ...profile, ...values }));
+  };
+  const link = async (membership: MyUniversity | null = NOBODY) => (await import('@/lib/server/signup-link')).signupLink(me, membership);
+  const used = () => writes.map((w) => w.fn);
+
+  it('finds it in the account, on any device, or in the cookie of an older sign-up', async () => {
+    expect(await link()).toEqual({ token: TOKEN, university: UNIVERSITY, autoApprove: false });
+    session = { ...session!, joinToken: null };
+    expect(await link()).toBeNull();
+    jar.set('sp_join', { value: TOKEN });
+    expect(await link()).toMatchObject({ token: TOKEN });
+  });
+
+  it('offers it only to a student without a university, while the link works', async () => {
+    expect(await link(null)).toBeNull();
+    expect(await link({ ...NOBODY, university: { id: UNIVERSITY.id, name: UNIVERSITY.name, verified_via: 'university' } })).toBeNull();
+    expect(await link({ ...NOBODY, request: { university_id: UNIVERSITY.id, name: UNIVERSITY.name, status: 'pending', requested_at: '2026-12-22T00:00:00Z' } })).toBeNull();
+    publicLink = null; // replaced, turned off or expired since
+    expect(await link()).toBeNull();
+    publicLink = { university: UNIVERSITY, domains: [], auto_approve: true, expires_at: '2099-01-01T00:00:00Z' };
+    expect(await link()).toMatchObject({ autoApprove: true });
+    me = { ...me, profile: { ...me.profile, role: 'company' } };
+    expect(await link()).toBeNull();
+  });
+
+  it('shows whose link it is, with that university already chosen', async () => {
+    const { OnboardingForm } = await import('@/app/onboarding/onboarding-form');
+    const { I18nProvider } = await import('@/lib/i18n/client');
+    const lookups = { universities: [{ id: 'other', name: 'Otra Universidad', campus: null }, UNIVERSITY], competencies: [] } as unknown as Lookups;
+    const html = async () => {
+      const student = { ...me.profile, headline: '', bio: '', location: '', career: '', semester: null, availability: '', hours_per_week: null, open_to_opportunities: false } as Profile;
+      const formElement = createElement(OnboardingForm, { profile: student, lookups, declared: [], needsOrganization: false, membership: NOBODY, join: await link() });
+      return renderToStaticMarkup(createElement(I18nProvider, { locale: 'es', messages: dictionaries.es } as ComponentProps<typeof I18nProvider>, formElement));
+    };
+    const withLink = await html();
+    expect(withLink).toContain(`<input type="hidden" name="join" value="${TOKEN}"/>`);
+    expect(withLink).toContain(`<option value="${UNIVERSITY.id}" selected="">Demo University · Centro</option>`);
+    expect(withLink).toContain(dictionaries.es.joinLink.onboardingManual.replace('{university}', 'Demo University'));
+    publicLink = null;
+    const without = await html();
+    expect(without).not.toContain('name="join"');
+    expect(without).not.toMatch(/<option value="[^"]+" selected=""/);
+  });
+
+  it('joins through it when the profile is saved, before anything else', async () => {
+    jar.set('sp_join', { value: TOKEN });
+    await expect(finish({ university_id: UNIVERSITY.id, join: TOKEN })).rejects.toThrow('NEXT_REDIRECT:/dashboard');
+    expect(writes[0]).toEqual({ fn: 'sp_join_university', payload: { token: TOKEN } });
+    expect(used()).toEqual(['sp_join_university', 'sp_complete_onboarding']);
+    expect(jar.has('sp_join')).toBe(false);
+  });
+
+  it('leaves the usual request when the student chose otherwise or the link no longer works', async () => {
+    const { AppError } = await import('@/lib/server/errors');
+    for (const [university_id, join] of [['30000000-0000-4000-8000-000000000009', TOKEN], ['', TOKEN], [UNIVERSITY.id, ''], [UNIVERSITY.id, 'nope']]) {
+      writes.length = 0;
+      await expect(finish({ university_id, join })).rejects.toThrow('NEXT_REDIRECT:/dashboard');
+      expect(used(), `${university_id}/${join}`).toEqual(['sp_complete_onboarding']);
+    }
+    writes.length = 0;
+    joinError = new AppError('join_link_invalid', 400); // replaced between opening the page and saving it
+    await expect(finish({ university_id: UNIVERSITY.id, join: TOKEN })).rejects.toThrow('NEXT_REDIRECT:/dashboard');
+    expect(used()).toEqual(['sp_join_university', 'sp_complete_onboarding']);
+    writes.length = 0;
+    joinError = new AppError('rate_limited', 429); // anything else is said, and nothing is saved by halves
+    expect(await finish({ university_id: UNIVERSITY.id, join: TOKEN })).toMatchObject({ ok: false, error: 'rate_limited' });
+    expect(used()).toEqual(['sp_join_university']);
   });
 });

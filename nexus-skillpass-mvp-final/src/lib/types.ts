@@ -430,7 +430,8 @@ export interface PublicCertificate {
   issued_at: string;
   revoked_at: string | null;
   is_demo: boolean;
-  certificate: CertificateSnapshot;
+  /** null once revoked: the holder deleted the account (migration 20261223000001). */
+  certificate: CertificateSnapshot | null;
   /** Current state of each listed credential, by code. */
   credentials_now: Record<string, 'valid' | 'revoked' | 'hidden'>;
   verification: { status: 'valid' | 'outdated' | 'revoked'; checked_at: string };
@@ -453,7 +454,8 @@ export interface UniversityPilot {
   students?: {
     id: string; full_name: string; career: string | null; semester: number | null; is_demo: boolean; verified_hours: number; progress: number | null;
     credentials: number; status: 'not_started' | 'applied' | 'active' | 'completed'; stalled: boolean;
-    certificate: { code: string; issued_at: string; total_hours: number } | null;
+    /** `current`: every credential it lists is still active and public. Absent before migration 20261223000001. */
+    certificate: { code: string; issued_at: string; total_hours: number; current?: boolean } | null;
   }[];
 }
 
@@ -481,6 +483,13 @@ export interface PublicJoinLink {
   domains: string[];
   auto_approve: boolean;
   expires_at: string;
+}
+
+/** The link a new student's account was created from, for the last step of the sign-up (lib/server/signup-link.ts). */
+export interface SignupLink {
+  token: string;
+  university: PublicJoinLink['university'];
+  autoApprove: boolean;
 }
 
 /** Error log (migration 20261205000002): one group of identical failures, as AINDEV sees it. */

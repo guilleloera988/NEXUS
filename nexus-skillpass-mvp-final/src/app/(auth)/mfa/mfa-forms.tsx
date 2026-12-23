@@ -1,18 +1,25 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import { startMfaEnrollment, verifyMfa } from '@/actions/mfa';
-import { Field, FormFeedback, SubmitButton } from '@/components/ui/form';
+import { Field, FormFeedback, SubmitButton, runFromBrowser, useFormAction } from '@/components/ui/form';
 import { IDLE, type ActionState } from '@/lib/action-state';
 import { useI18n } from '@/lib/i18n/client';
 
 function CodeForm({ factorId, next }: { factorId: string; next: string }) {
   const { t } = useI18n();
   const M = t.auth.mfa;
-  const [state, action] = useActionState(verifyMfa, IDLE);
+  const [state, form] = useFormAction(verifyMfa);
+  const ref = useRef<HTMLFormElement>(null);
+  // A refused code is of no use any more: clear it and be ready for the next one.
+  useEffect(() => {
+    if (!state.at || state.ok) return;
+    ref.current?.reset();
+    ref.current?.querySelector<HTMLInputElement>('input[name=code]')?.focus();
+  }, [state]);
   return (
-    <form action={action} className="space-y-4">
+    <form ref={ref} {...form} className="space-y-4">
       <input type="hidden" name="factor_id" value={factorId} />
       <input type="hidden" name="next" value={next} />
       <Field label={M.code} name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={7} pattern="[0-9 ]{6,7}" />
@@ -46,7 +53,8 @@ export function MfaEnroll({ next }: { next: string }) {
   const factor = state.ok && state.data ? state.data as { factorId: string; qr: string; secret: string } : null;
   const start = async () => {
     setBusy(true);
-    try { setState(await startMfaEnrollment()); } finally { setBusy(false); }
+    setState(await runFromBrowser(() => startMfaEnrollment()));
+    setBusy(false);
   };
   return (
     <div className="space-y-4">

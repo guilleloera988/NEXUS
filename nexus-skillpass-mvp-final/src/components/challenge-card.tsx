@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { BadgeCheck, CalendarDays, Clock, MapPin, Users } from 'lucide-react';
 import { competencyName, formatDate, formatHours } from '@/lib/format';
-import { fmt, type Locale, type Messages } from '@/lib/i18n';
+import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
 import type { ChallengeCard as Card } from '@/lib/types';
 import { Badge, StatusBadge } from './ui/primitives';
 
@@ -44,7 +44,7 @@ export function ChallengeCardView({ c, t, locale, showMatch }: { c: Card; t: Mes
         {c.competencies.length > 4 && <Badge tone="neutral">+{c.competencies.length - 4}</Badge>}
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-ink-600">
-        <div className="flex items-center gap-1.5"><CalendarDays className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.duration}</dt><dd>{c.duration_weeks} {t.common.weeks}</dd></div>
+        <div className="flex items-center gap-1.5"><CalendarDays className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.duration}</dt><dd>{plural(t.counts.weeks, c.duration_weeks)}</dd></div>
         <div className="flex items-center gap-1.5"><MapPin className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.modality}</dt><dd>{t.enums.modality[c.modality]}{c.location ? ` · ${c.location}` : ''}</dd></div>
         <div className="flex items-center gap-1.5"><Clock className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.estimated}</dt><dd>{formatHours(locale, c.estimated_vath)} {t.challenges.estimated}</dd></div>
         <div className="flex items-center gap-1.5"><Users className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.participants}</dt><dd>{fmt(t.challenges.places, { n: c.counts?.participants ?? 0, max: c.max_participants })}</dd></div>
@@ -54,8 +54,8 @@ export function ChallengeCardView({ c, t, locale, showMatch }: { c: Card; t: Mes
         {showMatch && <StatusBadge status={c.status} label={t.status.challenge[c.status]} />}
         {c.my_application && !participating && <Badge tone="info">{t.challenges.applied}: {t.status.application[c.my_application]}</Badge>}
         {participating && <Badge tone="success">{t.challenges.assigned}</Badge>}
-        {c.pending_applications > 0 && !showMatch && <Badge tone="gold">{c.pending_applications} {t.dashboard.company.pendingApplications.toLowerCase()}</Badge>}
-        {c.pending_validations > 0 && !showMatch && <Badge tone="warning">{c.pending_validations} {t.dashboard.company.pendingValidations.toLowerCase()}</Badge>}
+        {c.pending_applications > 0 && !showMatch && <Badge tone="gold">{plural(t.counts.candidatesToReview, c.pending_applications)}</Badge>}
+        {c.pending_validations > 0 && !showMatch && <Badge tone="warning">{plural(t.counts.validationsPending, c.pending_validations)}</Badge>}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2 pt-5">
         <span className="text-xs text-ink-500">{c.start_date ? `${formatDate(locale, c.start_date)} – ${formatDate(locale, c.end_date)}` : ''}</span>

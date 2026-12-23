@@ -7,7 +7,7 @@ import { ApplyPanel, CandidateCard, EndAssignmentDialog, MatchBreakdown, StatusC
 import { Alert, Avatar, Badge, Card, DefinitionList, EmptyState, LinkTabs, StatusBadge } from '@/components/ui/primitives';
 import { missingForPublish } from '@/lib/challenge-readiness';
 import { competencyName, formatDate, formatDateTime, formatHours } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -48,7 +48,7 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
     { label: D.supervisor, value: c.supervisor ? `${c.supervisor.full_name}${c.supervisor.headline ? ` · ${c.supervisor.headline}` : ''}` : t.common.notSet },
     { label: D.dates, value: c.start_date ? `${formatDate(locale, c.start_date)} – ${formatDate(locale, c.end_date)}` : t.common.notSet },
     { label: t.challenges.modality, value: `${t.enums.modality[c.modality]}${c.location ? ` · ${c.location}` : ''}` },
-    { label: t.challenges.duration, value: `${c.duration_weeks} ${t.common.weeks}` },
+    { label: t.challenges.duration, value: plural(t.counts.weeks, c.duration_weeks) },
     { label: t.challenges.participants, value: fmt(t.challenges.places, { n: data.counts?.participants ?? 0, max: c.max_participants }) },
     { label: t.challenges.estimated, value: `${formatHours(locale, c.estimated_vath)} h` },
     { label: t.challenges.industry, value: c.industry ? t.enums.industries[c.industry as keyof typeof t.enums.industries] ?? c.industry : '—' },
@@ -75,7 +75,7 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
                 {c.is_demo && <Badge tone="dark">{t.demo.badge}</Badge>}
               </div>
               <h1 className="mt-3 text-2xl font-extrabold text-white sm:text-3xl">{c.title}</h1>
-              <p className="mt-1 text-sm text-ink-300">{c.organization?.name} · {c.duration_weeks} {t.common.weeks} · {t.enums.modality[c.modality]}</p>
+              <p className="mt-1 text-sm text-ink-300">{c.organization?.name} · {plural(t.counts.weeks, c.duration_weeks)} · {t.enums.modality[c.modality]}</p>
               {c.summary && <p className="mt-3 max-w-3xl text-ink-200">{c.summary}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -109,9 +109,9 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
             <Card title={D.competencies}>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {data.competencies.map((k) => (
-                  <li key={k.id} className="flex items-center justify-between rounded-xl border border-ink-200 px-3 py-2">
-                    <span className="text-sm font-semibold">{competencyName(locale, k)}</span>
-                    <Badge tone="neutral">{t.rubric.level} {k.required_level} · {t.rubric.levels[(k.required_level ?? 3) as 1 | 2 | 3 | 4 | 5].label}</Badge>
+                  <li key={k.id} className="flex items-center justify-between gap-3 rounded-xl border border-ink-200 px-3 py-2">
+                    <span className="min-w-0 text-sm font-semibold">{competencyName(locale, k)}</span>
+                    <Badge tone="neutral" className="shrink-0">{t.rubric.level} {k.required_level} · {t.rubric.levels[(k.required_level ?? 3) as 1 | 2 | 3 | 4 | 5].label}</Badge>
                   </li>
                 ))}
               </ul>
@@ -229,7 +229,7 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
                     <div>
                       <p className="text-ink-800">{fmt(template, { actor: h.actor_name ?? '—', subject: h.subject_name ?? '—', from: label(from), to: label(to) })}</p>
                       {typeof h.after.note === 'string' && h.after.note && <p className="text-xs text-ink-500">“{h.after.note}”</p>}
-                      <p className="text-xs text-ink-400">{formatDateTime(locale, h.created_at)}</p>
+                      <p className="text-xs text-ink-500">{formatDateTime(locale, h.created_at)}</p>
                     </div>
                   </li>
                 );

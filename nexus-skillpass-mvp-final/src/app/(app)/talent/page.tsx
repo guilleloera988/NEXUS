@@ -4,7 +4,7 @@ import { BadgeCheck, Lock, Users } from 'lucide-react';
 import { Alert, Avatar, Badge, EmptyState, PageHeader } from '@/components/ui/primitives';
 import { AVAILABILITY } from '@/lib/constants';
 import { competencyName, formatHours } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -69,16 +69,16 @@ export default async function TalentPage({ searchParams }: PageProps<'/talent'>)
                     <div className="min-w-0 flex-1">
                       <p className="font-bold">{s.full_name}</p>
                       <p className="text-xs text-ink-500">{[s.career, s.university].filter(Boolean).join(' · ')}</p>
-                      <p className="text-xs text-ink-500">{t.enums.availability[s.availability as keyof typeof t.enums.availability]}{s.hours_per_week ? ` · ${s.hours_per_week} h/sem` : ''}</p>
+                      <p className="text-xs text-ink-500">{t.enums.availability[s.availability as keyof typeof t.enums.availability]}{s.hours_per_week ? ` · ${s.hours_per_week} h/${t.common.weeksShort}` : ''}</p>
                     </div>
                     {s.is_demo && <Badge tone="gold">DEMO</Badge>}
                   </div>
                   <div className="mt-3 flex gap-2 text-sm">
                     <Badge tone="success"><BadgeCheck className="size-3.5" aria-hidden />{formatHours(locale, s.verified_vath)} VATH</Badge>
-                    <Badge tone="dark">{s.credentials === 1 ? T.credentialOne : fmt(T.credentials, { n: s.credentials })}</Badge>
+                    <Badge tone="dark">{plural(t.counts.credentials, s.credentials)}</Badge>
                   </div>
                   <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-500">{T.verified}</p>
-                  <div className="mt-1 flex flex-wrap gap-1">{s.verified_competencies.length ? s.verified_competencies.map((c) => <Badge key={c.slug} tone="success">{competencyName(locale, c)} · {c.level}</Badge>) : <span className="text-xs text-ink-400">—</span>}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">{s.verified_competencies.length ? s.verified_competencies.map((c) => <Badge key={c.slug} tone="success">{competencyName(locale, c)} · {c.level}</Badge>) : <span className="text-xs text-ink-500">—</span>}</div>
                   <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-500">{T.declared}</p>
                   <div className="mt-1 flex flex-wrap gap-1">{s.declared_skills.slice(0, 6).map((c) => <Badge key={c.id} tone="neutral">{competencyName(locale, c)}</Badge>)}</div>
                   <div className="mt-auto pt-4"><Link href={`/talent/${s.id}`} className="btn-outline btn-sm">{T.viewProfile}</Link></div>

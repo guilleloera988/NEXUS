@@ -5,6 +5,7 @@ import { LocaleSwitch } from '@/components/shell/locale-switch';
 import { getMessages } from '@/lib/i18n/server';
 import { getMe, read } from '@/lib/server/backend';
 import { legalPending } from '@/lib/server/legal';
+import { signupLink } from '@/lib/server/signup-link';
 import { InvitationsPanel } from '@/components/invitations';
 import type { Lookups, MyUniversity, PendingInvitation, SkillPassMe } from '@/lib/types';
 import { OnboardingForm } from './onboarding-form';
@@ -25,6 +26,7 @@ export default async function OnboardingPage() {
   const lookups = await read<Lookups>('sp_lookups');
   // Databases without migration 20261103000001 have no membership verification.
   const membership = me.profile.role === 'student' ? await read<MyUniversity>('sp_my_university').catch(() => null) : null;
+  const join = await signupLink(me, membership);
   // Databases without migration 20261203000002 attach invitations on their own and have no answer to give.
   const invitations = me.profile.role !== 'student' && me.profile.role !== 'admin'
     ? await read<PendingInvitation[]>('sp_my_invitations').catch(() => [])
@@ -46,7 +48,7 @@ export default async function OnboardingPage() {
         <p className="mt-1 text-ink-500">{t.onboarding.subtitle}</p>
         <div className="mt-6">{invitations.length > 0 && <InvitationsPanel invitations={invitations} context="onboarding" />}</div>
         <div className="card card-pad">
-          <OnboardingForm profile={me.profile} lookups={lookups} declared={declared} needsOrganization={me.memberships.length === 0} membership={membership} />
+          <OnboardingForm profile={me.profile} lookups={lookups} declared={declared} needsOrganization={me.memberships.length === 0} membership={membership} join={join} />
         </div>
       </main>
     </div>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { initials } from '@/lib/format';
+import { TabStrip } from './interactive';
 
 export type Tone = 'neutral' | 'gold' | 'success' | 'warning' | 'danger' | 'info' | 'dark';
 
@@ -36,8 +37,22 @@ export function PageHeader({ kicker, title, subtitle, actions }: { kicker?: stri
   );
 }
 
-export function Card({ title, action, children, className = '', bodyClassName = 'card-pad', id }: {
-  title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; id?: string;
+/**
+ * Wide content (a table) that scrolls sideways in its own box, by touch, wheel or keyboard. `relative` is what keeps the
+ * page from growing as wide as the table: it holds the hidden labels (sr-only) inside, which are positioned absolutely.
+ */
+export function ScrollArea({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div role="region" aria-label={label} tabIndex={0}
+      className={`relative overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+/** `scrollLabel` makes the body a ScrollArea with that name (tables). */
+export function Card({ title, action, children, className = '', bodyClassName = 'card-pad', id, scrollLabel }: {
+  title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; id?: string; scrollLabel?: string;
 }) {
   return (
     <section className={`card min-w-0 ${className}`} id={id} aria-labelledby={title && id ? `${id}-title` : undefined}>
@@ -47,7 +62,7 @@ export function Card({ title, action, children, className = '', bodyClassName = 
           {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
         </header>
       )}
-      <div className={bodyClassName}>{children}</div>
+      {scrollLabel ? <ScrollArea label={scrollLabel}>{children}</ScrollArea> : <div className={bodyClassName}>{children}</div>}
     </section>
   );
 }
@@ -139,7 +154,7 @@ export function ProgressRing({ value, max = 100, size = 120, label, sublabel }: 
 
 export function LinkTabs({ tabs, active, label }: { tabs: { key: string; label: string; href: string; count?: number }[]; active: string; label: string }) {
   return (
-    <nav aria-label={label} className="scrollbar-none -mx-1 mb-5 overflow-x-auto overscroll-x-contain">
+    <TabStrip label={label} active={active}>
       <ul className="flex min-w-max gap-1 border-b border-ink-200 px-1">
         {tabs.map((tab) => {
           const current = tab.key === active;
@@ -155,7 +170,7 @@ export function LinkTabs({ tabs, active, label }: { tabs: { key: string; label: 
           );
         })}
       </ul>
-    </nav>
+    </TabStrip>
   );
 }
 

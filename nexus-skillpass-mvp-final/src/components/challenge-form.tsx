@@ -1,16 +1,15 @@
 'use client';
 
-import { useActionState, useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { saveChallenge } from '@/actions/challenges';
 import { COMPENSATION_TYPES, CONFIDENTIALITY, INDUSTRIES, INTERESTS, IP_POLICIES, MODALITIES, PUBLICATION_POLICIES, UNPAID_VATH_LIMIT } from '@/lib/constants';
 import { competencyName } from '@/lib/format';
-import { IDLE } from '@/lib/action-state';
 import { missingForPublish } from '@/lib/challenge-readiness';
-import { fmt } from '@/lib/i18n';
+import { plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { Challenge, Competency, Deliverable } from '@/lib/types';
-import { FormFeedback, SubmitButton } from './ui/form';
+import { FormFeedback, SubmitButton, useFormAction } from './ui/form';
 import { Alert } from './ui/primitives';
 
 type Values = {
@@ -82,7 +81,7 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
   const { t, locale } = useI18n();
   const F = t.challenges.fields;
   const S = t.challenges.sections;
-  const [state, action] = useActionState(saveChallenge, IDLE);
+  const [state, form] = useFormAction(saveChallenge);
   const [v, setV] = useState<Values>({
     title: challenge?.title ?? '', summary: challenge?.summary ?? '', description: challenge?.description ?? '', problem: challenge?.problem ?? '',
     objective: challenge?.objective ?? '', industry: challenge?.industry ?? '', tags: challenge?.tags ?? [],
@@ -116,7 +115,7 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
   const available = (current: string) => catalog.filter((c) => c.id === current || !comps.some((x) => x.competency_id === c.id));
 
   return (
-    <form action={action} className="space-y-6">
+    <form {...form} className="space-y-6">
       <input type="hidden" name="payload" value={payload} />
       {!strict && <Alert tone="info">{t.challenges.publishHint}</Alert>}
       <Section title={S.basics}>
@@ -231,7 +230,7 @@ export function ChallengeForm({ organizationId, organizationVerified, challenge,
           // A short count on phones keeps the sticky bar low; the full list from sm up. A challenge that is no
           // longer a draft cannot be saved incomplete (sp_save_challenge refuses it).
           <p id={missingId} className={`min-w-0 basis-full text-xs sm:mr-auto sm:basis-0 sm:flex-1 ${strict ? 'font-semibold text-danger-700' : 'text-ink-500'}`}>
-            <span className="sm:hidden">{strict ? t.challenges.keepMissing : fmt(t.challenges.publishMissingCount, { n: missing.length })}</span>
+            <span className="sm:hidden">{strict ? t.challenges.keepMissing : plural(t.challenges.publishMissingCount, missing.length)}</span>
             <span className={strict ? 'sm:hidden' : 'hidden'}> {missing.map((key) => t.fields[key]).join(', ')}.</span>
             <span className="hidden sm:inline">{strict ? t.challenges.keepMissing : t.challenges.publishMissing} {missing.map((key) => t.fields[key]).join(', ')}.</span>
           </p>

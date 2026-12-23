@@ -5,7 +5,7 @@ import { ColumnChart, HBarChart, ParticipationBars } from '@/components/charts';
 import { Alert, Badge, Card, EmptyState, PageHeader, StatCard } from '@/components/ui/primitives';
 import { RemoveStudentButton, UniversityRequestActions } from '@/components/university-membership';
 import { formatHours, formatNumber, formatRelative } from '@/lib/format';
-import { fmt, intlLocale, type Locale, type Messages } from '@/lib/i18n';
+import { fmt, intlLocale, plural, type Locale, type Messages } from '@/lib/i18n';
 
 export interface UniversityData {
   organization: { id: string; name: string; campus: string; verification_status: string } | null;
@@ -122,7 +122,7 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
         <Card title={U.topCompetencies}>
           {(data.competencies_top ?? []).length === 0 ? <p className="text-sm text-ink-500">{U.noData}</p> : (
             <HBarChart tableSummary={U.viewTable} columns={[U.competenciesCol, U.students]}
-              data={(data.competencies_top ?? []).map((c) => ({ label: locale === 'es' ? c.name_es : c.name_en, value: Number(c.students), display: fmt(U.studentsCount, { n: c.students }) }))} />
+              data={(data.competencies_top ?? []).map((c) => ({ label: locale === 'es' ? c.name_es : c.name_en, value: Number(c.students), display: plural(t.counts.students, c.students) }))} />
           )}
         </Card>
         <Card title={U.participationByCareer}>
@@ -154,7 +154,7 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
                 <li key={c.name} className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{c.name}</p>
-                    <p className="text-xs text-ink-500">{c.challenges} {U.challengesCol.toLowerCase()} · {fmt(U.studentsCount, { n: c.students })}</p>
+                    <p className="text-xs text-ink-500">{plural(t.counts.challenges, c.challenges)} · {plural(t.counts.students, c.students)}</p>
                   </div>
                   <span className="text-sm font-bold tabular-nums">{formatHours(locale, c.verified_hours)} h</span>
                 </li>
@@ -162,7 +162,7 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
             </ul>
           )}
         </Card>
-        <Card title={U.studentsTitle} className="lg:col-span-2" bodyClassName="overflow-x-auto">
+        <Card title={U.studentsTitle} className="lg:col-span-2" scrollLabel={U.studentsTitle}>
           <table className="table min-w-[640px]">
             <thead>
               <tr>

@@ -1,15 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Building2, GraduationCap, Inbox, MailCheck, RotateCw, UserRound } from 'lucide-react';
 import { forgotPassword, login, resendConfirmation, resetPassword, signup } from '@/actions/auth';
 import { useCaptcha } from '@/components/captcha';
 import { LegalConsent } from '@/components/legal-consent';
-import { Field, FormFeedback, SubmitButton } from '@/components/ui/form';
+import { Field, FormFeedback, SubmitButton, useFormAction } from '@/components/ui/form';
 import { SupportLine } from '@/components/support-line';
 import { Alert } from '@/components/ui/primitives';
-import { IDLE } from '@/lib/action-state';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 
@@ -27,7 +26,7 @@ export function LoginForm({ next, configured, captchaSiteKey = null, linkInvalid
   next: string; configured: boolean; captchaSiteKey?: string | null; linkInvalid?: boolean; accountDeleted?: boolean;
 }) {
   const { t } = useI18n();
-  const [state, action] = useActionState(login, IDLE);
+  const [state, form] = useFormAction(login);
   const captcha = useCaptcha(captchaSiteKey, state.at);
   return (
     <>
@@ -37,7 +36,7 @@ export function LoginForm({ next, configured, captchaSiteKey = null, linkInvalid
         {!configured && <NotConfigured />}
         {linkInvalid && <Alert tone="gold" title={t.auth.linkInvalid.title} className="mb-5">{t.auth.linkInvalid.text}</Alert>}
         {accountDeleted && <Alert tone="success" title={t.auth.accountDeleted.title} className="mb-5">{t.auth.accountDeleted.text}</Alert>}
-        <form action={action} className="space-y-4">
+        <form {...form} className="space-y-4">
           <input type="hidden" name="next" value={next} />
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />
           <Field label={t.auth.password} name="password" type="password" autoComplete="current-password" required />
@@ -60,7 +59,7 @@ export function SignupForm({ configured, captchaSiteKey = null, initialType, leg
   join?: { token: string; university: string } | null;
 }) {
   const { t } = useI18n();
-  const [state, action] = useActionState(signup, IDLE);
+  const [state, form] = useFormAction(signup);
   const captcha = useCaptcha(captchaSiteKey, state.at);
   const [type, setType] = useState(initialType);
   const options = [
@@ -74,7 +73,7 @@ export function SignupForm({ configured, captchaSiteKey = null, initialType, leg
       <p className="mt-1 text-ink-500">{t.auth.signupSubtitle}</p>
       <div className="mt-6">
         {!configured && <NotConfigured />}
-        <form action={action} className="space-y-4">
+        <form {...form} className="space-y-4">
           {join ? (
             <>
               <input type="hidden" name="account_type" value="student" />
@@ -124,7 +123,7 @@ const noClock = () => null;
 export function CheckEmailPanel({ email, pending, captchaSiteKey = null }: { email: string | null; pending: boolean; captchaSiteKey?: string | null }) {
   const { t } = useI18n();
   const c = t.auth.checkEmail;
-  const [state, action] = useActionState(resendConfirmation, IDLE);
+  const [state, form] = useFormAction(resendConfirmation);
   const captcha = useCaptcha(captchaSiteKey, state.at);
   const [openedAt] = useState(() => Date.now());
   const now = useSyncExternalStore(subscribeClock, clockNow, noClock);
@@ -156,7 +155,7 @@ export function CheckEmailPanel({ email, pending, captchaSiteKey = null }: { ema
       </div>
       <p className="mt-4 flex gap-2 rounded-xl bg-ink-50 p-3 text-xs text-ink-600"><Inbox className="size-4 shrink-0" aria-hidden />{c.spam}</p>
       {email ? (
-        <form action={action} className="mt-6">
+        <form {...form} className="mt-6">
           <p className="text-sm font-semibold text-ink-700">{c.resendPrompt}</p>
           {captcha.field && <div className="mt-2">{captcha.field}</div>}
           <SubmitButton className="btn-outline mt-2 w-full" pendingLabel={c.resending} disabled={wait > 0 || !captcha.ready}>
@@ -174,7 +173,7 @@ export function CheckEmailPanel({ email, pending, captchaSiteKey = null }: { ema
 
 export function ForgotForm({ configured, captchaSiteKey = null }: { configured: boolean; captchaSiteKey?: string | null }) {
   const { t } = useI18n();
-  const [state, action] = useActionState(forgotPassword, IDLE);
+  const [state, form] = useFormAction(forgotPassword);
   const captcha = useCaptcha(captchaSiteKey, state.at);
   return (
     <>
@@ -182,7 +181,7 @@ export function ForgotForm({ configured, captchaSiteKey = null }: { configured: 
       <p className="mt-1 text-ink-500">{t.auth.forgotSubtitle}</p>
       <div className="mt-6">
         {!configured && <NotConfigured />}
-        <form action={action} className="space-y-4">
+        <form {...form} className="space-y-4">
           <Field label={t.auth.email} name="email" type="email" autoComplete="email" required />
           {captcha.field}
           <SubmitButton className="btn-primary w-full" disabled={!captcha.ready}>{t.auth.sendLink}</SubmitButton>
@@ -196,12 +195,12 @@ export function ForgotForm({ configured, captchaSiteKey = null }: { configured: 
 
 export function ResetForm() {
   const { t } = useI18n();
-  const [state, action] = useActionState(resetPassword, IDLE);
+  const [state, form] = useFormAction(resetPassword);
   return (
     <>
       <h1 className="text-2xl font-extrabold">{t.auth.resetTitle}</h1>
       <p className="mt-1 text-ink-500">{t.auth.resetSubtitle}</p>
-      <form action={action} className="mt-6 space-y-4">
+      <form {...form} className="mt-6 space-y-4">
         <Field label={t.auth.password} name="password" type="password" autoComplete="new-password" required help={t.auth.passwordHint} />
         <Field label={t.common.confirm} name="confirm" type="password" autoComplete="new-password" required />
         <SubmitButton className="btn-primary w-full">{t.auth.updatePassword}</SubmitButton>

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dictionaries, fmt } from '@/lib/i18n';
+import { dictionaries, fmt, plural, type Counted } from '@/lib/i18n';
 import { GUIDE_STEPS } from '@/lib/guide';
 
 type Tree = { [key: string]: unknown };
@@ -28,6 +28,24 @@ describe('dictionaries', () => {
       const a = String(get(dictionaries.es, key)).match(/\{\w+\}/g)?.sort() ?? [];
       const b = String(get(dictionaries.en, key)).match(/\{\w+\}/g)?.sort() ?? [];
       expect(b, key).toEqual(a);
+    }
+  });
+
+  it('counts in the singular only for one', () => {
+    const { students, evidence } = dictionaries.es.counts;
+    expect([0, 1, 2, '1', 1.5].map((n) => plural(students, n))).toEqual(['0 estudiantes', '1 estudiante', '2 estudiantes', '1 estudiante', '1.5 estudiantes']);
+    expect(plural(dictionaries.en.counts.evidence, 1)).not.toBe(plural(dictionaries.en.counts.evidence, 2).replace('2', '1'));
+    expect(plural(evidence, 3)).toBe('3 evidencias');
+    // The two forms of a message always differ, and those in `counts` carry the number themselves.
+    const pairs = (value: unknown, path = ''): [string, Counted][] => (value && typeof value === 'object' && !Array.isArray(value)
+      ? 'one' in value && 'other' in value ? [[path, value as Counted]] : Object.entries(value).flatMap(([k, v]) => pairs(v, `${path}.${k}`)) : []);
+    for (const locale of ['es', 'en'] as const) {
+      const found = pairs(dictionaries[locale]);
+      expect(found.length).toBeGreaterThan(20);
+      for (const [path, forms] of found) {
+        expect(forms.one, `${locale}${path}`).not.toBe(forms.other);
+        if (path.startsWith('.counts.')) expect([forms.one, forms.other], `${locale}${path}`).toEqual([expect.stringContaining('{n}'), expect.stringContaining('{n}')]);
+      }
     }
   });
 

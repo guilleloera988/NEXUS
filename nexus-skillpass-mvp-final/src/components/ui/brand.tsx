@@ -17,7 +17,7 @@ export function Wordmark({ tone = 'dark', compact = false, responsive = false }:
         SKILL<span className="gold-text">PASS</span>
       </span>
       {!compact && (
-        <span className={`mt-1 text-[9px] font-semibold tracking-[0.22em] ${responsive ? 'hidden sm:block' : ''} ${tone === 'light' ? 'text-ink-400' : 'text-ink-500'}`}>BY AINDEV NEXUS</span>
+        <span className={`mt-1 text-[9px] font-semibold tracking-[0.22em] ${responsive ? 'hidden sm:block' : ''} ${tone === 'light' ? 'text-ink-300' : 'text-ink-500'}`}>BY AINDEV NEXUS</span>
       )}
     </span>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDate, formatHours, formatRelative, initials } from '@/lib/format';
+import { formatBytes, formatDate, formatHours, formatPeriod, formatRelative, initials, localToday, mexicoToday } from '@/lib/format';
 
 describe('formatting', () => {
   it('formats calendar dates without timezone drift', () => {
@@ -7,6 +7,25 @@ describe('formatting', () => {
     expect(formatDate('en', '2026-12-31', 'long')).toBe('December 31, 2026');
     expect(formatDate('es', 'no-date')).toBe('—');
     expect(formatDate('es', null)).toBe('—');
+  });
+  it('takes today from where the person is, not from UTC', () => {
+    const evening = new Date('2026-12-23T01:07:00Z'); // 19:07 of December 22 in central Mexico
+    const before = process.env.TZ;
+    try {
+      process.env.TZ = 'America/Mexico_City';
+      expect(localToday(evening)).toBe('2026-12-22');
+      process.env.TZ = 'Asia/Tokyo';
+      expect(localToday(evening)).toBe('2026-12-23');
+      expect(mexicoToday(evening)).toBe('2026-12-22');
+      expect(localToday(new Date(2027, 0, 5, 0, 10))).toBe('2027-01-05');
+    } finally {
+      if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
+    }
+  });
+  it('writes a period as one date when it starts and ends the same day', () => {
+    expect(formatPeriod('es', '2026-03-03', '2026-06-05')).toBe('3 mar 2026 – 5 jun 2026');
+    expect(formatPeriod('en', '2026-12-22', '2026-12-22')).toBe('Dec 22, 2026');
+    expect(formatPeriod('es', '2026-12-22', null)).toBe('22 dic 2026');
   });
   it('formats fractional VATH hours', () => {
     expect(formatHours('es', 12.5)).toBe('12.5');

@@ -5,6 +5,7 @@ import { ArrowLeft, BadgeCheck, ShieldCheck } from 'lucide-react';
 import { InviteToChallengeForm } from '@/components/profile-client';
 import { Avatar, Badge, Card, PageHeader, StatusBadge } from '@/components/ui/primitives';
 import { competencyName, formatDate, formatHours } from '@/lib/format';
+import { plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -47,7 +48,7 @@ export default async function TalentProfilePage({ params }: PageProps<'/talent/[
               <div className="flex-1">
                 <div className="flex flex-wrap gap-2">
                   <Badge tone="success"><BadgeCheck className="size-3.5" aria-hidden />{formatHours(locale, totalVath)} VATH</Badge>
-                  <Badge tone="dark">{data.credentials.length} {t.dashboard.student.credentials.toLowerCase()}</Badge>
+                  <Badge tone="dark">{plural(t.counts.credentials, data.credentials.length)}</Badge>
                   <Badge tone="neutral">{t.enums.availability[p.availability as keyof typeof t.enums.availability]}</Badge>
                   {p.is_demo && <Badge tone="gold">DEMO</Badge>}
                 </div>

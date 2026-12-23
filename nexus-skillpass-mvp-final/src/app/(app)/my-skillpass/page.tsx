@@ -5,11 +5,13 @@ import { Award, BadgeCheck, Clock, Download, ExternalLink, Eye, EyeOff, FileChec
 import { setCredentialVerification } from '@/actions/profile';
 import { CredentialCard } from '@/components/credential-card';
 import { PrivacyForm } from '@/components/skillpass-client';
+import { SubmitButton } from '@/components/ui/form';
 import { CopyButton, PrintButton } from '@/components/ui/interactive';
 import { Alert, Badge, Card, EmptyState, LinkTabs, PageHeader, StatCard } from '@/components/ui/primitives';
+import { QuickForm } from '@/components/ui/quick-form';
 import { credentialName, linkedInAddToProfileUrl } from '@/lib/credentials/open-badge';
 import { competencyName, formatHours } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -76,20 +78,22 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
           <div className="space-y-6">
             {credentials.map(({ c, url }) => (
               <div key={c.code}>
-                <CredentialCard credential={c} holder={p.full_name} subtitle={subtitle} verifyUrl={url} t={t} locale={locale}
-                  actions={<>
-                    <a href={url} target="_blank" rel="noopener" className="btn btn-sm border border-white/20 text-white hover:bg-white/10"><ExternalLink className="size-4" aria-hidden /> {S.viewOnline}</a>
-                    <CopyButton value={url} label={S.copyLink} className="btn btn-sm border border-white/20 text-white hover:bg-white/10" />
-                    <PrintButton label={S.print} className="btn-primary btn-sm" />
-                    {openBadges && shareable(c) && (
-                      <a href={`/api/credentials/${c.code}/open-badge`} download={`SkillPass-${c.code}.json`} title={t.openBadge.downloadTitle}
-                        className="btn btn-sm border border-white/20 text-white hover:bg-white/10"><Download className="size-4" aria-hidden /> {t.openBadge.download}</a>
-                    )}
-                    {shareable(c) && (
-                      <a href={linkedIn(c, url)} target="_blank" rel="noopener noreferrer" className="btn btn-sm border border-white/20 text-white hover:bg-white/10">
-                        <Share2 className="size-4" aria-hidden /> {t.openBadge.linkedIn}</a>
-                    )}
-                  </>} />
+                <div id={`credential-${c.code}`}>
+                  <CredentialCard credential={c} holder={p.full_name} subtitle={subtitle} verifyUrl={url} t={t} locale={locale}
+                    actions={<>
+                      <a href={url} target="_blank" rel="noopener" className="btn btn-sm border border-white/20 text-white hover:bg-white/10"><ExternalLink className="size-4" aria-hidden /> {S.viewOnline}</a>
+                      <CopyButton value={url} label={S.copyLink} className="btn btn-sm border border-white/20 text-white hover:bg-white/10" />
+                      <PrintButton label={S.print} className="btn-primary btn-sm" target={`credential-${c.code}`} />
+                      {openBadges && shareable(c) && (
+                        <a href={`/api/credentials/${c.code}/open-badge`} download={`SkillPass-${c.code}.json`} title={t.openBadge.downloadTitle}
+                          className="btn btn-sm border border-white/20 text-white hover:bg-white/10"><Download className="size-4" aria-hidden /> {t.openBadge.download}</a>
+                      )}
+                      {shareable(c) && (
+                        <a href={linkedIn(c, url)} target="_blank" rel="noopener noreferrer" className="btn btn-sm border border-white/20 text-white hover:bg-white/10">
+                          <Share2 className="size-4" aria-hidden /> {t.openBadge.linkedIn}</a>
+                      )}
+                    </>} />
+                </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-white px-4 py-3 text-sm">
                   <span className="inline-flex items-center gap-2 text-ink-700">
                     {c.verification_enabled ? <Eye className="size-4 text-success-600" aria-hidden /> : <EyeOff className="size-4 text-ink-400" aria-hidden />}
@@ -97,11 +101,9 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
                     {c.confidential && <Badge tone="neutral">{S.confidentialProject}: {c.real_challenge_title}</Badge>}
                   </span>
                   {c.status === 'active' && (
-                    <form action={setCredentialVerification}>
-                      <input type="hidden" name="credential_id" value={c.id} />
-                      <input type="hidden" name="enabled" value={c.verification_enabled ? 'false' : 'true'} />
-                      <button type="submit" className="btn-outline btn-sm">{c.verification_enabled ? S.disableVerification : S.enableVerification}</button>
-                    </form>
+                    <QuickForm action={setCredentialVerification} values={{ credential_id: c.id, enabled: c.verification_enabled ? 'false' : 'true' }} notice={t.common.saved}>
+                      <SubmitButton className="btn-outline btn-sm">{c.verification_enabled ? S.disableVerification : S.enableVerification}</SubmitButton>
+                    </QuickForm>
                   )}
                 </div>
                 {c.public_evidence.length > 0 && (
@@ -127,7 +129,7 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
                       <Badge tone="success"><BadgeCheck className="size-3.5" aria-hidden />{t.profile.verifiedBadge}</Badge>
                     </div>
                     <p className="mt-1 text-sm text-ink-700">{t.rubric.level} {c.level} · {t.rubric.levels[c.level as 1 | 2 | 3 | 4 | 5].label}</p>
-                    <p className="text-xs text-ink-500">{fmt(S.competencyFrom, { n: c.challenges })} · {t.enums.category[c.category]}</p>
+                    <p className="text-xs text-ink-500">{plural(t.counts.projects, c.challenges)} · {t.enums.category[c.category]}</p>
                   </li>
                 ))}
               </ul>

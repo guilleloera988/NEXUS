@@ -1,14 +1,16 @@
 import { BadgeCheck, CalendarDays, Clock, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react';
 import { QrCode } from '@/components/qr-code';
 import { FullLogo } from '@/components/ui/brand';
-import { competencyName, formatDate, formatDateTime, formatHours } from '@/lib/format';
-import { fmt, type Locale, type Messages } from '@/lib/i18n';
+import { ScrollArea } from '@/components/ui/primitives';
+import { competencyName, formatDate, formatDateTime, formatHours, formatPeriod } from '@/lib/format';
+import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
 import type { PublicCertificate } from '@/lib/types';
 
 /** Printable, verifiable hours certificate ("constancia de horas"), as public verification shows it. */
-export async function HoursCertificate({ data, url, t, locale }: { data: PublicCertificate; url: string; t: Messages; locale: Locale }) {
+export async function HoursCertificate({ data, certificate: c, url, t, locale }: {
+  data: PublicCertificate; certificate: NonNullable<PublicCertificate['certificate']>; url: string; t: Messages; locale: Locale;
+}) {
   const C = t.certificate;
-  const c = data.certificate;
   const status = data.verification.status;
   const goal = c.hours_goal;
   const progress = goal ? Math.min(100, Math.round((Number(c.total_hours) * 100) / goal)) : null;
@@ -17,11 +19,11 @@ export async function HoursCertificate({ data, url, t, locale }: { data: PublicC
     outdated: { box: 'border-warning-700/30 bg-warning-50', icon: 'bg-warning-700', text: 'text-warning-700', Icon: ShieldQuestion, title: C.outdated, body: C.outdatedText },
     revoked: { box: 'border-danger-600/30 bg-danger-50', icon: 'bg-danger-600', text: 'text-danger-700', Icon: ShieldAlert, title: C.revoked, body: C.revokedText },
   }[status];
-  type Row = PublicCertificate['certificate']['credentials'][number];
+  type Row = (typeof c)['credentials'][number];
   const projectName = (cr: Row) => (cr.confidential ? t.skillpass.confidentialProject : cr.challenge_title);
   const projectOrg = (cr: Row) => (cr.confidential ? t.enums.industries[cr.industry as keyof typeof t.enums.industries] ?? cr.industry : cr.organization_name);
   const period = (cr: Row) => (cr.start_date && cr.end_date
-    ? `${formatDate(locale, cr.start_date)} – ${formatDate(locale, cr.end_date)}`
+    ? formatPeriod(locale, cr.start_date, cr.end_date)
     : fmt(C.issued, { date: formatDate(locale, cr.issued_at) }));
   return (
     <>
@@ -52,7 +54,7 @@ export async function HoursCertificate({ data, url, t, locale }: { data: PublicC
             <p className="text-sm text-ink-600">{C.certifiesThat}</p>
             <p className="mt-1 text-2xl font-extrabold">{c.student_name}</p>
             <p className="mt-1 text-sm text-ink-600">{[c.career, c.semester ? fmt(C.semester, { n: c.semester }) : null, c.university].filter(Boolean).join(' · ')}</p>
-            <p className="mt-4 text-sm text-ink-700">{fmt(c.credentials.length === 1 ? C.summaryOne : C.summaryMany, { hours: formatHours(locale, c.total_hours), n: c.credentials.length })}</p>
+            <p className="mt-4 text-sm text-ink-700">{fmt(c.credentials.length === 1 ? C.summaryOne : C.summaryMany, { hours: plural(t.counts.hours, formatHours(locale, c.total_hours)), n: c.credentials.length })}</p>
             {goal && progress !== null && (
               <div className="mt-4 max-w-md">
                 <p className="text-sm font-semibold">{fmt(C.goal, { goal: formatHours(locale, goal), university: c.university ?? '' })}</p>
@@ -91,7 +93,7 @@ export async function HoursCertificate({ data, url, t, locale }: { data: PublicC
           })}
         </ul>
 
-        <div className="hidden overflow-x-auto border-t border-ink-100 sm:block print:block">
+        <ScrollArea label={C.tableCaption} className="hidden border-t border-ink-100 sm:block print:block print:overflow-visible">
           <table className="table min-w-[640px]">
             <caption className="sr-only">{C.tableCaption}</caption>
             <thead>
@@ -120,7 +122,7 @@ export async function HoursCertificate({ data, url, t, locale }: { data: PublicC
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
 
         <footer className="space-y-2 border-t border-ink-100 p-6 text-xs text-ink-500">
           <p className="flex items-start gap-2"><BadgeCheck className="size-4 shrink-0 text-gold-600" aria-hidden />{C.howVerified}</p>

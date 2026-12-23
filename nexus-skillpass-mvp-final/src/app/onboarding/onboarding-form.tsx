@@ -5,11 +5,14 @@ import { StudentProfileFields } from '@/components/profile-fields';
 import { ActionForm, Checkbox, Field, SubmitButton } from '@/components/ui/form';
 import { Alert } from '@/components/ui/primitives';
 import { INDUSTRIES, ORG_SIZES, WEBSITE_PATTERN } from '@/lib/constants';
+import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
-import type { Lookups, MyUniversity, Profile } from '@/lib/types';
+import type { Lookups, MyUniversity, Profile, SignupLink } from '@/lib/types';
 
-export function OnboardingForm({ profile, lookups, declared, needsOrganization, membership }: {
+export function OnboardingForm({ profile, lookups, declared, needsOrganization, membership, join = null }: {
   profile: Profile; lookups: Lookups; declared: string[]; needsOrganization: boolean; membership: MyUniversity | null;
+  /** The university sign-up link the account came from: finishing the profile with that university chosen uses it. */
+  join?: SignupLink | null;
 }) {
   const { t } = useI18n();
   const O = t.onboarding;
@@ -18,8 +21,13 @@ export function OnboardingForm({ profile, lookups, declared, needsOrganization, 
     <ActionForm action={completeOnboarding} className="space-y-6">
       {role === 'student' && (
         <>
-          <Alert tone="info">{O.student.intro}</Alert>
-          <StudentProfileFields profile={profile} lookups={lookups} declared={declared} membership={membership} />
+          {join ? (
+            <>
+              <input type="hidden" name="join" value={join.token} />
+              <Alert tone="gold">{fmt(join.autoApprove ? t.joinLink.onboardingAuto : t.joinLink.onboardingManual, { university: join.university.name })}</Alert>
+            </>
+          ) : <Alert tone="info">{O.student.intro}</Alert>}
+          <StudentProfileFields profile={profile} lookups={lookups} declared={declared} membership={membership} suggested={join?.university} />
           <Checkbox name="open_to_opportunities" label={O.student.openToOpportunities} help={O.student.openHelp} defaultChecked={profile.open_to_opportunities} />
         </>
       )}

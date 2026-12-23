@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
-import { dictionaries, fmt, intlLocale, type Locale } from '@/lib/i18n';
+import { dictionaries, fmt, intlLocale, plural, type Locale } from '@/lib/i18n';
 import type { OwnCredential } from '@/lib/types';
 import { CREDENTIALS_V2, OPEN_BADGES_V3 } from './data-integrity';
 
@@ -86,10 +86,10 @@ export function buildOpenBadge({ locale, credential: c, holder, issuer, organiza
   const challenge = challengeName(locale, c);
   const organizationName = c.confidential || !c.organization_name ? O.confidentialOrganization : c.organization_name;
   const hours = Number(c.verified_hours) || 0;
-  const hoursText = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 1 }).format(hours);
+  const hoursText = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 }).format(hours);
 
   const name = credentialName(locale, c);
-  let description = fmt(O.credentialDescription, { hours: hoursText, competencies: c.competencies.length });
+  let description = fmt(O.credentialDescription, { hours: plural(t.counts.hours, hoursText), competencies: plural(t.counts.competencies, c.competencies.length) });
   if (c.is_demo) description = `${O.demoDescription} ${description}`;
 
   const levels = [1, 2, 3, 4, 5] as const;
@@ -169,7 +169,7 @@ export function buildOpenBadge({ locale, credential: c, holder, issuer, organiza
     id: urls.verify,
     type: ['Evidence'],
     name: O.evidenceName,
-    description: [fmt(O.evidenceDescription, { n: c.evidence_approved }), validator].filter(Boolean).join(' '),
+    description: [plural(O.evidenceDescription, c.evidence_approved), validator].filter(Boolean).join(' '),
   }];
   for (const e of c.public_evidence) {
     const url = e.has_file ? urls.evidenceFile(e.id) : e.url;

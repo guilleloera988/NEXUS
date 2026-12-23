@@ -1,14 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { joinUniversity, setJoinLink } from '@/actions/university';
-import { IDLE } from '@/lib/action-state';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
-import { ActionForm, Checkbox, Field, FormFeedback, SubmitButton } from './ui/form';
-import { Dialog } from './ui/interactive';
+import { ActionForm, Checkbox, Field, FormFeedback, SubmitButton, useFormAction } from './ui/form';
+import { ConfirmForm } from './ui/quick-form';
 
 /** Managers create the link, change its settings, replace it or turn it off (migration 20261203000001). */
 export function JoinLinkSettings({ organizationId, link }: {
@@ -18,7 +16,7 @@ export function JoinLinkSettings({ organizationId, link }: {
   const J = t.joinLink;
   if (!link) {
     return (
-      <ActionForm action={setJoinLink} success={J.saved}>
+      <ActionForm action={setJoinLink} notice={J.saved}>
         <input type="hidden" name="organization_id" value={organizationId} />
         <input type="hidden" name="action" value="save" />
         <SubmitButton className="btn-primary" pendingLabel={t.common.saving}>{J.create}</SubmitButton>
@@ -46,20 +44,9 @@ export function JoinLinkSettings({ organizationId, link }: {
 function ConfirmAction({ organizationId, action, label, text, done, danger = false }: {
   organizationId: string; action: 'rotate' | 'disable'; label: string; text: string; done: string; danger?: boolean;
 }) {
-  const { t } = useI18n();
-  const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen} title={label} triggerClassName={`btn-ghost btn-sm ${danger ? 'text-danger-700' : ''}`} trigger={label}>
-      <ActionForm action={setJoinLink} success={done} onSuccess={() => setOpen(false)} className="space-y-4">
-        <input type="hidden" name="organization_id" value={organizationId} />
-        <input type="hidden" name="action" value={action} />
-        <p className="text-sm text-ink-700">{text}</p>
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-outline" onClick={() => setOpen(false)}>{t.common.cancel}</button>
-          <SubmitButton className={danger ? 'btn-danger' : 'btn-primary'} pendingLabel={t.common.saving}>{label}</SubmitButton>
-        </div>
-      </ActionForm>
-    </Dialog>
+    <ConfirmForm action={setJoinLink} values={{ organization_id: organizationId, action }} notice={done} trigger={label} triggerClassName={`btn-ghost btn-sm ${danger ? 'text-danger-700' : ''}`}
+      title={label} text={text} confirm={label} danger={danger} />
   );
 }
 
@@ -67,7 +54,7 @@ function ConfirmAction({ organizationId, action, label, text, done, danger = fal
 export function JoinUniversityForm({ token, university, continueHref }: { token: string; university: string; continueHref: string }) {
   const { t } = useI18n();
   const J = t.joinLink;
-  const [state, action] = useActionState(joinUniversity, IDLE);
+  const [state, form] = useFormAction(joinUniversity);
   const status = state.ok ? String(state.message ?? '') : '';
   if (status === 'linked' || status === 'pending' || status === 'refused' || status === 'already') {
     const name = String(state.data?.university ?? university);
@@ -81,7 +68,7 @@ export function JoinUniversityForm({ token, university, continueHref }: { token:
     );
   }
   return (
-    <form action={action} className="space-y-3">
+    <form {...form} className="space-y-3">
       <input type="hidden" name="token" value={token} />
       <SubmitButton className="btn-primary" pendingLabel={J.joining}>{fmt(J.joinButton, { university })}</SubmitButton>
       <FormFeedback state={state} t={t} />

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { DEMO_PERSONAS } from '@/lib/demo-personas';
 import type { Me } from '@/lib/types';
+import { isJoinToken } from '@/lib/join-link';
 import { demoRpc } from './demo-db';
 import { DEMO_COOKIE, verifyDemoSession, type DemoSession } from './demo-session';
 import { demoMode, supabaseConfig } from './env';
@@ -34,7 +35,8 @@ const ALLOWED = new Set<string>([...READ_RPCS, ...WRITE_RPCS]);
 
 export type Session =
   | { mode: 'demo'; userId: string; email: string; demo: DemoSession }
-  | { mode: 'supabase'; userId: string; email: string | null };
+  /** `joinToken`: the university sign-up link the account was created from, if any. */
+  | { mode: 'supabase'; userId: string; email: string | null; joinToken?: string | null };
 
 /** Resolves the visitor: a signed local demo session, or a Supabase Auth user. Cached per request. */
 export const getSession = cache(async (): Promise<Session | null> => {
@@ -46,7 +48,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const supabase = await supabaseServer();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
-  return { mode: 'supabase', userId: data.user.id, email: data.user.email ?? null };
+  const joinToken: unknown = data.user.user_metadata?.join_token;
+  return { mode: 'supabase', userId: data.user.id, email: data.user.email ?? null, joinToken: isJoinToken(joinToken) ? joinToken : null };
 });
 
 async function call<T>(session: Session, fn: string, payload: unknown): Promise<T> {

@@ -1,13 +1,16 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ActionState } from '@/lib/action-state';
+import { JOIN_COOKIE, isJoinToken } from '@/lib/join-link';
 import { fdAll, fdBool, fdString, runAction } from '@/lib/server/action';
-import { getMe, write } from '@/lib/server/backend';
+import { getMe, publicRead, write } from '@/lib/server/backend';
 import { AppError } from '@/lib/server/errors';
 import {
   incidentSchema, inviteSchema, memberRoleSchema, organizationOnboardingSchema, organizationSchema, privacySchema, staffProfileSchema, studentProfileSchema,
 } from '@/lib/schemas';
+import type { PublicJoinLink } from '@/lib/types';
 
 const lines = (value: string) => value.split(/\r?\n|,/).map((v) => v.trim()).filter(Boolean);
 
@@ -20,13 +23,32 @@ function studentInput(fd: FormData) {
   });
 }
 
+/**
+ * A student who signed up from a university's link joins through it when finishing the profile, unless they chose
+ * another university. If the link stopped working in the meantime, what follows leaves the usual request.
+ */
+async function joinFromSignupLink(token: string, chosen: string | null | undefined, demoId: string | null) {
+  if (!isJoinToken(token) || !chosen) return;
+  const link = await publicRead<PublicJoinLink>('sp_public_join_link', { token }, demoId).catch(() => null);
+  if (link?.university.id !== chosen) return;
+  try {
+    await write('sp_join_university', { token });
+  } catch (error) {
+    if (!(error instanceof AppError) || error.key !== 'join_link_invalid') throw error;
+  }
+  const jar = await cookies();
+  if (jar.has(JOIN_COOKIE)) jar.delete(JOIN_COOKIE);
+}
+
 export async function completeOnboarding(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const result = await runAction(async () => {
     const me = await getMe();
     if (!me) throw new AppError('auth_required', 401);
     const role = me.profile.role;
     if (role === 'student') {
-      await write('sp_complete_onboarding', studentInput(fd));
+      const input = studentInput(fd);
+      await joinFromSignupLink(fdString(fd, 'join'), input.university_id, me.mode === 'demo' ? me.demoId : null);
+      await write('sp_complete_onboarding', input);
     } else if ((role === 'company' || role === 'university') && me.memberships.length === 0) {
       const input = organizationOnboardingSchema.parse({
         full_name: fdString(fd, 'full_name'), headline: fdString(fd, 'headline'), organization_name: fdString(fd, 'organization_name'),
@@ -68,8 +90,8 @@ export async function updatePrivacy(_prev: ActionState, fd: FormData): Promise<A
   });
 }
 
-export async function setCredentialVerification(fd: FormData) {
-  await runAction(async () => {
+export async function setCredentialVerification(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
     await write('sp_set_credential_verification', { credential_id: fdString(fd, 'credential_id'), enabled: fdBool(fd, 'enabled') });
   });
 }
@@ -145,16 +167,16 @@ export async function setUniversityHoursGoal(_prev: ActionState, fd: FormData): 
   });
 }
 
-export async function revokeInvitation(fd: FormData) {
-  await runAction(async () => { await write('sp_revoke_invitation', { invitation_id: fdString(fd, 'invitation_id') }); });
+export async function revokeInvitation(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => { await write('sp_revoke_invitation', { invitation_id: fdString(fd, 'invitation_id') }); });
 }
 
-export async function removeMember(fd: FormData) {
-  await runAction(async () => { await write('sp_remove_member', { organization_id: fdString(fd, 'organization_id'), user_id: fdString(fd, 'user_id') }); });
+export async function removeMember(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => { await write('sp_remove_member', { organization_id: fdString(fd, 'organization_id'), user_id: fdString(fd, 'user_id') }); });
 }
 
-export async function markNotificationsRead(fd: FormData) {
-  await runAction(async () => {
+export async function markNotificationsRead(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
     const ids = fdAll(fd, 'id');
     await write('sp_mark_notifications_read', ids.length ? { ids } : { all: true });
   });

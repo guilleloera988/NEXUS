@@ -1,13 +1,11 @@
 'use client';
 
-import { useActionState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import { deleteMyAccount } from '@/actions/auth';
 import { useCaptcha } from '@/components/captcha';
-import { Checkbox, Field, FormFeedback, SubmitButton } from '@/components/ui/form';
+import { Checkbox, Field, FormFeedback, SubmitButton, useFormAction } from '@/components/ui/form';
 import { Dialog } from '@/components/ui/interactive';
 import { Alert } from '@/components/ui/primitives';
-import { IDLE } from '@/lib/action-state';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { DeletionPreview } from '@/lib/types';
@@ -16,10 +14,10 @@ import type { DeletionPreview } from '@/lib/types';
 function DeleteAccountForm({ needsPassword, captchaSiteKey }: { needsPassword: boolean; captchaSiteKey: string | null }) {
   const { t } = useI18n();
   const A = t.account;
-  const [state, action] = useActionState(deleteMyAccount, IDLE);
+  const [state, form] = useFormAction(deleteMyAccount);
   const captcha = useCaptcha(needsPassword ? captchaSiteKey : null, state.at);
   return (
-    <form action={action} className="space-y-4">
+    <form {...form} className="space-y-4">
       {needsPassword && <Field label={A.password} name="password" type="password" autoComplete="current-password" required />}
       <Checkbox name="confirm" label={A.confirm} required />
       {captcha.field}
@@ -52,7 +50,7 @@ export function AccountDataCard({ preview, needsPassword, captchaSiteKey = null 
       <div className="border-t border-ink-100 pt-4">
         <p className="text-sm text-ink-600">{A.deleteHelp}</p>
         <Dialog trigger={<><Trash2 className="size-4" aria-hidden /> {A.delete}</>} title={A.deleteTitle} triggerClassName="btn-danger mt-3">
-          <div className="space-y-4 p-5">
+          <div className="space-y-4">
             <p className="text-sm font-semibold text-ink-900">{A.deleteIntro}</p>
             <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-700">{consequences.map((c) => <li key={c}>{c}</li>)}</ul>
             {preview.blockers.length > 0 ? (

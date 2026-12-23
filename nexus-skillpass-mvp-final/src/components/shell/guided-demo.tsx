@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Compass, Loader2, RotateCcw, X } from 'lucide-react';
 import { switchPersona } from '@/actions/demo';
+import { errorText, useFormAction } from '@/components/ui/form';
 import { DEMO_PERSONAS, type DemoPersona } from '@/lib/demo-personas';
 import { GUIDE_OPEN_KEY, GUIDE_STEPS, GUIDE_STEP_KEY } from '@/lib/guide';
 import { fmt } from '@/lib/i18n';
@@ -32,12 +33,13 @@ export function GuidedDemo({ persona }: { persona: DemoPersona | null }) {
   });
   const [open, setOpen] = useState(() => start || read(GUIDE_OPEN_KEY) === '1');
   const [switching, setSwitching] = useState<DemoPersona | null>(null);
-  const [seen, setSeen] = useState({ start, persona });
-  if (seen.start !== start || seen.persona !== persona) {
-    // Adjust state while rendering when the guide is restarted or a persona switch has landed.
-    setSeen({ start, persona });
+  const [change, changeForm] = useFormAction(switchPersona, undefined, (state) => errorText(t, state));
+  const [seen, setSeen] = useState({ start, persona, change });
+  if (seen.start !== start || seen.persona !== persona || seen.change !== change) {
+    // Adjust state while rendering when the guide is restarted or a persona switch has landed (or failed).
+    setSeen({ start, persona, change });
     if (start && !seen.start) { setStep(0); setOpen(true); }
-    if (persona !== seen.persona) setSwitching(null);
+    if (persona !== seen.persona || change !== seen.change) setSwitching(null);
   }
   const formRef = useRef<HTMLFormElement>(null);
   const steps = t.demo.guided.steps;
@@ -78,7 +80,7 @@ export function GuidedDemo({ persona }: { persona: DemoPersona | null }) {
 
   return (
     <div className="no-print fixed bottom-4 right-4 z-40 w-[min(24rem,calc(100vw-2rem))]">
-      <form ref={formRef} action={switchPersona} className="hidden">
+      <form ref={formRef} {...changeForm} className="hidden">
         <input type="hidden" name="persona" defaultValue="student" />
         <input type="hidden" name="next" defaultValue="/dashboard" />
       </form>

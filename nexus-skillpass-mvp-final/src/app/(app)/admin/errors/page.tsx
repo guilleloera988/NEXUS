@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation';
 import { Activity, CheckCircle2, Clock, RotateCcw, ShieldAlert, Sparkles } from 'lucide-react';
 import { resolveAppError } from '@/actions/admin';
 import { ColumnChart } from '@/components/charts';
+import { SubmitButton } from '@/components/ui/form';
 import { Alert, Badge, EmptyState, LinkTabs, PageHeader, StatCard } from '@/components/ui/primitives';
+import { QuickForm } from '@/components/ui/quick-form';
 import { formatDateTime, formatNumber, formatRelative } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
@@ -62,10 +64,9 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
     <>
       <PageHeader kicker="Talent OS · AINDEV" title={E.title} subtitle={E.subtitle}
         actions={status === 'open' && data.errors.length > 0 && !q ? (
-          <form action={resolveAppError}>
-            <input type="hidden" name="id" value="all" />
-            <button type="submit" className="btn-outline"><CheckCircle2 className="size-4" aria-hidden /> {E.resolveAll}</button>
-          </form>
+          <QuickForm action={resolveAppError} values={{ id: 'all' }} notice={t.common.saved}>
+            <SubmitButton className="btn-outline"><CheckCircle2 className="size-4" aria-hidden /> {E.resolveAll}</SubmitButton>
+          </QuickForm>
         ) : undefined} />
       {tabs}
 
@@ -126,13 +127,11 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
                     </p>
                   )}
                 </div>
-                <form action={resolveAppError} className="shrink-0">
-                  <input type="hidden" name="id" value={e.id} />
-                  <input type="hidden" name="resolved" value={e.resolved_at ? 'false' : 'true'} />
-                  <button type="submit" className={e.resolved_at ? 'btn-outline btn-sm' : 'btn-primary btn-sm'}>
+                <QuickForm action={resolveAppError} values={{ id: e.id, resolved: e.resolved_at ? 'false' : 'true' }} notice={t.common.saved} className="shrink-0">
+                  <SubmitButton className={e.resolved_at ? 'btn-outline btn-sm' : 'btn-primary btn-sm'}>
                     {e.resolved_at ? <><RotateCcw className="size-4" aria-hidden /> {E.reopen}</> : <><CheckCircle2 className="size-4" aria-hidden /> {E.resolve}</>}
-                  </button>
-                </form>
+                  </SubmitButton>
+                </QuickForm>
               </div>
               <details className="mt-3 border-t border-ink-100 pt-3">
                 <summary className="cursor-pointer text-xs font-semibold text-ink-700">{E.details}</summary>

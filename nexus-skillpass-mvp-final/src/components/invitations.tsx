@@ -1,11 +1,10 @@
 'use client';
 
-import { useActionState } from 'react';
 import { LogOut, MailOpen, UserCog } from 'lucide-react';
 import { changeMemberRole, leaveOrganization, respondInvitation } from '@/actions/profile';
-import { ActionForm, FormFeedback, SubmitButton } from '@/components/ui/form';
+import { ActionForm, FormFeedback, SubmitButton, useFormAction } from '@/components/ui/form';
 import { Dialog } from '@/components/ui/interactive';
-import { IDLE } from '@/lib/action-state';
+import { ConfirmForm } from '@/components/ui/quick-form';
 import { formatRelative } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
@@ -34,7 +33,8 @@ export function InvitationsPanel({ invitations, context }: { invitations: Pendin
 function InvitationItem({ invitation: i }: { invitation: PendingInvitation }) {
   const { t, locale } = useI18n();
   const I = t.invitations;
-  const [state, action] = useActionState(respondInvitation, IDLE);
+  // The answered invitation leaves the list with the answer, so the confirmation goes above the page.
+  const [state, form] = useFormAction(respondInvitation, (s) => (s.message === 'declined' ? I.declined : I.accepted));
   const role = t.enums.memberRole[i.member_role as keyof typeof t.enums.memberRole] ?? i.member_role;
   return (
     <li className="rounded-xl border border-ink-200 bg-white p-4">
@@ -43,12 +43,12 @@ function InvitationItem({ invitation: i }: { invitation: PendingInvitation }) {
         {i.invited_by ? fmt(I.invitedBy, { inviter: i.invited_by, role }) : fmt(I.invitedAs, { role })} · {formatRelative(locale, i.created_at)}
       </p>
       {!i.can_accept && <p className="mt-2 text-sm text-warning-700">{i.organization_kind === 'university' ? I.alreadyUniversity : I.alreadyCompany}</p>}
-      <form action={action} className="mt-3 flex flex-wrap gap-2">
+      <form {...form} className="mt-3 flex flex-wrap gap-2">
         <input type="hidden" name="invitation_id" value={i.id} />
         {i.can_accept && <SubmitButton name="accept" value="1" className="btn-primary btn-sm" pendingLabel={I.accepting}>{I.accept}</SubmitButton>}
         <SubmitButton name="accept" value="0" className="btn-outline btn-sm">{I.decline}</SubmitButton>
       </form>
-      <FormFeedback state={state} t={t} success={state.message === 'declined' ? I.declined : I.accepted} />
+      <FormFeedback state={state} t={t} />
     </li>
   );
 }
@@ -58,15 +58,8 @@ export function LeaveOrganizationButton({ organizationId, organizationName }: { 
   const { t } = useI18n();
   const O = t.organization;
   return (
-    <Dialog trigger={<><LogOut className="size-4" aria-hidden /> {O.leave}</>} title={fmt(O.leaveTitle, { organization: organizationName })} triggerClassName="btn-ghost btn-sm text-danger-700">
-      <div className="p-5">
-        <p className="text-sm text-ink-700">{O.leaveText}</p>
-        <ActionForm action={leaveOrganization} className="mt-4">
-          <input type="hidden" name="organization_id" value={organizationId} />
-          <SubmitButton className="btn-danger">{O.leaveConfirm}</SubmitButton>
-        </ActionForm>
-      </div>
-    </Dialog>
+    <ConfirmForm action={leaveOrganization} values={{ organization_id: organizationId }} notice={fmt(O.left, { organization: organizationName })}
+      trigger={<><LogOut className="size-4" aria-hidden /> {O.leave}</>} title={fmt(O.leaveTitle, { organization: organizationName })} text={O.leaveText} confirm={O.leaveConfirm} />
   );
 }
 

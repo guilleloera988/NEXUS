@@ -67,7 +67,9 @@ afterAll(async () => { await db?.close(); });
 
 describe('rehearsal cleanup (docs/ENSAYO-GENERAL.md §13)', () => {
   it('plays the rehearsal: organizations, team, sign-up link, challenge, student, validation, credential and certificate', async () => {
-    const [{ today, end }] = (await db.query<{ today: string; end: string }>('select current_date::text as today, (current_date + 14)::text as "end"')).rows;
+    // The day in Mexico, as the forms propose it: in the evening current_date (UTC) is already tomorrow.
+    const [{ today, end }] = (await db.query<{ today: string; end: string }>(
+      `select d::text as today, (d + 14)::text as "end" from (select (now() at time zone 'America/Mexico_City')::date as d) x`)).rows;
 
     // 1. The university and the company register; AINDEV verifies them.
     await signUp(UNI, EMAILS[0], 'university', 'Ensayo Universidad');

@@ -7,8 +7,8 @@ import { HoursCertificate } from '@/components/hours-certificate';
 import { PublicDemoGuide } from '@/components/public-demo-guide';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { CopyButton, PrintButton } from '@/components/ui/interactive';
-import { formatDateTime } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { formatDate, formatDateTime } from '@/lib/format';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { publicRead } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
@@ -38,7 +38,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/ver
     const cert = await loadCertificate(code, typeof demo === 'string' && isUuid(demo) ? demo : null);
     return {
       title: `${t.certificate.title} · ${code}`,
-      description: cert ? `${cert.certificate.student_name} · ${cert.certificate.total_hours} h` : t.certificate.notFound,
+      description: cert?.certificate ? `${cert.certificate.student_name} · ${cert.certificate.total_hours} h` : cert ? t.certificate.revoked : t.certificate.notFound,
       robots: { index: false, follow: false },
     };
   }
@@ -106,7 +106,7 @@ export default async function VerifyCredentialPage({ params, searchParams }: Pag
                 <h2 className="flex items-center gap-2 font-bold"><Info className="size-5 text-gold-600" aria-hidden /> {P.howVerified}</h2>
                 <p className="mt-2 text-sm text-ink-600">{P.howVerifiedText}</p>
                 <ul className="mt-3 space-y-1.5 text-sm text-ink-700">
-                  <li className="flex gap-2"><CheckCircle2 className="size-4 shrink-0 text-success-600" aria-hidden />{fmt(P.approvedEvidence, { n: data.credential.evidence_approved })}</li>
+                  <li className="flex gap-2"><CheckCircle2 className="size-4 shrink-0 text-success-600" aria-hidden />{plural(t.counts.evidenceApproved, data.credential.evidence_approved)}</li>
                   <li className="flex gap-2"><CheckCircle2 className="size-4 shrink-0 text-success-600" aria-hidden />{t.vath.long}: {data.credential.verified_hours} h</li>
                 </ul>
                 <p className="mt-3 text-xs text-ink-500">{P.notOfficial} {t.vath.disclaimer}</p>
@@ -158,13 +158,22 @@ async function CertificatePage({ code, demo }: { code: string; demo: string | nu
             <p className="mt-3 font-mono text-sm text-ink-600">{code}</p>
             <Link href="/verify" className="btn-primary mt-6">{P.enterCode}</Link>
           </section>
+        ) : !data.certificate ? (
+          // The person deleted the account: the code is answered for, their data is not shown any more.
+          <section className="card border-danger-600/30 p-8 text-center" role="status">
+            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-danger-600 text-white"><ShieldAlert className="size-7" aria-hidden /></span>
+            <h1 className="mt-4 text-2xl font-extrabold text-danger-700">{t.certificate.revoked}</h1>
+            <p className="mx-auto mt-2 max-w-md text-ink-700">{t.certificate.revokedText}</p>
+            <p className="mt-3 font-mono text-sm text-ink-600">{data.code}</p>
+            <p className="mt-1 text-xs text-ink-500">{fmt(t.certificate.issuedOn, { date: formatDate(locale, data.issued_at) })} · {fmt(P.checkedAt, { date: formatDateTime(locale, data.verification.checked_at) })}</p>
+          </section>
         ) : (
           <>
             <div className="no-print mb-4 flex flex-wrap justify-end gap-2">
               <CopyButton value={url} label={t.skillpass.copyLink} />
               <PrintButton label={t.certificate.print} className="btn-primary btn-sm" />
             </div>
-            <HoursCertificate data={data} url={url} t={t} locale={locale} />
+            <HoursCertificate data={data} certificate={data.certificate} url={url} t={t} locale={locale} />
           </>
         )}
       </main>

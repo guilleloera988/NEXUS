@@ -71,7 +71,7 @@ export default async function CertificatePage() {
       )}
 
       {data.certificates.length > 0 && (
-        <Card title={C.issuedTitle} className="mt-6" bodyClassName="overflow-x-auto">
+        <Card title={C.issuedTitle} className="mt-6" scrollLabel={C.issuedTitle}>
           <table className="table min-w-[560px]">
             <thead><tr><th scope="col">{C.colCode}</th><th scope="col">{C.colDate}</th><th scope="col" className="text-right">{C.colHours}</th><th scope="col">{C.colStatus}</th><th scope="col"><span className="sr-only">{C.open}</span></th></tr></thead>
             <tbody>

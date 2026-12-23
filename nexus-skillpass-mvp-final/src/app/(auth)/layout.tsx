@@ -24,13 +24,13 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <p className="relative mt-10 text-xs text-ink-500">{t.brand.company}</p>
       </aside>
       <div className="flex flex-col bg-white">
-        <div className="flex items-center justify-between px-4 py-4 sm:px-8">
+        <header className="flex items-center justify-between px-4 py-4 sm:px-8">
           <div className="lg:hidden"><BrandLink /></div>
           <div className="ml-auto flex items-center gap-2">
             <LocaleSwitch locale={locale} />
             <Link href="/" className="btn-ghost btn-sm">{t.nav.home}</Link>
           </div>
-        </div>
+        </header>
         <main id="main" className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8">
           <div className="w-full max-w-md">
             <div className="mb-8 hidden justify-center sm:flex lg:hidden"><FullLogo width={180} /></div>

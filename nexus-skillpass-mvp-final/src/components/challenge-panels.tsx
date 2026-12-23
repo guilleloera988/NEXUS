@@ -14,6 +14,7 @@ import { MatchRing } from './challenge-card';
 import { ActionForm, Field, SubmitButton } from './ui/form';
 import { Dialog } from './ui/interactive';
 import { Avatar, Badge, StatusBadge } from './ui/primitives';
+import { ConfirmForm } from './ui/quick-form';
 
 export function MatchBreakdown({ match }: { match: Match }) {
   const { t, locale } = useI18n();
@@ -51,7 +52,7 @@ export function ApplyPanel({ challengeId, canApply, onboarding }: { challengeId:
   if (!onboarding) return <Link href="/onboarding" className="btn-primary w-full">{D.completeProfile}</Link>;
   if (!canApply) return <p className="text-sm text-ink-500">{D.notRecruiting}</p>;
   return (
-    <ActionForm action={applyToChallenge} className="space-y-3" success={D.applicationSent}>
+    <ActionForm action={applyToChallenge} className="space-y-3" notice={D.applicationSent}>
       <input type="hidden" name="challenge_id" value={challengeId} />
       <Field as="textarea" label={D.motivation} name="motivation" required help={D.motivationHelp} maxLength={2000} rows={5} />
       <Field label={D.availabilityNote} name="availability_note" maxLength={400} />
@@ -62,12 +63,8 @@ export function ApplyPanel({ challengeId, canApply, onboarding }: { challengeId:
 
 export function WithdrawButton({ applicationId }: { applicationId: string }) {
   const { t } = useI18n();
-  return (
-    <form action={withdrawApplication}>
-      <input type="hidden" name="application_id" value={applicationId} />
-      <button type="submit" className="btn-ghost btn-sm text-danger-700">{t.challenges.detail.withdraw}</button>
-    </form>
-  );
+  const D = t.challenges.detail;
+  return <ConfirmForm action={withdrawApplication} values={{ application_id: applicationId }} notice={D.withdrawn} trigger={D.withdraw} title={D.withdraw} text={D.withdrawText} confirm={D.withdraw} />;
 }
 
 /** Items a challenge still needs before it can open (see src/lib/challenge-readiness.ts). */
@@ -99,7 +96,7 @@ export function StatusControl({ challengeId, status, missing = [] }: { challenge
         <PublishChecklist id={checklistId} missing={missing} title={status === 'draft' ? t.challenges.publishMissing : t.challenges.openMissing} />
       )}
       {options.length > 0 && (
-        <ActionForm action={setChallengeStatus} className="mt-3" success={t.common.saved}>
+        <ActionForm action={setChallengeStatus} className="mt-3" notice={t.common.saved}>
           <input type="hidden" name="challenge_id" value={challengeId} />
           <div className="flex flex-wrap gap-2">
             {options.map((next, i) => (
@@ -148,7 +145,7 @@ export function CandidateCard({ app, canDecide }: { app: CandidateApplication; c
       )}
       {app.decision_note && <p className="mt-2 text-xs text-ink-500">“{app.decision_note}”</p>}
       {decidable && (
-        <ActionForm action={decideApplication} className="mt-4 border-t border-ink-100 pt-3" success={t.common.saved}>
+        <ActionForm action={decideApplication} className="mt-4 border-t border-ink-100 pt-3" notice={(s) => D.decided[s.message as keyof typeof D.decided] ?? t.common.saved}>
           <input type="hidden" name="application_id" value={app.id} />
           <label htmlFor={`note-${app.id}`} className="sr-only">{D.decisionNote}</label>
           <input id={`note-${app.id}`} name="note" className="input mb-2" placeholder={D.decisionNote} maxLength={1000} />
@@ -167,7 +164,7 @@ export function EndAssignmentDialog({ assignmentId, label }: { assignmentId: str
   const { t } = useI18n();
   return (
     <Dialog trigger={label} title={label} triggerClassName="btn-ghost btn-sm text-danger-700">
-      <ActionForm action={endAssignment} className="space-y-3" success={t.common.saved}>
+      <ActionForm action={endAssignment} className="space-y-3" notice={t.common.saved}>
         <input type="hidden" name="assignment_id" value={assignmentId} />
         <Field as="textarea" label={t.challenges.detail.leaveReason} name="reason" required maxLength={600} rows={3} />
         <SubmitButton className="btn-danger">{label}</SubmitButton>

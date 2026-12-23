@@ -101,7 +101,11 @@ export async function signup(_prev: ActionState, fd: FormData): Promise<ActionSt
       password: input.password,
       options: {
         // `locale` is the language this person reads: e-mail notices use it until they choose another.
-        data: { full_name: input.full_name, account_type: input.account_type, locale: await getLocale(), ...consent },
+        // `join_token` keeps the university link: the e-mail leads to onboarding, often on another device (no cookie there).
+        data: {
+          full_name: input.full_name, account_type: input.account_type, locale: await getLocale(),
+          ...(joinToken && input.account_type === 'student' ? { join_token: joinToken } : {}), ...consent,
+        },
         emailRedirectTo: new URL(`/auth/callback?next=${encodeURIComponent(afterConfirmation(joinToken))}`, await origin()).toString(),
         captchaToken: captcha,
       },
@@ -226,7 +230,7 @@ export async function deleteMyAccount(_prev: ActionState, fd: FormData): Promise
   return result;
 }
 
-export async function logout() {
+export async function logout(): Promise<never> {
   await clearAuthCookies();
   if (supabaseConfig()) {
     try {

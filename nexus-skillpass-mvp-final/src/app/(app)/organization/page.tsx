@@ -6,8 +6,10 @@ import { InviteMemberForm, OrganizationForm } from '@/components/profile-client'
 import { QrCode } from '@/components/qr-code';
 import { JoinLinkSettings } from '@/components/university-join-link';
 import { UniversityDomainsForm } from '@/components/university-membership';
+import { SubmitButton } from '@/components/ui/form';
 import { CopyButton } from '@/components/ui/interactive';
 import { Alert, Avatar, Badge, Card, DefinitionList, EmptyState, PageHeader, StatusBadge } from '@/components/ui/primitives';
+import { ConfirmForm, QuickForm } from '@/components/ui/quick-form';
 import { formatDate, formatRelative } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
@@ -112,10 +114,9 @@ export default async function OrganizationPage() {
                     </div>
                   </div>
                   {canChange(m) && (
-                    <form action={removeMember}>
-                      <input type="hidden" name="organization_id" value={org.id} /><input type="hidden" name="user_id" value={m.user_id} />
-                      <button type="submit" className="btn-ghost btn-sm text-danger-700" aria-label={`${O.removeMember}: ${m.full_name}`}><X className="size-4" aria-hidden /></button>
-                    </form>
+                    <ConfirmForm action={removeMember} values={{ organization_id: org.id, user_id: m.user_id }} notice={fmt(O.memberRemoved, { name: m.full_name, organization: org.name })}
+                      title={fmt(O.removeMemberTitle, { name: m.full_name })} text={fmt(O.removeMemberText, { organization: org.name })} confirm={O.removeMember}
+                      trigger={<X className="size-4" aria-hidden />} triggerLabel={fmt(O.removeMemberTitle, { name: m.full_name })} />
                   )}
                 </li>
               ))}
@@ -131,7 +132,7 @@ export default async function OrganizationPage() {
                     {data.invitations.map((i) => (
                       <li key={i.id} className="flex items-center justify-between gap-2 text-sm">
                         <span className="min-w-0 truncate">{i.email} <span className="text-xs text-ink-500">· {t.enums.memberRole[i.member_role as keyof typeof t.enums.memberRole]} · {formatRelative(locale, i.created_at)}</span></span>
-                        <form action={revokeInvitation}><input type="hidden" name="invitation_id" value={i.id} /><button type="submit" className="btn-ghost btn-sm">{O.revoke}</button></form>
+                        <QuickForm action={revokeInvitation} values={{ invitation_id: i.id }} notice={O.inviteRevoked}><SubmitButton className="btn-ghost btn-sm">{O.revoke}</SubmitButton></QuickForm>
                       </li>
                     ))}
                   </ul>

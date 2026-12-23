@@ -8,7 +8,7 @@ import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { BrandMark } from '@/components/ui/brand';
 import { CopyButton, PrintButton } from '@/components/ui/interactive';
 import { Avatar, Badge } from '@/components/ui/primitives';
-import { competencyName, formatDate, formatHours } from '@/lib/format';
+import { competencyName, formatDate, formatHours, formatPeriod } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { publicRead } from '@/lib/server/backend';
@@ -99,7 +99,7 @@ export default async function PublicSkillPassPage({ params, searchParams }: Page
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-3">
+        <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-10 sm:px-6 lg:grid-cols-3">
           <section className="card card-pad lg:col-span-2" aria-labelledby="projects">
             <h2 id="projects" className="text-lg font-bold">{P.verifiedProjects}</h2>
             {data.credentials.length === 0 ? <p className="mt-3 text-sm text-ink-500">—</p> : (
@@ -109,7 +109,7 @@ export default async function PublicSkillPassPage({ params, searchParams }: Page
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-lg font-bold">{c.confidential ? t.skillpass.confidentialProject : c.challenge_title}</p>
-                        <p className="text-sm text-ink-500">{c.confidential ? '' : c.organization_name}{c.start_date ? ` · ${formatDate(locale, c.start_date)} – ${formatDate(locale, c.end_date)}` : ''}</p>
+                        <p className="text-sm text-ink-500">{c.confidential ? '' : c.organization_name}{c.start_date ? ` · ${formatPeriod(locale, c.start_date, c.end_date)}` : ''}</p>
                       </div>
                       <Badge tone="success"><ShieldCheck className="size-3.5" aria-hidden />{formatHours(locale, c.verified_hours)} VATH</Badge>
                     </div>

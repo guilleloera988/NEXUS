@@ -1769,6 +1769,25 @@ describe('university sign-up link (pilot readiness)', () => {
     for (const bad of ['', 'x', null, 7, `${token}x`]) await expectError(join(U(1), bad), /join_link_invalid/);
   });
 
+  it('used before the profile is finished, it is kept when the profile is saved with that university', async () => {
+    const token = await tokenOf();
+    const finish = (id: string) => rpc(db, id, 'sp_complete_onboarding', { full_name: `Persona ${id.slice(-2)}`, career: 'Ingeniería', semester: 4, interests: [], skills: [], university_id: ORGS.demoUniversity });
+    const before = (await link(USERS.elena))?.joined as number;
+    await signUp(U(7), 'siete@gmail.com');
+    await setLink(USERS.elena, { action: 'save', auto_approve: false });
+    expect(await join(U(7), token)).toMatchObject({ status: 'pending' });
+    await finish(U(7));
+    expect(await membership(U(7))).toEqual(requested(ORGS.demoUniversity, 'pending'));
+    expect((await db.query<Row>(`select count(*)::int as n from public.notifications where user_id = $1 and kind = 'university_request' and params->>'student' = 'Persona 07'`, [USERS.elena])).rows[0].n).toBe(1);
+
+    await signUp(U(8), 'ocho@gmail.com');
+    await setLink(USERS.elena, { action: 'save', auto_approve: true });
+    expect(await join(U(8), token)).toMatchObject({ status: 'linked', via: 'join_link' });
+    await finish(U(8));
+    expect(await membership(U(8))).toEqual(linked(ORGS.demoUniversity, 'join_link'));
+    expect((await link(USERS.elena))?.joined).toBe(before + 2); // both used the link
+  });
+
   it('a new link replaces the old one at once; turning it off removes it; nothing logs the token', async () => {
     const old = await tokenOf();
     const rotated = await setLink(USERS.elena, { action: 'rotate' });
@@ -2175,7 +2194,7 @@ describe('hours certificate and university pilot board (C10)', () => {
     for (const fn of ['public.sp_issue_hour_certificate(jsonb)', 'public.sp_my_hour_certificates(jsonb)', 'public.sp_university_pilot(jsonb)', 'public.sp_set_university_hours_goal(jsonb)']) {
       expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: true });
     }
-    for (const fn of ['public.sp_certificate_snapshot(uuid)', 'public.sp_new_certificate_code()', 'public.sp_guard_hour_certificate()']) {
+    for (const fn of ['public.sp_certificate_snapshot(uuid)', 'public.sp_new_certificate_code()', 'public.sp_guard_hour_certificate()', 'public.sp_certificate_is_current(uuid)']) {
       expect({ fn, anon: await can('anon', fn), authenticated: await can('authenticated', fn) }).toEqual({ fn, anon: false, authenticated: false });
     }
   });
@@ -2220,12 +2239,51 @@ describe('hours certificate and university pilot board (C10)', () => {
     expect((await rpc<Json>(db, USERS.elena, 'sp_university_pilot')).goal).toBeNull();
   });
 
-  it('deleting the account revokes its certificates', async () => {
+  it('the board counts the certificates that still hold, and says when a student’s is outdated', async () => {
+    const board = () => rpc<Json>(db, USERS.elena, 'sp_university_pilot');
+    const ofMaria = (b: Json) => b.students.find((s: Json) => s.id === USERS.maria).certificate;
+    // A second credential for her, on another of her assignments.
+    await db.query(`insert into public.credentials(code, student_id, challenge_id, assignment_id, organization_id, request_id, issued_by, snapshot, is_demo)
+      select 'SKP-2026-C0DE-0002', c.student_id, a.challenge_id, a.id, c.organization_id, c.request_id, c.issued_by, c.snapshot, true
+      from public.credentials c join public.assignments a on a.student_id = c.student_id and not exists(select 1 from public.credentials x where x.assignment_id = a.id)
+      where c.student_id = $1 and c.status = 'active' order by a.created_at limit 1`, [USERS.maria]);
+    const credentials = (await db.query<{ id: string }>("select id from public.credentials where student_id = $1 and status = 'active' and verification_enabled order by issued_at", [USERS.maria])).rows;
+    expect(credentials.length).toBe(2);
+    const show = (id: string, enabled: boolean) => rpc(db, USERS.maria, 'sp_set_credential_verification', { credential_id: id, enabled });
+    const last = credentials[credentials.length - 1].id;
+    const { certified } = (await board()).funnel;
+    expect(ofMaria(await board())).toMatchObject({ current: true });
+
+    // Without any certificate that holds she is no longer counted; verification says "outdated" as well.
+    for (const c of credentials) await show(c.id, false);
+    let now = await board();
+    expect(now.funnel.certified).toBe(certified - 1);
+    expect(ofMaria(now)).toMatchObject({ current: false });
+    expect((await publicCert(ofMaria(now).code)).verification.status).toBe('outdated');
+
+    // An older certificate that holds (hers list the first credential only) comes before a newer one that does not.
+    for (const c of credentials) await show(c.id, true);
+    const newer = await rpc<Json>(db, USERS.maria, 'sp_issue_hour_certificate');
+    expect(newer.existing).toBe(false);
+    expect(ofMaria(await board())).toMatchObject({ code: newer.code, current: true });
+    await show(last, false);
+    now = await board();
+    expect(ofMaria(now)).toMatchObject({ current: true });
+    expect(ofMaria(now).code).not.toBe(newer.code);
+    expect(now.funnel.certified).toBe(certified);
+    await show(last, true);
+  });
+
+  it('deleting the account revokes its certificates, and their page keeps nothing about the person', async () => {
     const issued = await rpc<Json>(db, USERS.valeria, 'sp_issue_hour_certificate');
-    expect((await publicCert(issued.code)).verification.status).toBe('valid');
+    const before = await publicCert(issued.code);
+    expect(before.verification.status).toBe('valid');
     await db.query('delete from auth.users where id = $1', [USERS.valeria]);
     const pub = await publicCert(issued.code);
-    expect(pub).toMatchObject({ status: 'revoked', verification: { status: 'revoked' } });
+    expect(pub).toEqual({
+      code: issued.code, status: 'revoked', issued_at: before.issued_at, revoked_at: expect.any(String), is_demo: true,
+      certificate: null, credentials_now: {}, verification: { status: 'revoked', checked_at: expect.any(String) },
+    });
   });
 });
 
@@ -2596,5 +2654,44 @@ describe('residual risks R-2, R-4 and R-6 (docs/SECURITY.md §6)', () => {
       await rpc(db, student, 'sp_set_credential_verification', { credential_id: credential.id, enabled: true });
     }
     expect((await listed(USERS.mariana)).credentials).toBe(before.credentials);
+  });
+});
+
+/* docs/ENSAYO-GENERAL.md: what the rehearsal in production found in the database (migration 20261223000001). */
+describe('general rehearsal findings (December 2026)', () => {
+  const day = async (zone: string, offset = 0) =>
+    (await db.query<{ d: string }>("select to_char((now() at time zone $1)::date + $2::int, 'YYYY-MM-DD') as d", [zone, offset])).rows[0].d;
+  const activeAssignment = async () => (await db.query<{ id: string; student_id: string; challenge_id: string }>(`select a.id, a.student_id, a.challenge_id
+    from public.assignments a join public.challenges c on c.id = a.challenge_id join public.profiles p on p.id = a.student_id
+    where a.status = 'active' and c.status in ('active', 'under_review') and p.deleted_at is null order by a.created_at limit 1`)).rows[0];
+
+  it('hours are dated by the day in Mexico, not by the day in UTC', async () => {
+    const { student_id, challenge_id } = await activeAssignment();
+    const save = (activity_date: string) => rpc<Json>(db, student_id, 'sp_save_vath', {
+      challenge_id, activity_date, activity: `Fecha límite ${activity_date}`, hours: 0.25, description: 'Comprobación de la fecha más reciente que se acepta.',
+    });
+    // The country's first time zone to reach a new day decides, so nobody is refused the date on their own clock.
+    for (const zone of ['America/Tijuana', 'America/Mexico_City', 'America/Cancun']) expect(await day(zone) <= await day('America/Cancun'), zone).toBe(true);
+    await expect(save(await day('America/Cancun'))).resolves.toHaveProperty('id');
+    await expectSpError(save(await day('America/Cancun', 1)), 'vath_future_date', 'activity_date');
+    // From 6 p.m. in central Mexico, current_date is already tomorrow: no rule may go by it (the legal version allows a day more on purpose).
+    const byServerDay = (await db.query<{ proname: string }>("select proname from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~* '\\mcurrent_date\\M' order by 1")).rows;
+    expect(byServerDay.map((r) => r.proname)).toEqual(['sp_legal_version_ok']);
+  });
+
+  it('a credential never says that the work ended on a day still to come', async () => {
+    const { id, challenge_id } = await activeAssignment();
+    const [planned] = (await db.query<{ s: string; e: string }>("select to_char(start_date, 'YYYY-MM-DD') as s, to_char(end_date, 'YYYY-MM-DD') as e from public.challenges where id = $1", [challenge_id])).rows;
+    const plan = (start: string, end: string) => db.query('update public.challenges set start_date = $2::date, end_date = $3::date where id = $1', [challenge_id, start, end]);
+    const period = async (start: number, end: number) => {
+      await plan(await day('America/Mexico_City', start), await day('America/Mexico_City', end));
+      const { s } = (await db.query<{ s: Json }>('select public.sp_build_credential_snapshot($1, $2) as s', [id, USERS.carlos])).rows[0];
+      return [s.start_date, s.end_date];
+    };
+    const today = await day('America/Mexico_City');
+    expect(await period(-30, 45)).toEqual([await day('America/Mexico_City', -30), today]);
+    expect(await period(3, 45)).toEqual([today, today]); // hours may come up to 14 days before the planned start
+    expect(await period(-30, -5)).toEqual([await day('America/Mexico_City', -30), await day('America/Mexico_City', -5)]);
+    await plan(planned.s, planned.e);
   });
 });

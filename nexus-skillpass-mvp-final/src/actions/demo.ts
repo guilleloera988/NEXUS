@@ -50,12 +50,12 @@ export async function enterDemo(_prev: ActionState, fd: FormData): Promise<Actio
   return result;
 }
 
-export async function exitDemo() {
+export async function exitDemo(): Promise<never> {
   (await cookies()).delete(DEMO_COOKIE);
   redirect('/demo');
 }
 
 /** Form-action variant used by the persona switcher and the guided demo. */
-export async function switchPersona(fd: FormData) {
-  await enterDemo({ ok: false }, fd);
+export async function switchPersona(prev: ActionState, fd: FormData): Promise<ActionState> {
+  return enterDemo(prev, fd);
 }

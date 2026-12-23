@@ -76,14 +76,14 @@ export default async function HelpPage() {
                         ))}
                       </ol>
                     </div>
-                    <aside className="rounded-2xl bg-gold-50/60 p-4">
+                    <div className="rounded-2xl bg-gold-50/60 p-4">
                       <h3 className="text-sm font-bold">{H.tipsTitle}</h3>
                       <ul className="mt-3 space-y-3 text-sm text-ink-700">
                         {R.tips.map((tip) => (
                           <li key={tip} className="flex gap-2"><Lightbulb className="mt-0.5 size-4 shrink-0 text-gold-600" aria-hidden />{tip}</li>
                         ))}
                       </ul>
-                    </aside>
+                    </div>
                   </div>
                 </details>
               );

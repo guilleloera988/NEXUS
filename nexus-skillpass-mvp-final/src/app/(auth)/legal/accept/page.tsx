@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { logout } from '@/actions/auth';
+import { QuickForm } from '@/components/ui/quick-form';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { LEGAL_VERSION, legalEntity, legalVersionDate } from '@/lib/legal/config';
@@ -33,7 +34,7 @@ export default async function AcceptLegalPage({ searchParams }: PageProps<'/lega
       <p className="mt-2 text-sm text-ink-500">{fmt(L.version, { date: legalVersionDate(locale), version: LEGAL_VERSION })}</p>
       <div className="mt-6"><AcceptLegalForm next={next} /></div>
       <p className="mt-6 text-sm text-ink-500">{fmt(L.declineHint, { email: entity.email })}</p>
-      <form action={logout} className="mt-2"><button type="submit" className="btn-ghost btn-sm">{t.nav.signOut}</button></form>
+      <QuickForm action={logout} values={{}} className="mt-2"><button type="submit" className="btn-ghost btn-sm">{t.nav.signOut}</button></QuickForm>
     </>
   );
 }

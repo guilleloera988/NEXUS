@@ -4,6 +4,7 @@ import { Badge, Card, EmptyState, PageHeader, ProgressBar, ProgressRing, StatCar
 import { formatDate, formatHours, formatRelative } from '@/lib/format';
 import { fmt, type Locale, type Messages } from '@/lib/i18n';
 import type { ApplicationStatus, Match, Me, NotificationItem } from '@/lib/types';
+import { NotificationLink } from '../notification-link';
 import { NotificationText } from '../notification-text';
 
 interface StudentDashboardData {
@@ -72,12 +73,14 @@ export function StudentDashboard({ me, data, t, locale }: { me: Me; data: Studen
                       </div>
                       <div className="mt-3 grid gap-3 sm:grid-cols-3">
                         <div className="sm:col-span-2">
-                          {a.tasks_total > 0 ? (
+                          {a.status === 'completed' ? (
+                            <p className="text-xs text-ink-500">{t.status.assignment.completed}{a.end_date ? ` · ${formatDate(locale, a.end_date)}` : ''}</p>
+                          ) : a.tasks_total > 0 ? (
                             <>
                               <div className="mb-1 flex justify-between text-xs text-ink-500"><span>{t.workspace.progress}</span><span>{fmt(S.tasks, { done: a.tasks_done, total: a.tasks_total })}</span></div>
                               <ProgressBar value={a.tasks_done} max={a.tasks_total} label={t.workspace.progress} />
                             </>
-                          ) : a.status === 'completed' ? <p className="text-xs text-ink-500">{t.status.assignment.completed} · {formatDate(locale, a.end_date)}</p> : null}
+                          ) : null}
                         </div>
                         <p className="text-sm text-ink-600"><span className="font-bold text-ink-950">{formatHours(locale, a.verified_hours)}</span> VATH
                           {a.pending_hours > 0 && <span className="block text-xs text-warning-700">{fmt(S.pendingHours, { hours: formatHours(locale, a.pending_hours) })}</span>}</p>
@@ -155,8 +158,8 @@ export function StudentDashboard({ me, data, t, locale }: { me: Me; data: Studen
               <ul className="space-y-3">
                 {data.notifications.map((n) => (
                   <li key={n.id} className="text-sm">
-                    <Link href={n.link || '/notifications'} className={`block hover:underline ${n.read_at ? 'text-ink-600' : 'font-semibold text-ink-950'}`}><NotificationText item={n} t={t} /></Link>
-                    <span className="text-xs text-ink-400">{formatRelative(locale, n.created_at)}</span>
+                    <NotificationLink id={n.id} href={n.link || '/notifications'} unread={!n.read_at} className={`block hover:underline ${n.read_at ? 'text-ink-600' : 'font-semibold text-ink-950'}`}><NotificationText item={n} t={t} /></NotificationLink>
+                    <span className="text-xs text-ink-500">{formatRelative(locale, n.created_at)}</span>
                   </li>
                 ))}
               </ul>

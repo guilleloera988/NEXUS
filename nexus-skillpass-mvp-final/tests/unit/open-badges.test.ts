@@ -282,7 +282,7 @@ describe('Open Badges 3.0 data model', () => {
     expect(en.name).toBe('SkillPass: Reducción de paros en Línea 3');
     expect(en.credentialSubject.achievement.inLanguage).toBe('en');
     expect(en.credentialSubject.achievement.resultDescription[1].name).toBe('Competency: Data Analysis');
-    expect(en.description).toContain('80.5 work hours');
+    expect(en.description).toContain('80.5 hours of work');
     expect(en.credentialSubject.source).toEqual({ id: 'urn:uuid:20000000-0000-4000-8000-000000000001', type: ['Profile'], name: 'Aceros del Centro' });
     const demo = buildOpenBadge(input({ credential: { ...SAMPLE, is_demo: true } })) as Any;
     expect(demo.name).toBe('DEMO · SkillPass: Reducción de paros en Línea 3');

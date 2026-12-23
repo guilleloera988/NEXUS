@@ -2,6 +2,14 @@ import { intlLocale, type Locale } from './i18n';
 
 const TZ = 'America/Mexico_City';
 
+/** Today (YYYY-MM-DD) where the browser is, for <input type="date">; toISOString() would give the day in UTC. */
+export function localToday(now = new Date()) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/** Today (YYYY-MM-DD) in central Mexico, for what the server dates: file names. */
+export const mexicoToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
 /** Dates stored as YYYY-MM-DD are calendar dates: format them in UTC to avoid off-by-one. */
 export function formatDate(locale: Locale, value: string | null | undefined, style: 'short' | 'long' = 'short') {
   if (!value) return '—';
@@ -11,6 +19,12 @@ export function formatDate(locale: Locale, value: string | null | undefined, sty
   return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric', month: style === 'long' ? 'long' : 'short', year: 'numeric', timeZone: dateOnly ? 'UTC' : TZ,
   }).format(date);
+}
+
+/** "3 mar 2026 – 5 jun 2026", or one date when both are the same day. */
+export function formatPeriod(locale: Locale, start: string | null | undefined, end: string | null | undefined) {
+  const [from, to] = [formatDate(locale, start), formatDate(locale, end)];
+  return !end || from === to ? from : `${from} – ${to}`;
 }
 
 export function formatDateTime(locale: Locale, value: string | null | undefined) {

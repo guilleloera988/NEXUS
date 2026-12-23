@@ -71,7 +71,7 @@ export default async function CompetencyFrameworkPage() {
                   {items.map((k) => (
                     <li key={k.slug} id={k.slug} className="card scroll-mt-24 p-4">
                       <p className="font-bold text-ink-950">{locale === 'es' ? k.name_es : k.name_en}</p>
-                      <p className="text-xs text-ink-400" lang={other}>{locale === 'es' ? k.name_en : k.name_es} · <code>{k.slug}</code></p>
+                      <p className="text-xs text-ink-500" lang={other}>{locale === 'es' ? k.name_en : k.name_es} · <code>{k.slug}</code></p>
                       <p className="mt-2 text-sm text-ink-700">{(locale === 'es' ? k.description_es : k.description_en) || '—'}</p>
                       {!k.is_active && <p className="mt-2 text-xs font-semibold text-ink-500">{F.inactive}</p>}
                     </li>

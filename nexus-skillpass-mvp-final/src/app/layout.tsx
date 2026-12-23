@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { ErrorListener } from '@/components/error-listener';
+import { NoticeArea } from '@/components/ui/notices';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getMessages } from '@/lib/i18n/server';
 import './globals.css';
@@ -37,7 +38,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-ink-950 focus:px-4 focus:py-2 focus:text-white">
           {t.common.skipToContent}
         </a>
-        <I18nProvider locale={locale} messages={t}>{children}</I18nProvider>
+        <I18nProvider locale={locale} messages={t}>
+          {children}
+          <NoticeArea />
+        </I18nProvider>
         <ErrorListener />
       </body>
     </html>

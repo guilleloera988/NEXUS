@@ -45,7 +45,7 @@ export async function PublicFooter() {
         <div>
           <BrandLink />
           <p className="mt-3 max-w-sm text-sm text-ink-500">{t.brand.tagline} {t.brand.company}</p>
-          <p className="mt-2 text-xs text-ink-400">{t.landing.origin}</p>
+          <p className="mt-2 text-xs text-ink-500">{t.landing.origin}</p>
         </div>
         <nav aria-label="Footer" className="grid gap-2 text-sm">
           <Link href="/demo" className="text-ink-700 hover:text-ink-950">{t.nav.demo}</Link>
@@ -65,7 +65,7 @@ export async function PublicFooter() {
           <p className="mt-3">{t.help.footerSupport}: <a href={supportMailto(t.help.contact.mailSubject)} className="font-semibold text-ink-700 underline underline-offset-4 hover:text-ink-950">{SUPPORT_EMAIL}</a></p>
         </div>
       </div>
-      <div className="border-t border-ink-100 py-4 text-center text-xs text-ink-400">© {new Date().getFullYear()} AINDEV TECH · SkillPass by AINDEV NEXUS</div>
+      <div className="border-t border-ink-100 py-4 text-center text-xs text-ink-500">© {new Date().getFullYear()} AINDEV TECH · SkillPass by AINDEV NEXUS</div>
     </footer>
   );
 }

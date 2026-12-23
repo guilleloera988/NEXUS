@@ -5,14 +5,14 @@ import { fdBool, fdString, runAction } from '@/lib/server/action';
 import { write } from '@/lib/server/backend';
 import { competencySchema, incidentUpdateSchema, orgStatusSchema, revokeSchema, userRoleSchema } from '@/lib/schemas';
 
-export async function setOrganizationStatus(fd: FormData) {
-  await runAction(async () => {
+export async function setOrganizationStatus(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
     await write('sp_admin_set_org_status', orgStatusSchema.parse({ organization_id: fdString(fd, 'organization_id'), status: fdString(fd, 'status') }));
   });
 }
 
-export async function setUserRole(fd: FormData) {
-  await runAction(async () => {
+export async function setUserRole(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
     await write('sp_admin_set_user_role', userRoleSchema.parse({ user_id: fdString(fd, 'user_id'), role: fdString(fd, 'role') }));
   });
 }
@@ -45,8 +45,8 @@ export async function updateIncident(_prev: ActionState, fd: FormData): Promise<
 }
 
 /** Error log: resolve one group, reopen it (resolved=false) or resolve every open one (id=all). */
-export async function resolveAppError(fd: FormData) {
-  await runAction(async () => {
+export async function resolveAppError(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
     const id = fdString(fd, 'id');
     await write('sp_admin_resolve_app_error', id === 'all' ? { all: true } : { id, resolved: fdString(fd, 'resolved') !== 'false' });
   });

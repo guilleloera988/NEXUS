@@ -65,16 +65,16 @@ export default async function Landing() {
                 </div>
                 <div className="mt-6 rounded-2xl bg-white/5 p-4">
                   <p className="text-xl font-bold">María Torres</p>
-                  <p className="text-sm text-ink-400">Ingeniería en Sistemas · Demo University</p>
+                  <p className="text-sm text-ink-400">{L.sample.career} · Demo University</p>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                     <div><p className="text-ink-400">{t.skillpass.verifiedHours}</p><p className="text-2xl font-extrabold text-gold-300">34</p></div>
                     <div><p className="text-ink-400">{t.skillpass.verifiedCompetencies}</p><p className="text-2xl font-extrabold text-gold-300">4</p></div>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-1.5">
-                  {['Business Intelligence', 'Data Analysis', 'SQL', 'Communication'].map((c) => (
+                  {L.sample.competencies.map((c) => (
                     <span key={c} className="inline-flex items-center gap-1 rounded-full bg-success-50/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
-                      <Check className="size-3" /> {c}
+                      <Check className="size-3" aria-hidden /> {c}
                     </span>
                   ))}
                 </div>
@@ -119,7 +119,7 @@ export default async function Landing() {
           <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {workflow.map((step, i) => (
               <li key={step.key} className="card relative p-5">
-                <span className="absolute right-4 top-4 text-xs font-bold text-ink-300">{String(i + 1).padStart(2, '0')}</span>
+                <span className="absolute right-4 top-4 text-xs font-bold text-ink-500" aria-hidden>{String(i + 1).padStart(2, '0')}</span>
                 <span className="grid size-11 place-items-center rounded-xl bg-ink-950 text-gold-300"><step.icon className="size-5" aria-hidden /></span>
                 <h3 className="mt-4 font-bold">{step.title}</h3>
                 <p className="mt-1 text-sm text-ink-500">{step.text}</p>

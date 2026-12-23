@@ -22,7 +22,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-danger-50 text-danger-700"><AlertTriangle className="size-7" aria-hidden /></span>
         <h1 className="text-2xl font-extrabold">{t.errors.title}</h1>
         <p className="mt-2 text-ink-500">{expired ? t.errors.demoExpired : t.errors.text}</p>
-        {error.digest && <p className="mt-2 font-mono text-xs text-ink-400">ref: {error.digest}</p>}
+        {error.digest && <p className="mt-2 font-mono text-xs text-ink-500">ref: {error.digest}</p>}
         {/* The ref in the subject lets AINDEV find the error in Talent OS → Errores. */}
         {!expired && (
           <p className="mt-3 text-xs text-ink-500">

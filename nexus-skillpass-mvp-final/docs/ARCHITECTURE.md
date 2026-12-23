@@ -70,7 +70,7 @@ El cliente `@supabase/ssr` usa la llave **pública** y la cookie de sesión del 
 ## 4. Flujo de una mutación
 
 ```
-<form action={serverAction}>  →  runAction()  →  zod.parse()  →  write('sp_xxx', payload)
+useFormAction(serverAction)   →  runAction()  →  zod.parse()  →  write('sp_xxx', payload)
                                                      │
                      PostgreSQL: sp_xxx (SECURITY DEFINER)
                        · sp_actor(): perfil del JWT
@@ -81,7 +81,11 @@ El cliente `@supabase/ssr` usa la llave **pública** y la cookie de sesión del 
                      revalidatePath('/', 'layout')  →  UI actualizada (o redirect con ?done=1)
 ```
 
-`runAction` también aplica *rate limiting* básico por clave y traduce errores a `ActionState` para `useActionState`.
+`runAction` traduce los errores a `ActionState`. En el navegador, todos los formularios pasan por las mismas piezas (`src/components/ui/form.tsx` y `quick-form.tsx`); una prueba unitaria impide saltárselas:
+
+- `useFormAction` envía el formulario desde `onSubmit`: React vacía un `<form action={…}>` después de cada respuesta, también si el servidor la rechazó, y así se conserva lo escrito. `action` queda para navegadores sin JavaScript.
+- `runFromBrowser` convierte lo que no llega a ser respuesta (sin conexión, versión nueva de la app, cuerpo demasiado grande) en un mensaje como cualquier otro, en vez de cambiar la página por la de error.
+- `ActionForm` (con campos) muestra el resultado junto al formulario; `QuickForm` (un botón y sus valores) y `ConfirmForm` (pregunta antes de borrar o quitar) lo dicen en el área de avisos (`notices.tsx`, en el *layout* raíz), que sobrevive al cuadro o renglón que desaparece con la respuesta.
 
 ## 5. Archivos de evidencia
 

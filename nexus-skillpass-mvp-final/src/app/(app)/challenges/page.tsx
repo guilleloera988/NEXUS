@@ -43,6 +43,11 @@ export default async function ChallengesPage({ searchParams }: PageProps<'/chall
   };
   const canCreate = role === 'company';
   const hasFilters = Object.values(filters).some(Boolean);
+  // An empty list without filters is not a failed search: say what the person can expect.
+  const [emptyTitle, emptyText] = hasFilters ? [t.challenges.noResults, t.challenges.noResultsText]
+    : scope === 'mine' ? [t.dashboard.company.emptyChallenges, canCreate ? t.dashboard.company.emptyChallengesText : undefined]
+      : scope === 'participating' ? [t.dashboard.student.noChallenges, t.dashboard.student.noChallengesText]
+        : [t.challenges.noneOpen, t.challenges.noneOpenText];
   const tabs = allowed.length > 1 ? allowed.map((key) => ({
     key, href: `/challenges?scope=${key}`,
     label: key === 'discover' ? t.nav.discover : key === 'participating' ? t.nav.myChallenges : key === 'mine' ? t.nav.myChallenges : t.common.all,
@@ -98,7 +103,7 @@ export default async function ChallengesPage({ searchParams }: PageProps<'/chall
       </form>
 
       {list.items.length === 0 ? (
-        <EmptyState icon={<SearchX className="size-6" />} title={t.challenges.noResults} text={hasFilters ? t.challenges.noResultsText : undefined}
+        <EmptyState icon={<SearchX className="size-6" />} title={emptyTitle} text={emptyText}
           action={canCreate && !hasFilters ? <Link href="/challenges/new" className="btn-primary btn-sm">{t.challenges.create}</Link> : undefined} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

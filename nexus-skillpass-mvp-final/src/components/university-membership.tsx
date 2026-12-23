@@ -1,12 +1,10 @@
 'use client';
 
-import { useActionState, useState } from 'react';
 import { decideUniversityRequest, setUniversityDomains } from '@/actions/university';
-import { IDLE } from '@/lib/action-state';
-import { fmt } from '@/lib/i18n';
+import { fmt, plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
-import { ActionForm, Field, FormFeedback, SubmitButton } from './ui/form';
-import { Dialog } from './ui/interactive';
+import { ActionForm, Field, FormFeedback, SubmitButton, useFormAction } from './ui/form';
+import { ConfirmForm } from './ui/quick-form';
 
 /** Approve (and, for pending requests, reject) one student's request (university staff). */
 export function UniversityRequestActions({ organizationId, studentId, name, canReject = true }: {
@@ -15,7 +13,7 @@ export function UniversityRequestActions({ organizationId, studentId, name, canR
   const { t } = useI18n();
   const U = t.dashboard.university;
   return (
-    <ActionForm action={decideUniversityRequest} className="flex flex-wrap items-center gap-2">
+    <ActionForm action={decideUniversityRequest} className="flex flex-wrap items-center gap-2" notice={(s) => (s.message === 'reject' ? U.rejected : U.approved)}>
       <input type="hidden" name="organization_id" value={organizationId} />
       <input type="hidden" name="student_id" value={studentId} />
       <SubmitButton name="decision" value="approve" className="btn-primary btn-sm" pendingLabel={t.common.saving}>
@@ -34,21 +32,10 @@ export function UniversityRequestActions({ organizationId, studentId, name, canR
 export function RemoveStudentButton({ organizationId, studentId, name }: { organizationId: string; studentId: string; name: string }) {
   const { t } = useI18n();
   const U = t.dashboard.university;
-  const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen} title={fmt(U.removeTitle, { name })} triggerClassName="btn-ghost btn-sm text-danger-700"
-      trigger={<><span aria-hidden>{U.removeStudent}</span><span className="sr-only">{fmt(U.removeTitle, { name })}</span></>}>
-      <ActionForm action={decideUniversityRequest} onSuccess={() => setOpen(false)} className="space-y-4">
-        <input type="hidden" name="organization_id" value={organizationId} />
-        <input type="hidden" name="student_id" value={studentId} />
-        <input type="hidden" name="decision" value="remove" />
-        <p className="text-sm text-ink-700">{fmt(U.removeConfirm, { name })}</p>
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-outline" onClick={() => setOpen(false)}>{t.common.cancel}</button>
-          <SubmitButton className="btn-danger" pendingLabel={t.common.saving}>{U.removeStudent}</SubmitButton>
-        </div>
-      </ActionForm>
-    </Dialog>
+    <ConfirmForm action={decideUniversityRequest} values={{ organization_id: organizationId, student_id: studentId, decision: 'remove' }} notice={U.removed}
+      title={fmt(U.removeTitle, { name })} text={fmt(U.removeConfirm, { name })} confirm={U.removeStudent}
+      trigger={U.removeStudent} triggerLabel={fmt(U.removeTitle, { name })} />
   );
 }
 
@@ -56,15 +43,15 @@ export function RemoveStudentButton({ organizationId, studentId, name }: { organ
 export function UniversityDomainsForm({ organizationId, domains }: { organizationId: string; domains: string[] }) {
   const { t } = useI18n();
   const O = t.organization;
-  const [state, action] = useActionState(setUniversityDomains, IDLE);
+  const [state, form] = useFormAction(setUniversityDomains);
   const linked = Number(state.data?.verified ?? 0);
   return (
-    <form action={action} className="space-y-4">
+    <form {...form} className="space-y-4">
       <input type="hidden" name="organization_id" value={organizationId} />
       <Field as="textarea" label={O.domainsLabel} name="student_email_domains" defaultValue={domains.join('\n')} rows={3}
         help={O.domainsHelp} placeholder={O.domainsPlaceholder} />
       <SubmitButton pendingLabel={t.common.saving}>{t.common.save}</SubmitButton>
-      <FormFeedback state={state} t={t} success={linked > 0 ? fmt(O.domainsLinked, { n: linked }) : O.domainsSaved} />
+      <FormFeedback state={state} t={t} success={linked > 0 ? plural(O.domainsLinked, linked) : O.domainsSaved} />
     </form>
   );
 }

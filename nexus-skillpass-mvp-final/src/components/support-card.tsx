@@ -24,10 +24,10 @@ export function SupportCard({ t }: { t: Messages }) {
           </ul>
           <p className="mt-4 flex gap-2 rounded-xl bg-warning-50 p-3 text-sm text-warning-700"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{C.never}</p>
         </div>
-        <aside className="rounded-2xl bg-ink-50 p-5">
+        <div className="rounded-2xl bg-ink-50 p-5">
           <h3 className="flex items-start gap-2 text-sm font-bold"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning-700" aria-hidden />{C.incidentsTitle}</h3>
           <p className="mt-2 text-sm text-ink-700">{C.incidentsText}</p>
-        </aside>
+        </div>
       </div>
     </div>
   );

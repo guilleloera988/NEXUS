@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { logout } from '@/actions/auth';
 import { SupportLine } from '@/components/support-line';
+import { QuickForm } from '@/components/ui/quick-form';
 import { getMessages } from '@/lib/i18n/server';
 import { safeNextPath } from '@/lib/safety';
 import { getSession } from '@/lib/server/backend';
@@ -31,7 +32,7 @@ export default async function MfaPage({ searchParams }: PageProps<'/mfa'>) {
         {mfa.factorId ? <MfaChallenge factorId={mfa.factorId} next={next} /> : <MfaEnroll next={next} />}
       </div>
       <p className="mt-6 text-sm text-ink-500"><SupportLine template={M.lost} subject={t.help.contact.mailSubject} /></p>
-      <form action={logout} className="mt-2"><button type="submit" className="btn-ghost btn-sm">{M.signOut}</button></form>
+      <QuickForm action={logout} values={{}} className="mt-2"><button type="submit" className="btn-ghost btn-sm">{M.signOut}</button></QuickForm>
     </>
   );
 }

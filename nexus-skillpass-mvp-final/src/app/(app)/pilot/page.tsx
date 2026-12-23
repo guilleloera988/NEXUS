@@ -7,7 +7,7 @@ import { ColumnChart, HBarChart } from '@/components/charts';
 import { ActionForm, Field, SubmitButton } from '@/components/ui/form';
 import { Alert, Badge, Card, EmptyState, PageHeader } from '@/components/ui/primitives';
 import { formatHours, formatNumber } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -41,11 +41,13 @@ export default async function PilotPage() {
   const weekLabel = (w: string) => { const [, m, d] = w.split('-'); return `${Number(d)}/${Number(m)}`; };
   const weekly = data.weekly ?? [];
   const attention = [
-    { key: 'pending_requests', n: a.pending_requests, text: P.attention.pendingRequests, href: '/dashboard' },
-    { key: 'validations_waiting', n: a.validations_waiting, text: a.oldest_validation_days ? fmt(P.attention.validationsWaitingOld, { days: a.oldest_validation_days }) : P.attention.validationsWaiting },
-    { key: 'hours_waiting', n: a.hours_waiting, text: P.attention.hoursWaiting },
-    { key: 'not_applied', n: a.not_applied, text: P.attention.notApplied },
-    { key: 'stalled', n: a.stalled, text: P.attention.stalled },
+    { key: 'pending_requests', n: a.pending_requests, text: plural(P.attention.pendingRequests, a.pending_requests), href: '/dashboard' },
+    { key: 'validations_waiting', n: a.validations_waiting, text: a.oldest_validation_days
+      ? plural(P.attention.validationsWaitingOld, a.validations_waiting, { days: plural(t.counts.days, a.oldest_validation_days) })
+      : plural(P.attention.validationsWaiting, a.validations_waiting) },
+    { key: 'hours_waiting', n: a.hours_waiting, text: plural(P.attention.hoursWaiting, a.hours_waiting) },
+    { key: 'not_applied', n: a.not_applied, text: plural(P.attention.notApplied, a.not_applied) },
+    { key: 'stalled', n: a.stalled, text: plural(P.attention.stalled, a.stalled) },
   ];
 
   return (
@@ -95,14 +97,14 @@ export default async function PilotPage() {
 
         <Card title={P.weeklyTitle}>
           <p className="mb-3 text-xs font-semibold text-ink-600">{P.weeklyHours}</p>
-          <ColumnChart tableSummary={t.dashboard.university.viewTable} columns={[P.week, P.weeklyHours]}
+          <ColumnChart tickEvery={2} tableSummary={t.dashboard.university.viewTable} columns={[P.week, P.weeklyHours]}
             data={weekly.map((w) => ({ label: weekLabel(w.week), value: Number(w.verified_hours), display: formatHours(locale, w.verified_hours) }))} />
           <p className="mb-3 mt-6 text-xs font-semibold text-ink-600">{P.weeklyApplications}</p>
-          <ColumnChart tableSummary={t.dashboard.university.viewTable} columns={[P.week, P.weeklyApplications]}
+          <ColumnChart tickEvery={2} tableSummary={t.dashboard.university.viewTable} columns={[P.week, P.weeklyApplications]}
             data={weekly.map((w) => ({ label: weekLabel(w.week), value: w.applications, display: formatNumber(locale, w.applications) }))} />
         </Card>
 
-        <Card title={`${P.studentsTitle} (${students.length})`} className="lg:col-span-2" bodyClassName="overflow-x-auto">
+        <Card title={`${P.studentsTitle} (${students.length})`} className="lg:col-span-2" scrollLabel={students.length > 0 ? P.studentsTitle : undefined}>
           {students.length === 0 ? <p className="text-sm text-ink-500">{P.noStudents}</p> : (
             <table className="table min-w-[760px]">
               <thead>
@@ -131,10 +133,11 @@ export default async function PilotPage() {
                       </td>
                     )}
                     <td className="text-right">{s.credentials}</td>
-                    <td>{s.certificate ? (
+                    <td>{s.certificate ? <>
                       <Link href={`/verify/${s.certificate.code}${me.mode === 'demo' && me.demoId ? `?demo=${me.demoId}` : ''}`} className="inline-flex items-center gap-1 font-mono text-xs hover:underline">
                         <ExternalLink className="size-3.5" aria-hidden />{s.certificate.code}</Link>
-                    ) : <span className="text-xs text-ink-500">—</span>}</td>
+                      {s.certificate.current === false && <p className="mt-1 inline-flex items-center gap-1 text-xs text-warning-700"><AlertTriangle className="size-3.5" aria-hidden />{P.certificateOutdated}</p>}
+                    </> : <span className="text-xs text-ink-500">—</span>}</td>
                   </tr>
                 ))}
               </tbody>

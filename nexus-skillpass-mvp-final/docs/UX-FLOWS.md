@@ -57,7 +57,7 @@ Al completar: mensaje de éxito con el código de credencial y bitácora de deci
 ## Paso 7 · SkillPass y credencial verificable
 
 - `/my-skillpass`: totales (VATH en credenciales, VATH verificadas, proyectos, competencias), pestañas Credenciales (tarjeta negra/dorada con QR, ID, emisión, validador, competencias), Competencias verificadas, En progreso y Privacidad (SkillPass público, mostrar universidad/carrera, verificación por credencial, evidencia pública).
-- Acciones: Ver en línea, Copiar enlace, Compartir (nativo), Descargar/Imprimir PDF (hoja de impresión optimizada).
+- Acciones: Ver en línea, Copiar enlace, Compartir (nativo), Descargar/Imprimir PDF (sólo esa credencial, en una hoja y con su fondo).
 - `/verify/[código]` (público): estado (válida / revocada / no encontrada), titular, proyecto, organización, periodo, VATH, competencias, validador (en credenciales confidenciales: «Proyecto confidencial», industria y «Responsable de la empresa (confidencial)», sin empresa, fechas ni modalidad), cómo se verificó, aviso de no certificación oficial, QR que apunta a la misma URL.
 - `/skillpass/[slug]` (público, opt-in): experiencia verificada, proyectos, competencias y evidencia publicada.
 - `/my-skillpass/constancia`: vista previa de la constancia de horas (nombre, universidad, cada credencial que incluirá con sus horas, total y avance de la meta), botón **Emitir constancia** y lista de las ya emitidas. Al emitir lleva a la constancia.
@@ -90,8 +90,11 @@ Accesos: «Ayuda» en la navegación de estudiantes, empresas, supervisores y un
 - Estados vacíos con explicación y siguiente acción.
 - Errores traducidos por campo/clave; `error.tsx` y `global-error.tsx` con reintento; `not-found.tsx` de marca.
 - Mensajes de éxito con `aria-live`; botones con estado de envío; redirecciones con `?done=1` / `?submitted=1` para no perder la confirmación.
+- **Avisos sobre la página**: cuando el formulario, el cuadro o el renglón desaparece con la respuesta, la confirmación sale abajo, sobre la página (9 s; se detiene al señalarla y se puede cerrar). Ahí mismo se explica por qué se rechazó un botón de un solo clic.
+- **Nada de lo escrito se pierde**: un formulario rechazado se queda como estaba. Sin conexión: «No pudimos conectar con SkillPass…»; tras un despliegue: «SkillPass se actualizó mientras tenías esta página abierta…»; un archivo de más de 4 MB se explica al elegirlo.
+- **Antes de borrar o quitar** (tarea, registro de horas, borrador de evidencia, miembro del equipo, estudiante, postulación, enlace de registro) se pregunta y se dice qué pasará.
 - Notificaciones en la campana y en `/notifications` (aplicación recibida/decidida, asignación, validación solicitada/completada, credencial emitida/revocada, invitaciones).
 
 ## Accesibilidad y responsive
 
-Skip link, foco visible dorado, etiquetas en todos los controles, roles ARIA en grupos segmentados y rúbrica, diálogos nativos (un formulario largo se desplaza dentro del diálogo, con una sola barra), contraste AA, movimiento reducido. Diseño probado a 390 px (Pixel 7) sin scroll horizontal y con menú móvil (prueba E2E).
+Skip link, foco visible dorado, etiquetas en todos los controles, roles ARIA en grupos segmentados y rúbrica, diálogos nativos (un formulario largo se desplaza dentro del diálogo, con una sola barra), contraste AA, movimiento reducido. Tablas anchas con desplazamiento propio, por tacto, rueda o teclado; en el teléfono, las horas VATH se ven como lista. Todas las pantallas de cada rol probadas en un Pixel 7 sin desplazamiento horizontal, y el menú móvil (prueba E2E).

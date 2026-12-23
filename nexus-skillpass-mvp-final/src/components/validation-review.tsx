@@ -1,14 +1,13 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CheckCircle2, ExternalLink, FileText } from 'lucide-react';
 import { completeValidation } from '@/actions/validation';
-import { IDLE } from '@/lib/action-state';
 import { competencyName, formatBytes, formatDate, formatHours } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { ValidationDetail } from '@/lib/types';
-import { FormFeedback, SubmitButton } from './ui/form';
+import { FormFeedback, SubmitButton, useFormAction } from './ui/form';
 import { Alert, Badge, StatusBadge } from './ui/primitives';
 
 type VathDecision = { decision: 'verify' | 'adjust' | 'reject'; verified_hours: string; comment: string };
@@ -30,7 +29,7 @@ function Segmented<T extends string>({ value, onChange, options, label }: { valu
 export function ValidationReview({ data }: { data: ValidationDetail }) {
   const { t, locale } = useI18n();
   const D = t.validations.detail;
-  const [state, action] = useActionState(completeValidation, IDLE);
+  const [state, form] = useFormAction(completeValidation);
   const pendingVath = data.vath.filter((v) => v.status === 'submitted');
   const pendingEvidence = data.evidence.filter((e) => e.in_request && e.status === 'submitted');
   const [vath, setVath] = useState<Record<string, VathDecision>>(() => Object.fromEntries(pendingVath.map((v) => [v.id, { decision: 'verify', verified_hours: String(v.submitted_hours), comment: '' }])));
@@ -66,7 +65,7 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
   }
 
   return (
-    <form action={action} className="space-y-6">
+    <form {...form} className="space-y-6">
       <input type="hidden" name="payload" value={payload} />
 
       <section className="card card-pad" aria-labelledby="step1">

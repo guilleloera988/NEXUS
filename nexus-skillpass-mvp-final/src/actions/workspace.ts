@@ -19,14 +19,14 @@ export async function saveTask(_prev: ActionState, fd: FormData): Promise<Action
   });
 }
 
-export async function setTaskStatus(fd: FormData) {
-  await runAction(async () => {
+export async function setTaskStatus(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
     await write('sp_set_task_status', taskStatusSchema.parse({ task_id: fdString(fd, 'task_id'), status: fdString(fd, 'status') }));
   });
 }
 
-export async function deleteTask(fd: FormData) {
-  await runAction(async () => { await write('sp_delete_task', { task_id: fdString(fd, 'task_id') }); });
+export async function deleteTask(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => { await write('sp_delete_task', { task_id: fdString(fd, 'task_id') }); });
 }
 
 /** Link evidence, or a file upload validated by size, MIME allow-list and magic number before storage. */
@@ -57,16 +57,16 @@ export async function addEvidence(_prev: ActionState, fd: FormData): Promise<Act
   });
 }
 
-export async function deleteEvidence(fd: FormData) {
-  await runAction(async () => {
+export async function deleteEvidence(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
     const session = await requireSession();
     const result = await write<{ storage_path: string | null }>('sp_delete_evidence', { id: fdString(fd, 'id') });
     await removeEvidenceFile(session, result.storage_path);
   });
 }
 
-export async function setEvidenceVisibility(fd: FormData) {
-  await runAction(async () => { await write('sp_set_evidence_visibility', { id: fdString(fd, 'id'), is_public: fdBool(fd, 'is_public') }); });
+export async function setEvidenceVisibility(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => { await write('sp_set_evidence_visibility', { id: fdString(fd, 'id'), is_public: fdBool(fd, 'is_public') }); });
 }
 
 export async function saveVath(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -79,8 +79,8 @@ export async function saveVath(_prev: ActionState, fd: FormData): Promise<Action
   });
 }
 
-export async function deleteVath(fd: FormData) {
-  await runAction(async () => { await write('sp_delete_vath', { id: fdString(fd, 'id') }); });
+export async function deleteVath(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => { await write('sp_delete_vath', { id: fdString(fd, 'id') }); });
 }
 
 export async function submitForValidation(_prev: ActionState, fd: FormData): Promise<ActionState> {

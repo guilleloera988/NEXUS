@@ -44,16 +44,17 @@ export async function applyToChallenge(_prev: ActionState, fd: FormData): Promis
   });
 }
 
-export async function withdrawApplication(fd: FormData) {
-  await runAction(async () => { await write('sp_withdraw_application', { application_id: fdString(fd, 'application_id') }); });
+export async function withdrawApplication(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => { await write('sp_withdraw_application', { application_id: fdString(fd, 'application_id') }); });
 }
 
 export async function decideApplication(_prev: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async () => {
-    await write('sp_decide_application', decisionSchema.parse({
+    const input = decisionSchema.parse({
       application_id: fdString(fd, 'application_id'), decision: fdString(fd, 'decision'), note: fdString(fd, 'note'),
-    }));
-    return { message: 'saved' };
+    });
+    await write('sp_decide_application', input);
+    return { message: input.decision };
   });
 }
 

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ClipboardCheck, FileText } from 'lucide-react';
 import { Avatar, Badge, Card, EmptyState, PageHeader, StatusBadge } from '@/components/ui/primitives';
 import { formatHours, formatRelative } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -40,7 +40,7 @@ export default async function ValidationsPage() {
                     <p className="mt-1 text-sm text-ink-700">{r.challenge_title}</p>
                     <p className="mt-1 flex flex-wrap gap-2 text-xs text-ink-500">
                       <span>{fmt(V.hours, { hours: formatHours(locale, r.hours) })}</span>
-                      <span><FileText className="inline size-3" aria-hidden /> {fmt(V.items, { vath: r.vath_count, evidence: r.evidence_count })}</span>
+                      <span><FileText className="inline size-3" aria-hidden /> {plural(t.counts.vathEntries, r.vath_count)} · {plural(t.counts.evidence, r.evidence_count)}</span>
                       <span>{V.requested} {formatRelative(locale, r.created_at)}</span>
                     </p>
                   </div>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BadgeCheck, CalendarDays, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { competencyName, formatDate, formatHours } from '@/lib/format';
+import { competencyName, formatDate, formatHours, formatPeriod } from '@/lib/format';
 import { fmt, type Locale, type Messages } from '@/lib/i18n';
 import type { PublicCredential } from '@/lib/types';
 import { QrCode } from './qr-code';
@@ -39,7 +39,7 @@ export async function CredentialCard({ credential, holder, subtitle, verifyUrl, 
             <p className="text-lg font-bold text-gold-100">{title}</p>
             <p className="text-sm text-ink-300">
               {credential.confidential ? (credential.industry ? t.enums.industries[credential.industry as keyof typeof t.enums.industries] ?? credential.industry : '') : credential.organization_name}
-              {credential.start_date ? ` · ${formatDate(locale, credential.start_date)} – ${formatDate(locale, credential.end_date)}` : ''}
+              {credential.start_date ? ` · ${formatPeriod(locale, credential.start_date, credential.end_date)}` : ''}
             </p>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:max-w-sm">
               <div className="rounded-xl bg-white/5 p-3">

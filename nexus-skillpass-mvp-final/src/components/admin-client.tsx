@@ -20,7 +20,7 @@ export function RevokeCredentialDialog({ id, code }: { id: string; code: string 
     <Dialog title={`${A.revokeConfirm} · ${code}`} triggerClassName="btn-ghost btn-sm text-danger-700"
       trigger={<><ShieldOff className="size-4" aria-hidden /> {A.revoke}</>}>
       {(close) => (
-        <ActionForm action={revokeCredential} className="space-y-4" onSuccess={() => { close(); router.refresh(); }}>
+        <ActionForm action={revokeCredential} className="space-y-4" notice={A.revokedNotice} onSuccess={() => { close(); router.refresh(); }}>
           <input type="hidden" name="credential_id" value={id} />
           <p className="text-sm text-ink-600">{A.revokeHelp}</p>
           <Field as="textarea" label={A.revokeReason} name="reason" required maxLength={1000} rows={3} />
@@ -43,7 +43,7 @@ export function CompetencyDialog({ competency }: { competency?: AdminCompetency 
     <Dialog wide title={c ? A.editCompetency : A.newCompetency} triggerClassName={c ? 'btn-ghost btn-sm' : 'btn-dark'}
       trigger={c ? <><Pencil className="size-4" aria-hidden /><span className="sr-only">{A.editCompetency}: {c.name_es}</span></> : <><Plus className="size-4" aria-hidden /> {A.newCompetency}</>}>
       {(close) => (
-        <ActionForm action={saveCompetency} className="grid gap-4 sm:grid-cols-2" onSuccess={() => { close(); router.refresh(); }}>
+        <ActionForm action={saveCompetency} className="grid gap-4 sm:grid-cols-2" notice={t.common.saved} onSuccess={() => { close(); router.refresh(); }}>
           {c && <input type="hidden" name="id" value={c.id} />}
           <Field label={A.cols.slug} name="slug" required defaultValue={c?.slug} maxLength={60} help={A.slugHelp} />
           <Field as="select" label={A.cols.category} name="category" required defaultValue={c?.category ?? 'technical'}

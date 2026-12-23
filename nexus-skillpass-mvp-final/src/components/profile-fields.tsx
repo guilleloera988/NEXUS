@@ -8,8 +8,10 @@ import type { Competency, Lookups, MyUniversity, Profile } from '@/lib/types';
 import { ChipGroup, Field } from './ui/form';
 
 /** Student profile inputs shared by onboarding and profile editing. */
-export function StudentProfileFields({ profile, lookups, declared, membership }: {
+export function StudentProfileFields({ profile, lookups, declared, membership, suggested }: {
   profile: Profile; lookups: Lookups; declared: string[];
+  /** University already chosen for a new student (the one of the sign-up link). */
+  suggested?: { id: string; name: string };
   /** null on databases without migration 20261103000001 (no verification there). */
   membership: MyUniversity | null;
 }) {
@@ -20,9 +22,9 @@ export function StudentProfileFields({ profile, lookups, declared, membership }:
   // so saving the profile again neither withdraws a request nor drops a link.
   const current = membership?.university ?? null;
   const request = membership?.request ?? null;
-  const chosen = profile.university_id ?? request?.university_id ?? '';
+  const chosen = profile.university_id ?? request?.university_id ?? suggested?.id ?? '';
   const options = lookups.universities.map((u) => ({ value: u.id, label: u.campus ? `${u.name} · ${u.campus}` : u.name }));
-  const chosenName = current?.name ?? request?.name;
+  const chosenName = current?.name ?? request?.name ?? suggested?.name;
   if (chosen && chosenName && !options.some((o) => o.value === chosen)) options.unshift({ value: chosen, label: chosenName });
   const verifiedText = current?.verified_via
     ? { email_domain: M.verified_email_domain, university: M.verified_university, admin: M.verified_admin, seed: M.verified_seed, join_link: M.verified_join_link }[current.verified_via]
