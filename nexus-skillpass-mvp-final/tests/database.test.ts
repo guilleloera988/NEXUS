@@ -22,7 +22,7 @@ const challengeInput = (overrides: Json = {}) => ({
   modality: 'hybrid',
   location: 'Aguascalientes, Ags.',
   duration_weeks: 4,
-  start_date: '2026-09-01',
+  start_date: '2026-03-01',
   end_date: '2026-12-15',
   max_participants: 2,
   estimated_vath: 40,
@@ -228,7 +228,8 @@ describe('core workflow — acceptance flows 01 to 10', () => {
   });
 
   it('FLOW 04 · VATH entries validate hours, dates, duplicates and evidence', async () => {
-    const base = { challenge_id: challengeId, activity_date: '2026-09-20', activity: 'Diseño del checklist', description: 'Diseño de los campos de inspección con el equipo de calidad.', hours: 6, evidence_ids: [evidenceId] };
+    // Days far behind the seed's own hours, which move with the calendar: on 24 December 2026 the seed filled 20 September.
+    const base = { challenge_id: challengeId, activity_date: '2026-03-20', activity: 'Diseño del checklist', description: 'Diseño de los campos de inspección con el equipo de calidad.', hours: 6, evidence_ids: [evidenceId] };
     await expectError(rpc(db, USERS.valeria, 'sp_save_vath', { ...base, hours: -2 }), /invalid_field/);
     await expectError(rpc(db, USERS.valeria, 'sp_save_vath', { ...base, hours: 0 }), /invalid_field/);
     await expectError(rpc(db, USERS.valeria, 'sp_save_vath', { ...base, hours: 20 }), /invalid_field/);
@@ -237,7 +238,7 @@ describe('core workflow — acceptance flows 01 to 10', () => {
     vathId = saved.id;
     await expectError(rpc(db, USERS.valeria, 'sp_save_vath', base), /vath_duplicate/);
     await expectError(rpc(db, USERS.valeria, 'sp_save_vath', { ...base, activity: 'Otra actividad del mismo día', hours: 11 }), /vath_daily_limit/);
-    const noEvidence = await rpc<Json>(db, USERS.valeria, 'sp_save_vath', { ...base, activity_date: '2026-09-21', activity: 'Pruebas sin evidencia', evidence_ids: [] });
+    const noEvidence = await rpc<Json>(db, USERS.valeria, 'sp_save_vath', { ...base, activity_date: '2026-03-21', activity: 'Pruebas sin evidencia', evidence_ids: [] });
     await expectError(rpc(db, USERS.valeria, 'sp_submit_for_validation', { challenge_id: challengeId }), /vath_requires_evidence/);
     await rpc(db, USERS.valeria, 'sp_delete_vath', { id: noEvidence.id });
   });
@@ -249,7 +250,7 @@ describe('core workflow — acceptance flows 01 to 10', () => {
     expect(submitted.evidence_count).toBe(2);
     const [entry] = await sql<Row>(db, USERS.valeria, 'select status, submitted_hours::float8 as submitted, verified_hours from public.vath_entries where id = $1', [vathId]);
     expect(entry).toEqual({ status: 'submitted', submitted: 6, verified_hours: null });
-    await expectError(rpc(db, USERS.valeria, 'sp_save_vath', { id: vathId, challenge_id: challengeId, activity_date: '2026-09-20', activity: 'Cambio tardío', description: 'Intento de editar horas enviadas.', hours: 12 }), /vath_locked/);
+    await expectError(rpc(db, USERS.valeria, 'sp_save_vath', { id: vathId, challenge_id: challengeId, activity_date: '2026-03-20', activity: 'Cambio tardío', description: 'Intento de editar horas enviadas.', hours: 12 }), /vath_locked/);
   });
 
   it('FLOW 05 · the supervisor can review hours and evidence; other organizations cannot', async () => {
@@ -552,7 +553,7 @@ describe('security review regressions (docs/SECURITY.md §6)', () => {
     const task = await rpc<Json>(db, USERS.andres, 'sp_save_task', { challenge_id: created.id, title: 'Levantar requerimientos', deliverable_id: deliverableId });
     const evidence = await rpc<Json>(db, USERS.andres, 'sp_add_evidence', { challenge_id: created.id, title: 'Minuta de levantamiento', kind: 'link', url: 'https://example.com/minuta',
       task_id: task.id, deliverable_id: deliverableId });
-    const vath = await rpc<Json>(db, USERS.andres, 'sp_save_vath', { challenge_id: created.id, activity_date: '2026-09-25', activity: 'Levantamiento', description: 'Levantamiento de requerimientos con el equipo de calidad.', hours: 3, evidence_ids: [evidence.id] });
+    const vath = await rpc<Json>(db, USERS.andres, 'sp_save_vath', { challenge_id: created.id, activity_date: '2026-03-25', activity: 'Levantamiento', description: 'Levantamiento de requerimientos con el equipo de calidad.', hours: 3, evidence_ids: [evidence.id] });
     const request = await rpc<Json>(db, USERS.andres, 'sp_submit_for_validation', { challenge_id: created.id });
     const done = await rpc<Json>(db, USERS.carlos, 'sp_complete_validation', {
       request_id: request.request_id, vath: [{ id: vath.id, decision: 'verify' }], evidence: [{ id: evidence.id, decision: 'approve' }],
@@ -1943,7 +1944,7 @@ describe('residual risks R-1, R-3 and R-5 (docs/SECURITY.md §6)', () => {
     const task = await rpc<Json>(db, USERS.camila, 'sp_save_task', { challenge_id: created.id, title: 'Diagnóstico inicial', deliverable_id: deliverableId });
     const evidence = await rpc<Json>(db, USERS.camila, 'sp_add_evidence', { challenge_id: created.id, title: 'Diagnóstico publicado', kind: 'link',
       url: 'https://example.com/diagnostico', task_id: task.id, deliverable_id: deliverableId });
-    const vath = await rpc<Json>(db, USERS.camila, 'sp_save_vath', { challenge_id: created.id, activity_date: '2026-09-26', activity: 'Diagnóstico', description: 'Diagnóstico del proceso con el equipo de planta.', hours: 3, evidence_ids: [evidence.id] });
+    const vath = await rpc<Json>(db, USERS.camila, 'sp_save_vath', { challenge_id: created.id, activity_date: '2026-03-26', activity: 'Diagnóstico', description: 'Diagnóstico del proceso con el equipo de planta.', hours: 3, evidence_ids: [evidence.id] });
     const request = await rpc<Json>(db, USERS.camila, 'sp_submit_for_validation', { challenge_id: created.id });
     const done = await rpc<Json>(db, USERS.carlos, 'sp_complete_validation', {
       request_id: request.request_id, vath: [{ id: vath.id, decision: 'verify' }], evidence: [{ id: evidence.id, decision: 'approve' }],
@@ -2054,7 +2055,7 @@ describe('download my data and delete my account (C11)', () => {
     const [{ id: deliverableId }] = (await db.query<{ id: string }>('select id from public.challenge_deliverables where challenge_id = $1', [done])).rows;
     const task = await rpc<Json>(db, student, 'sp_save_task', { challenge_id: done, title: 'Diagnóstico', deliverable_id: deliverableId });
     const evidence = await rpc<Json>(db, student, 'sp_add_evidence', { challenge_id: done, title: 'Diagnóstico entregado', kind: 'link', url: 'https://example.com/c11', task_id: task.id, deliverable_id: deliverableId });
-    const vath = await rpc<Json>(db, student, 'sp_save_vath', { challenge_id: done, activity_date: '2026-09-27', activity: 'Diagnóstico', description: 'Diagnóstico del proceso con el equipo.', hours: 2, evidence_ids: [evidence.id] });
+    const vath = await rpc<Json>(db, student, 'sp_save_vath', { challenge_id: done, activity_date: '2026-03-27', activity: 'Diagnóstico', description: 'Diagnóstico del proceso con el equipo.', hours: 2, evidence_ids: [evidence.id] });
     const request = await rpc<Json>(db, student, 'sp_submit_for_validation', { challenge_id: done });
     const validated = await rpc<Json>(db, USERS.carlos, 'sp_complete_validation', {
       request_id: request.request_id, vath: [{ id: vath.id, decision: 'verify' }], evidence: [{ id: evidence.id, decision: 'approve' }],
