@@ -18,7 +18,7 @@ const cwd = path.resolve(import.meta.dirname, '..');
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts });
 
 function vitest(url) {
-  const result = spawnSync('npx', ['vitest', 'run', 'tests/database.test.ts', 'tests/storage.test.ts', 'tests/rehearsal-cleanup.test.ts'], {
+  const result = spawnSync('npx', ['vitest', 'run', 'tests/database.test.ts', 'tests/storage.test.ts', 'tests/rehearsal-cleanup.test.ts', 'tests/demo-restart.test.ts'], {
     cwd, stdio: 'inherit', env: { ...process.env, TEST_DATABASE_URL: url },
   });
   return result.status ?? 1;

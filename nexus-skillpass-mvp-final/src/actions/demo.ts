@@ -19,6 +19,10 @@ import { safeNextPath } from '@/lib/safety';
  * supabase → password sign-in to the demo accounts of a dedicated Supabase demo project.
  */
 export async function enterDemo(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return signInAs(fd, true);
+}
+
+async function signInAs(fd: FormData, arriving: boolean): Promise<ActionState> {
   const persona = fdString(fd, 'persona') as DemoPersona;
   const next = safeNextPath(fdString(fd, 'next') || '/dashboard');
   const fresh = fdString(fd, 'fresh') === '1';
@@ -42,6 +46,9 @@ export async function enterDemo(_prev: ActionState, fd: FormData): Promise<Actio
       const supabase = await supabaseServer();
       const { error } = await supabase.auth.signInWithPassword({ email: DEMO_PERSONAS[persona].email, password });
       if (error) throw isAuthRateLimit(error) ? new AppError('rate_limited', 429) : new AppError('demo_disabled', 503);
+      // Everybody shares that scenario: whoever arrives finds it as new if somebody finished it or it is from another day
+      // (supabase/demo/restart.sql). A project without that function keeps its scenario as it is.
+      if (arriving) await supabase.rpc('sp_demo_restart');
       return;
     }
     throw new AppError('demo_disabled', 503);
@@ -56,6 +63,6 @@ export async function exitDemo(): Promise<never> {
 }
 
 /** Form-action variant used by the persona switcher and the guided demo. */
-export async function switchPersona(prev: ActionState, fd: FormData): Promise<ActionState> {
-  return enterDemo(prev, fd);
+export async function switchPersona(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return signInAs(fd, false);
 }

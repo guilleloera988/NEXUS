@@ -10,6 +10,7 @@ let attempts: AttemptCheck[] = [];
 let recorded: AttemptCheck[] = [];
 let signIn: { error: { status?: number; code?: string; message: string } | null } = { error: null };
 let signIns = 0;
+let calls: string[] = [];
 
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 vi.mock('next/navigation', () => ({
@@ -26,7 +27,10 @@ vi.mock('@/lib/server/rate-limit', async (importOriginal) => ({
   recordAttempts: async (checks: AttemptCheck[]) => { recorded.push(...checks); },
 }));
 vi.mock('@/lib/server/supabase', () => ({
-  supabaseServer: async () => ({ auth: { signInWithPassword: async () => { signIns += 1; return signIn; } } }),
+  supabaseServer: async () => ({
+    auth: { signInWithPassword: async () => { signIns += 1; return signIn; } },
+    rpc: async (name: string) => { calls.push(name); return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }; },
+  }),
 }));
 vi.mock('@/lib/server/demo-db', () => ({ createDemoScenario: async () => 'scenario', demoScenarioExists: async () => false }));
 vi.mock('@/lib/server/demo-session', () => ({
@@ -36,7 +40,7 @@ vi.mock('@/lib/server/demo-session', () => ({
 
 const env = { ...process.env };
 beforeEach(() => {
-  attempts = []; recorded = []; signIn = { error: null }; signIns = 0;
+  attempts = []; recorded = []; signIn = { error: null }; signIns = 0; calls = [];
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
   vi.resetModules();
@@ -73,6 +77,16 @@ describe('demo entry', () => {
     signIn = { error: { status: 400, code: 'invalid_credentials', message: 'Invalid login credentials' } };
     expect(await enter()).toMatchObject({ ok: false, error: 'demo_disabled' });
     expect(signIns).toBe(2);
+    expect(calls).toEqual([]);
+  });
+
+  it('has the shared demo restart when somebody arrives, not when they change persona, and works where it cannot', async () => {
+    Object.assign(process.env, { NEXUS_DEMO_MODE: 'supabase', NEXUS_DEMO_PASSWORD: 'demo-password' });
+    await expect(enter()).rejects.toThrow('NEXT_REDIRECT:/dashboard');
+    expect(calls).toEqual(['sp_demo_restart']);
+    const { switchPersona } = await import('@/actions/demo');
+    await expect(switchPersona({ ok: false }, form({ persona: 'company' }))).rejects.toThrow('NEXT_REDIRECT:/dashboard');
+    expect(calls).toHaveLength(1);
   });
 });
 
