@@ -91,6 +91,14 @@ describe('the shared demo restarts itself', () => {
     expect([...emptied, ...KEPT, 'organizations', 'profiles'].sort()).toEqual(tables.sort());
   });
 
+  it('says which rows it touches in every update and delete: Supabase refuses the others when they come from the app', async () => {
+    // The first version worked straight in the database and failed from the site: the API loads the safeupdate extension.
+    const text = (await demoRestartSql()).replace(/--[^\n]*/g, '').replace(/'(?:[^']|'')*'/g, "''");
+    const statements = [...text.matchAll(/^\s*(update\s+public\.\w+(?:\s+\w+)?\s+set|delete\s+from)\b[^;]*(?=;)/gim)].map((m) => m[0].trim());
+    expect(statements.length).toBeGreaterThan(15);
+    for (const statement of statements) expect(statement).toMatch(/\bwhere\b/i);
+  });
+
   it('refuses to touch a database where somebody is real', async () => {
     await db.query('update public.profiles set is_demo = false where id = $1', [USERS.camila]);
     await expect(restart()).rejects.toThrow(/forbidden/);

@@ -212,7 +212,7 @@ export NEXUS_DEMO_PASSWORD=<valor largo y aleatorio>
 npm run seed -- --supabase --confirm-demo-project --apply-migrations
 ```
 
-Luego, en el proyecto de Vercel de la demo: `NEXUS_DEMO_MODE=supabase` y el mismo `NEXUS_DEMO_PASSWORD`. Todos los visitantes comparten el estado; re-sembrar periódicamente (el script es idempotente: actualiza contraseñas y re-ejecuta el seed).
+Luego, en el proyecto de Vercel de la demo: `NEXUS_DEMO_MODE=supabase` y el mismo `NEXUS_DEMO_PASSWORD`. Todos los visitantes comparten el estado: instala también el reinicio automático ([§8](#8-despliegue-actual--demo-pública)), `node scripts/demo-restart.mjs | psql "$SUPABASE_DB_URL"`.
 
 ### Opción B — escenario aislado por visitante (Docker)
 
@@ -288,6 +288,8 @@ Reinicio (desde el rediseño de diciembre de 2026): la demo pública es un solo 
 - **No es una migración** y nunca se instala en producción. Se niega si encuentra un solo perfil que no sea ficticio, no la puede llamar un visitante sin sesión, y nadie puede forzarla desde la app.
 - Instalarla, o actualizarla tras cambiar el seed: `node scripts/demo-restart.mjs` imprime el SQL (la función con `supabase/seed.sql` adentro); se corre en el proyecto de la demo y después `select public.sp_demo_restart('{"force":true}')`.
 - `tests/demo-restart.test.ts` comprueba que, tras recorrer la guía y cambiar perfiles, roles y catálogo, la base queda igual que una nueva, y que cada tabla se vacía o se conserva a propósito. Una demo sin la función sigue funcionando como antes.
+- **Instalada el 24 dic 2026**, por la Management API y en una transacción con comprobaciones: 16 perfiles, todos ficticios; 29 migraciones; los conteos del seed; y, sin cambios, los ajustes de la plataforma, el registro de errores, las cuentas y los archivos. Antes se ensayó ahí mismo, revertido, con un recorrido completo de la guía. Se guardó una copia de los datos que había.
+- La primera versión funcionaba directo en la base y fallaba desde el sitio con un 400: Supabase carga `safeupdate` en todo lo que llega por la API, y rechaza un `update` o `delete` sin `where`. Se vio al entrar a la demo en vivo. Ya está corregida, una prueba revisa cada sentencia, y si vuelve a fallar queda en Administración → Errores. Comprobado en vivo: con el reinicio marcado como del día anterior, entrar como María dejó la demo como nueva.
 
 Re-sembrar: el seed es idempotente, pero no borra lo que crean los visitantes o los E2E; de eso se encarga el reinicio. Para rotar la contraseña demo, actualizar `encrypted_password` de las cuentas `@demo.skillpass.invalid` (o correr el script con `SUPABASE_SERVICE_ROLE_KEY`) y la variable `NEXUS_DEMO_PASSWORD` en Vercel, y volver a desplegar.
 
@@ -299,6 +301,8 @@ Verificación (7 oct 2026) contra `https://skillpass-demo.vercel.app`, con `E2E_
 - `auth-supabase.spec.ts` no se ejecutó: exige la confirmación de correo desactivada y enviaría correos reales.
 
 ## 9. Despliegue actual — producción
+
+Rediseño de diciembre ([STATUS](STATUS.md#rediseño-de-diciembre-de-2026)): publicado el 24 dic 2026 (`1d3ab08`), con el visto bueno del responsable de producto y sin migraciones. Comprobado en vivo, sin escribir nada: `/api/health` en orden (`captcha`, `email` y `openBadges` encendidos), y once páginas públicas en teléfono y escritorio sin errores ni desplazamiento horizontal. En la demo, las cinco personas y 17 pantallas, igual.
 
 | | |
 |---|---|

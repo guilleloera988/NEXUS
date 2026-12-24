@@ -64,7 +64,7 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 
 ## Rediseño de diciembre de 2026
 
-A petición del responsable de producto: revisar todo el sitio (flujo, diseño, transiciones, textos, simetría y congruencia), acercarlo al sitio de AINDEV y hacerlo más simple para estudiantes, empresas y universidades. Cómo quedó cada pantalla: [UX-FLOWS](UX-FLOWS.md).
+**Publicado el 24 dic** en producción y en la demo. A petición del responsable de producto: revisar todo el sitio (flujo, diseño, transiciones, textos, simetría y congruencia), acercarlo al sitio de AINDEV y hacerlo más simple para estudiantes, empresas y universidades. Cómo quedó cada pantalla: [UX-FLOWS](UX-FLOWS.md).
 
 | Antes | Ahora |
 |---|---|

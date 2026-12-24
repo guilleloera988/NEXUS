@@ -41,7 +41,8 @@ begin
     hours_per_week = null, onboarding_completed = default, skillpass_public = default, open_to_opportunities = default, public_show_university = default,
     public_show_career = default, deleted_at = null, created_at = now()
   from auth.users u where u.id = p.id;
-  delete from public.organizations;
+  -- With a WHERE, as every statement that comes from the app must have in Supabase (safeupdate).
+  delete from public.organizations where id is not null;
 
   -- @seed
 

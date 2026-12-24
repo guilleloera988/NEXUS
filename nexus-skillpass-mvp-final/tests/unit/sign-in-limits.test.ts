@@ -11,6 +11,10 @@ let recorded: AttemptCheck[] = [];
 let signIn: { error: { status?: number; code?: string; message: string } | null } = { error: null };
 let signIns = 0;
 let calls: string[] = [];
+/** What the database says to sp_demo_restart: by default, that this project does not have it. */
+const missing = { code: 'PGRST202', message: 'Could not find the function' };
+let refusal: { code: string; message: string } = missing;
+let reported: string[] = [];
 
 vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
 vi.mock('next/navigation', () => ({
@@ -29,8 +33,12 @@ vi.mock('@/lib/server/rate-limit', async (importOriginal) => ({
 vi.mock('@/lib/server/supabase', () => ({
   supabaseServer: async () => ({
     auth: { signInWithPassword: async () => { signIns += 1; return signIn; } },
-    rpc: async (name: string) => { calls.push(name); return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }; },
+    rpc: async (name: string) => { calls.push(name); return { data: null, error: refusal }; },
   }),
+}));
+vi.mock('@/lib/server/error-log', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/error-log')>()),
+  reportError: (error: { message: string }, context: { route: string }) => { reported.push(`${context.route}: ${error.message}`); },
 }));
 vi.mock('@/lib/server/demo-db', () => ({ createDemoScenario: async () => 'scenario', demoScenarioExists: async () => false }));
 vi.mock('@/lib/server/demo-session', () => ({
@@ -40,7 +48,7 @@ vi.mock('@/lib/server/demo-session', () => ({
 
 const env = { ...process.env };
 beforeEach(() => {
-  attempts = []; recorded = []; signIn = { error: null }; signIns = 0; calls = [];
+  attempts = []; recorded = []; signIn = { error: null }; signIns = 0; calls = []; refusal = missing; reported = [];
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
   vi.resetModules();
@@ -87,6 +95,11 @@ describe('demo entry', () => {
     const { switchPersona } = await import('@/actions/demo');
     await expect(switchPersona({ ok: false }, form({ persona: 'company' }))).rejects.toThrow('NEXT_REDIRECT:/dashboard');
     expect(calls).toHaveLength(1);
+    expect(reported).toEqual([]);
+    // If it has the function and it fails, people still get in, and AINDEV finds out in «Errores».
+    refusal = { code: '21000', message: 'DELETE requires a WHERE clause' };
+    await expect(enter()).rejects.toThrow('NEXT_REDIRECT:/dashboard');
+    expect(reported).toEqual(['sp_demo_restart: DELETE requires a WHERE clause']);
   });
 });
 

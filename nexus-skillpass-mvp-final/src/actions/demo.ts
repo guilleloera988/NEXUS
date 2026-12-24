@@ -8,6 +8,7 @@ import { fdString, runAction } from '@/lib/server/action';
 import { createDemoScenario, demoScenarioExists } from '@/lib/server/demo-db';
 import { DEMO_COOKIE, signDemoSession, verifyDemoSession } from '@/lib/server/demo-session';
 import { demoMode, demoTtlHours } from '@/lib/server/env';
+import { reportError } from '@/lib/server/error-log';
 import { AppError, isAuthRateLimit } from '@/lib/server/errors';
 import { LIMITS, clientNetwork, limitAttempts } from '@/lib/server/rate-limit';
 import { supabaseServer } from '@/lib/server/supabase';
@@ -48,7 +49,10 @@ async function signInAs(fd: FormData, arriving: boolean): Promise<ActionState> {
       if (error) throw isAuthRateLimit(error) ? new AppError('rate_limited', 429) : new AppError('demo_disabled', 503);
       // Everybody shares that scenario: whoever arrives finds it as new if somebody finished it or it is from another day
       // (supabase/demo/restart.sql). A project without that function keeps its scenario as it is.
-      if (arriving) await supabase.rpc('sp_demo_restart');
+      if (arriving) {
+        const { error: refused } = await supabase.rpc('sp_demo_restart', { p: {} });
+        if (refused && refused.code !== 'PGRST202') reportError(refused, { source: 'rpc', route: 'sp_demo_restart', demoId: null });
+      }
       return;
     }
     throw new AppError('demo_disabled', 503);
