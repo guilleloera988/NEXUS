@@ -45,7 +45,7 @@ export function MyData({ data, university, name, t, locale }: { data: Record<str
     if ((key === 'competency' || key === 'slug') && 'name_es' in row) return competencyName(locale, { name_es: String(row.name_es), name_en: String(row.name_en) });
     if (key === 'slug') return `/skillpass/${v}`;
     if (section === 'notifications' && key === 'kind') return <NotificationText item={row as unknown as NotificationItem} t={t} />;
-    if (key === 'level') return `${v} · ${t.rubric.levels[v as 1].label}`;
+    if (key === 'level') return `${v}\u00a0· ${t.rubric.levels[v as 1].label}`;
     if (key === 'size_bytes') return formatBytes(Number(v));
     if (typeof v === 'boolean') return v ? t.common.yes : t.common.no;
     if (typeof v === 'number') return HOURS.test(key) ? `${formatHours(locale, v)} h` : formatNumber(locale, v, 2);
@@ -85,7 +85,7 @@ export function MyData({ data, university, name, t, locale }: { data: Record<str
   function list(section: string, labels: Labels, rows: Row[]): ReactNode {
     const heading = Object.keys(labels)[0];
     return (
-      <ul className="divide-y divide-ink-100">
+      <ul className="divide-y divide-ink-200">
         {rows.map((raw, i) => {
           // A decision keeps the values before and after it: here, the hours and the credential it left.
           const row = { ...without(raw.previous_value, 'status'), ...without(raw.new_value, 'status'), ...without(raw, 'previous_value', 'new_value') };
@@ -124,7 +124,7 @@ export function MyData({ data, university, name, t, locale }: { data: Record<str
       <nav aria-label={D.contents} className="mb-6">
         <ul className="flex flex-wrap gap-2">
           {filled.map((s) => (
-            <li key={s.key}><a href={`#${s.key}`} className="inline-flex rounded-full border border-ink-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 hover:border-ink-500">{s.title}{s.count ? ` (${s.count})` : ''}</a></li>
+            <li key={s.key}><a href={`#${s.key}`} className="chip">{s.title}{s.count ? ` (${s.count})` : ''}</a></li>
           ))}
         </ul>
       </nav>
@@ -135,8 +135,8 @@ export function MyData({ data, university, name, t, locale }: { data: Record<str
           <p className="text-sm text-ink-500">{fmt(D.generated, { date: formatDateTime(locale, String(data.generated_at)) })}</p>
         </div>
         {filled.map((s) => (
-          <section key={s.key} id={s.key} aria-labelledby={`${s.key}-title`} className="scroll-mt-24 rounded-2xl border border-ink-200 bg-white p-5 sm:p-6 print:border-0 print:p-0">
-            <h2 id={`${s.key}-title`} className="mb-4 text-base font-bold break-after-avoid">{s.title}</h2>
+          <section key={s.key} id={s.key} aria-labelledby={`${s.key}-title`} className="card scroll-mt-24 p-5 sm:p-6 print:border-0 print:p-0">
+            <h2 id={`${s.key}-title`} className="mb-4 text-lg font-bold break-after-avoid">{s.title}</h2>
             {s.body}
           </section>
         ))}

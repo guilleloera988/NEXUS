@@ -8,7 +8,9 @@ test('a student downloads a credential as a signed Open Badge 3.0 that anyone ca
   await enterDemo(page, 'student');
   await page.goto('/my-skillpass');
 
-  const link = page.getByRole('link', { name: 'Open Badge 3.0' }).first();
+  await page.getByRole('article').first().getByRole('button', { name: 'Compartir' }).click();
+  const share = page.getByRole('dialog', { name: 'Compartir tu credencial' });
+  const link = share.getByRole('link', { name: /Open Badge 3\.0/ });
   await expect(link).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), link.click()]);
   expect(file.suggestedFilename()).toMatch(/^SkillPass-SKP-\d{4}-[A-F0-9]{4}-[A-F0-9]{4}\.json$/);
@@ -29,7 +31,7 @@ test('a student downloads a credential as a signed Open Badge 3.0 that anyone ca
   expect(await list.json()).toMatchObject({ issuer: did.id, type: ['VerifiableCredential', 'BitstringStatusListCredential'], proof: { cryptosuite: 'eddsa-rdfc-2022' } });
 
   // LinkedIn gets the public verification page and the credential code.
-  const linkedIn = new URL(await page.getByRole('link', { name: 'Agregar a LinkedIn' }).first().getAttribute('href') ?? '');
+  const linkedIn = new URL(await share.getByRole('link', { name: /Agregar a LinkedIn/ }).getAttribute('href') ?? '');
   expect(linkedIn.hostname).toBe('www.linkedin.com');
   expect(linkedIn.searchParams.get('certUrl')).toBe(badge.evidence[0].id);
   expect(linkedIn.searchParams.get('certId')).toMatch(/^SKP-/);

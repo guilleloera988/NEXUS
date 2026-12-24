@@ -11,7 +11,7 @@ import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
-import type { AppErrorLog, MyUniversity, PendingInvitation } from '@/lib/types';
+import type { AppErrorLog, MyUniversity, PendingInvitation, SkillPassMe, UniversityPilot } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -33,15 +33,18 @@ export default async function DashboardPage() {
       steps={t.help.roles[role].steps.slice(0, 3).map((step, i) => ({ title: step.title, href: HELP_STEP_LINKS[role][i] }))} />
   ) : null;
   switch (me.profile.role) {
-    case 'student':
-      return <StudentDashboard me={me} t={t} locale={locale} data={await read('sp_student_dashboard')}
+    case 'student': {
+      const [data, skillpass] = await Promise.all([read<Parameters<typeof StudentDashboard>[0]['data']>('sp_student_dashboard'), read<SkillPassMe>('sp_skillpass_me')]);
+      return <StudentDashboard me={me} t={t} locale={locale} data={data} skillpass={skillpass}
         // Databases without migration 20261103000001 have no membership requests yet.
         membership={me.profile.university_id ? null : await read<MyUniversity>('sp_my_university').catch(() => null)} />;
+    }
     case 'company':
     case 'supervisor':
-      return <>{pending}<CompanyDashboard me={me} t={t} locale={locale} data={await read('sp_company_dashboard')} guide={guide} /></>;
+      return <>{pending}<CompanyDashboard t={t} locale={locale} data={await read('sp_company_dashboard')} guide={guide} /></>;
     case 'university':
       return <>{pending}<UniversityDashboard t={t} locale={locale} data={await read<UniversityData>('sp_university_dashboard')} guide={guide}
+        pilot={await read<UniversityPilot>('sp_university_pilot').catch(() => null)}
         // Databases without migration 20261103000001 have no membership requests yet.
         requests={await read<UniversityRequests>('sp_university_requests').catch(() => null)} /></>;
     case 'admin':

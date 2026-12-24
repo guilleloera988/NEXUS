@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterDemo, watchConsole } from './helpers';
+import { enterDemo, switchTo, watchConsole } from './helpers';
 
 const SEEDED_CODE = 'SKP-2026-4A7C-91D2';
 const SEEDED_PRIVATE_EVIDENCE = '60000000-0000-4000-8000-000000000003'; // María's draft repository link
@@ -52,8 +52,7 @@ test.describe('access control in the browser', () => {
     const href = await page.locator('a[href^="/validations/"]').first().getAttribute('href');
     expect(href).toBeTruthy();
     // Same scenario: María works on the same challenge as Diego but must not see his review.
-    await page.getByText('Cambiar de persona:').locator('..').getByRole('button', { name: 'Estudiante', exact: true }).click();
-    await page.waitForURL('**/dashboard');
+    await switchTo(page, 'student');
     await page.goto(href!);
     await expect(page.getByText('Página no encontrada')).toBeVisible();
     await expect(page.getByText('Diego Ramírez')).toHaveCount(0);

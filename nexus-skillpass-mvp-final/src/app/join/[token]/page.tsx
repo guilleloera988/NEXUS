@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { FlaskConical, GraduationCap, LinkIcon } from 'lucide-react';
+import { ArrowRight, FlaskConical, LinkIcon } from 'lucide-react';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { JoinUniversityForm } from '@/components/university-join-link';
-import { Alert } from '@/components/ui/primitives';
+import { Alert, EmptyState } from '@/components/ui/primitives';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { isJoinToken } from '@/lib/join-link';
@@ -50,47 +50,51 @@ export default async function JoinUniversityPage({ params, searchParams }: PageP
   return (
     <>
       <PublicHeader />
-      <main id="main" className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-14">
+      <main id="main">
         {!info ? (
-          <section className="card p-8 text-center">
-            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-ink-100 text-ink-600"><LinkIcon className="size-7" aria-hidden /></span>
-            <h1 className="mt-4 text-2xl font-extrabold">{J.invalidTitle}</h1>
-            <p className="mx-auto mt-2 max-w-md text-ink-500">{J.invalidText}</p>
-            <Link href="/signup?type=student" className="btn-primary mt-6">{J.signUp}</Link>
+          <section className="mx-auto max-w-2xl px-4 py-16 sm:py-24">
+            <EmptyState page icon={<LinkIcon className="size-6" />} title={J.invalidTitle} text={J.invalidText} action={<Link href="/signup?type=student" className="btn-primary">{J.signUp}</Link>} />
           </section>
         ) : (
-          <section className="card p-6 sm:p-8">
-            {info.university.is_demo && (
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-xs font-semibold text-gold-800"><FlaskConical className="size-4" aria-hidden /> {t.demo.badge}</p>
-            )}
-            <span className="grid size-14 place-items-center rounded-2xl bg-ink-950 text-gold-300"><GraduationCap className="size-7" aria-hidden /></span>
-            <h1 className="mt-4 text-2xl font-extrabold sm:text-3xl">{fmt(J.pageTitle, { university })}</h1>
-            {info.university.campus && <p className="mt-1 text-sm text-ink-500">{info.university.campus}</p>}
-            <p className="mt-4 leading-relaxed text-ink-700">{J.pageIntro}</p>
-            <p className="mt-3 rounded-xl bg-gold-50 px-4 py-3 text-sm font-medium text-ink-800 ring-1 ring-gold-300">{how}</p>
-
-            <div className="mt-6">
-              {!me ? (
-                <div className="flex flex-wrap gap-3">
-                  <Link href={`/signup?type=student&join=${token}`} className="btn-primary">{J.signUp}</Link>
-                  <Link href={`/login?next=${encodeURIComponent(here)}`} className="btn-outline">{J.signIn}</Link>
+          <>
+            <section className="negra remate relative overflow-hidden bg-ink-950 pb-20 text-white">
+              <div className="panal absolute inset-0" aria-hidden />
+              <div className="relative mx-auto max-w-[80rem] px-5 py-14 sm:px-10 sm:py-20">
+                {info.university.is_demo && <p className="mb-5 inline-flex items-center gap-2 bg-gold-400 px-3 py-1 text-sm font-semibold text-ink-950"><FlaskConical className="size-4" aria-hidden /> {t.demo.badge}</p>}
+                <h1 className="revelar max-w-4xl text-[2.5rem] font-extrabold leading-[1.03] text-white sm:text-6xl">{fmt(J.pageTitle, { university })}</h1>
+                <p className="mt-5 max-w-2xl text-lg text-ink-200">{J.pageIntro}</p>
+                <div className="mt-8">
+                  {!me ? (
+                    <div className="flex flex-wrap gap-3">
+                      <Link href={`/signup?type=student&join=${token}`} className="btn-primary btn-lg">{J.signUp} <ArrowRight className="size-5" aria-hidden /></Link>
+                      <Link href={`/login?next=${encodeURIComponent(here)}`} className="btn-outline btn-linea btn-lg">{J.signIn}</Link>
+                    </div>
+                  ) : me.profile.role !== 'student' ? (
+                    <Alert tone="warning">{J.notStudent}</Alert>
+                  ) : membership?.university?.id === info.university.id ? (
+                    <div className="space-y-4">
+                      <Alert tone="success">{fmt(J.alreadyMember, { university })}</Alert>
+                      <Link href={me.profile.onboarding_completed ? '/dashboard' : '/onboarding'} className="btn-primary btn-lg">{J.continue}</Link>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {membership?.university && <Alert tone="warning">{fmt(J.switchWarning, { current: membership.university.name, university })}</Alert>}
+                      <JoinUniversityForm token={token} university={university} continueHref={me.profile.onboarding_completed ? '/dashboard' : '/onboarding'} />
+                      <p className="text-sm text-ink-300">{fmt(J.signedInAs, { name: me.profile.full_name })}</p>
+                    </div>
+                  )}
                 </div>
-              ) : me.profile.role !== 'student' ? (
-                <Alert tone="warning">{J.notStudent}</Alert>
-              ) : membership?.university?.id === info.university.id ? (
-                <div className="space-y-4">
-                  <Alert tone="success">{fmt(J.alreadyMember, { university })}</Alert>
-                  <Link href={me.profile.onboarding_completed ? '/dashboard' : '/onboarding'} className="btn-primary">{J.continue}</Link>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-sm text-ink-500">{fmt(J.signedInAs, { name: me.profile.full_name })}</p>
-                  {membership?.university && <Alert tone="warning">{fmt(J.switchWarning, { current: membership.university.name, university })}</Alert>}
-                  <JoinUniversityForm token={token} university={university} continueHref={me.profile.onboarding_completed ? '/dashboard' : '/onboarding'} />
-                </div>
-              )}
-            </div>
-          </section>
+                {!me && <p className="mt-6 max-w-xl text-[15px] text-gold-300">{how}</p>}
+              </div>
+            </section>
+            <section className="mx-auto max-w-[80rem] px-5 py-12 sm:px-10">
+              <ol className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+                {t.landing.roles.student.steps.map((step, i) => (
+                  <li key={step.title} className="flex gap-4"><span aria-hidden className="hex figure grid h-12 shrink-0 place-items-center bg-gold-400 text-lg">{i + 1}</span><div><h2 className="text-lg font-bold leading-snug">{step.title}</h2><p className="mt-1 text-ink-700">{step.text}</p></div></li>
+                ))}
+              </ol>
+            </section>
+          </>
         )}
       </main>
       <PublicFooter />

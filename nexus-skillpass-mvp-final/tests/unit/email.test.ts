@@ -82,9 +82,9 @@ const headers = (init: RequestInit) => init.headers as Record<string, string>;
 describe('templates', () => {
   it('one notice: its sentence is the subject and the button opens it in the platform', () => {
     const mail = renderEmail(batch(), `${ORIGIN}/`);
-    expect(mail.subject).toBe('Fuiste asignado al reto «Línea 3 sin paros»');
+    expect(mail.subject).toBe('Te aceptaron en el reto «Línea 3 sin paros»');
     expect(mail.text).toContain('Hola, Ana:');
-    expect(mail.text).toContain('Fuiste asignado al reto «Línea 3 sin paros».');
+    expect(mail.text).toContain('Te aceptaron en el reto «Línea 3 sin paros».');
     expect(mail.text).toContain(`Abrir en SkillPass: ${ORIGIN}/workspace/abc`);
     expect(mail.text).toContain(dictionaries.es.email.footer);
     // Who to write to (and where replies go): the support mailbox.
@@ -92,7 +92,7 @@ describe('templates', () => {
     expect(mail.html).toContain('<a href="mailto:soporte@aindev.com.mx"');
     expect(mail.html).toContain(`href="${ORIGIN}/workspace/abc"`);
     expect(mail.html).toContain('<html lang="es">');
-    expect(mail.html).toContain('Fuiste asignado al reto «Línea 3 sin paros».');
+    expect(mail.html).toContain('Te aceptaron en el reto «Línea 3 sin paros».');
     expect(mail.text).not.toContain('/legal/privacy');
     expect(mail.html).not.toContain('/legal/privacy');
   });
@@ -151,7 +151,7 @@ describe('templates', () => {
       .toBe('Laura Ríos cambió tu rol en Nova a Responsable.');
     expect(noticeText('en', { kind: 'member_role_changed', params: { by: 'Laura Ríos', organization: 'Nova', role: 'manager' } }))
       .toBe('Laura Ríos changed your role in Nova to Manager.');
-    expect(noticeText('es', { kind: 'application_received', params: { challenge: { nested: true }, student: null } })).toBe('… aplicó a «…».');
+    expect(noticeText('es', { kind: 'application_received', params: { challenge: { nested: true }, student: null } })).toBe('… se postuló a «…».');
     expect(noticeText('es', { kind: 'credential_issued', params: { code: 'SKP-1', challenge: 'x'.repeat(500) } }).length).toBeLessThan(300);
     const many = renderEmail(batch({ items: Array.from({ length: 30 }, (_, i) => item('challenge_assigned', { challenge: `Reto ${i}` }, '/x', i)) }), ORIGIN);
     expect(many.html.match(/<li /g)).toHaveLength(20);
@@ -206,11 +206,11 @@ describe('dispatcher', () => {
     expect(JSON.stringify(rpcCalls)).not.toContain(SECRET);
     expect(requests.map((r) => r.url)).toEqual(['https://api.resend.com/emails', 'https://api.resend.com/emails']);
     expect(headers(requests[0].init)).toMatchObject({ authorization: `Bearer ${KEY}`, 'idempotency-key': '11111111-1111-4111-8111-111111111111', 'content-type': 'application/json' });
-    expect(requests[0].body).toMatchObject({ from: 'SkillPass <noreply@aindev.com.mx>', to: ['ana@example.com'], reply_to: 'soporte@aindev.com.mx', subject: 'Fuiste asignado al reto «Línea 3 sin paros»' });
+    expect(requests[0].body).toMatchObject({ from: 'SkillPass <noreply@aindev.com.mx>', to: ['ana@example.com'], reply_to: 'soporte@aindev.com.mx', subject: 'Te aceptaron en el reto «Línea 3 sin paros»' });
     expect(String(requests[0].body.html)).toContain(`${ORIGIN}/workspace/abc`);
     expect(String(requests[0].body.text)).toContain('Hola, Ana:');
     expect(String(requests[0].body.text)).not.toContain('/legal/privacy');
-    expect(requests[1].body).toMatchObject({ to: ['luis@example.com'], subject: 'You were assigned to “Línea 3 sin paros”' });
+    expect(requests[1].body).toMatchObject({ to: ['luis@example.com'], subject: 'You were accepted into the challenge “Línea 3 sin paros”' });
     expect(rpcCalls[1].p).toEqual({ gate, results: [{ batch_id: '11111111-1111-4111-8111-111111111111', ok: true }, { batch_id: '22222222-2222-4222-8222-222222222222', ok: true }] });
   });
 

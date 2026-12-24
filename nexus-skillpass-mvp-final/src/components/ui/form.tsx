@@ -1,7 +1,7 @@
 'use client';
 
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from 'next/navigation';
-import { startTransition, useActionState, useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type SubmitEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Loader2 } from 'lucide-react';
 import { IDLE, type ActionState } from '@/lib/action-state';
@@ -38,7 +38,7 @@ const isControl = (el: Element): el is Control =>
   (el instanceof HTMLInputElement && el.type !== 'hidden') || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
 
 /** Sent to the control whose value the server refused, with the reason; FieldBox writes it there. An empty one takes it back. */
-const REFUSED = 'skillpass:refused';
+export const REFUSED = 'skillpass:refused';
 const refuse = (control: Element, reason: string) => !control.dispatchEvent(new CustomEvent(REFUSED, { bubbles: true, cancelable: true, detail: reason }));
 
 /** Takes the person to the field the server refused, and names it in the message as it reads on screen. */
@@ -98,7 +98,9 @@ export function errorText(t: Messages, state: ActionState) {
   // "<key>_any" words the error without its field, for when the server did not report one.
   const template = (!state.field && errors[`${state.error}_any`]) || errors[state.error] || t.errors.generic;
   const fieldKey = state.field?.split('.')[0] ?? '';
-  const field = state.label ?? (t.fields as Record<string, string>)[fieldKey] ?? state.field ?? '';
+  // What a challenge lacks is said with the words of its form.
+  const names: Record<string, string> = state.error === 'challenge_incomplete' ? { ...t.fields, ...t.challenges.needs } : t.fields;
+  const field = state.label ?? names[fieldKey] ?? state.field ?? '';
   return fmt(template, { field, limit: (state.limit ?? 0).toLocaleString('en-US') });
 }
 
@@ -106,9 +108,9 @@ export function errorText(t: Messages, state: ActionState) {
  * Form bound to a Server Action with accessible feedback. `success` is written under the form; `notice` above the page,
  * for forms that disappear when they succeed (a dialog that closes, a request that leaves the list).
  */
-export function ActionForm({ action, children, className = '', success, notice, resetOnSuccess = false, onSuccess, id }: {
+export function ActionForm({ action, children, className = '', success, notice, resetOnSuccess = false, onSuccess, id, onInvalidCapture }: {
   action: Action; children: ReactNode; className?: string; success?: string; notice?: Notice; resetOnSuccess?: boolean;
-  onSuccess?: (state: ActionState) => void; id?: string;
+  onSuccess?: (state: ActionState) => void; id?: string; onInvalidCapture?: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const [state, form] = useFormAction(action, notice);
   const { t } = useI18n();
@@ -123,7 +125,7 @@ export function ActionForm({ action, children, className = '', success, notice, 
     }
   }, [state, resetOnSuccess, onSuccess]);
   return (
-    <form ref={ref} {...form} className={className} id={id}>
+    <form ref={ref} {...form} className={className} id={id} onInvalidCapture={onInvalidCapture}>
       {children}
       <FormFeedback state={state} success={success} t={t} />
     </form>
@@ -138,10 +140,10 @@ export function FormFeedback({ state, success, t }: { state: ActionState; succes
   if (!state.at || state.shown) return <div aria-live="polite" className="sr-only" />;
   if (state.ok) {
     return success ? (
-      <p ref={ref} role="status" aria-live="polite" className="mt-3 scroll-my-4 rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700">{success}</p>
+      <p ref={ref} role="status" aria-live="polite" className="mt-3 scroll-my-4 rounded-[4px] bg-success-50 px-4 py-2.5 text-[15px] font-semibold text-success-700">{success}</p>
     ) : <div aria-live="polite" className="sr-only">{t.common.done}</div>;
   }
-  return <p ref={ref} role="alert" className="mt-3 scroll-my-4 rounded-lg bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{errorText(t, state)}</p>;
+  return <p ref={ref} role="alert" className="mt-3 scroll-my-4 rounded-[4px] bg-danger-50 px-4 py-2.5 text-[15px] font-semibold text-danger-700">{errorText(t, state)}</p>;
 }
 
 export function SubmitButton({ children, className = 'btn-primary', pendingLabel, name, value, disabled, form, describedBy }: {
@@ -238,8 +240,8 @@ export function ChipGroup({ name, legend, options, defaultValues = [], help, max
         {options.map((o) => (
           <label key={o.value} className="cursor-pointer" title={o.hint}>
             <input type="checkbox" name={name} value={o.value} defaultChecked={defaultValues.includes(o.value)} className="peer sr-only" />
-            <span className="inline-flex items-center rounded-full border border-ink-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 transition
-              peer-checked:border-ink-950 peer-checked:bg-ink-950 peer-checked:text-gold-200 peer-focus-visible:ring-4 peer-focus-visible:ring-gold-200">
+            <span className="inline-flex min-h-9 items-center rounded-[4px] border border-ink-300 bg-white px-3 py-1 text-[13px] font-semibold text-ink-700 transition
+              hover:border-ink-500 peer-checked:border-ink-950 peer-checked:bg-ink-950 peer-checked:text-gold-300 peer-focus-visible:ring-3 peer-focus-visible:ring-gold-200">
               {o.label}
             </span>
           </label>

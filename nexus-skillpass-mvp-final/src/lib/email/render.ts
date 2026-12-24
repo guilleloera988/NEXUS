@@ -69,17 +69,17 @@ export function renderEmail(batch: EmailBatch, origin: string, { privacy = false
     ...(privacyUrl ? [`${E.privacy}: ${privacyUrl}`] : [])].join('\n');
   const html = `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f6f5f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f1f1f;">
+<body style="margin:0;padding:0;background:#f9f8f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#14130c;">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px;">
-  <p style="margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:.08em;color:#8a6d1a;">SKILLPASS <span style="color:#8c8c8c;font-weight:600;">BY AINDEV NEXUS</span></p>
-  <div style="background:#ffffff;border:1px solid #e6e3da;border-radius:14px;padding:24px;">
+  <p style="margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:.08em;color:#765a08;">SKILLPASS <span style="color:#625c4b;font-weight:600;">BY AINDEV NEXUS</span></p>
+  <div style="background:#ffffff;border:1px solid #e5e1d5;border-top:4px solid #e3c84f;border-radius:8px;padding:24px;">
     <p style="margin:0 0 12px;font-size:16px;">${escapeHtml(greeting)}</p>
     ${body.map((line) => `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;">${escapeHtml(line)}</p>`).join('\n    ')}
     ${list.length ? `<ul style="margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.5;">${list.map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
-    <p style="margin:20px 0 4px;"><a href="${escapeHtml(button.href)}" style="display:inline-block;background:#e0b23c;color:#151515;font-weight:700;font-size:15px;text-decoration:none;padding:12px 20px;border-radius:10px;">${escapeHtml(button.label)}</a></p>
+    <p style="margin:20px 0 4px;"><a href="${escapeHtml(button.href)}" style="display:inline-block;background:#e3c84f;color:#070704;font-weight:700;font-size:15px;text-decoration:none;padding:12px 20px;border-radius:4px;">${escapeHtml(button.label)}</a></p>
   </div>
-  <p style="margin:16px 4px 0;font-size:13px;line-height:1.5;color:#4a4a4a;">${escapeHtml(supportBefore)}<a href="mailto:${SUPPORT_EMAIL}" style="color:#4a4a4a;">${SUPPORT_EMAIL}</a>${escapeHtml(supportAfter)}</p>
-  <p style="margin:12px 4px 0;font-size:12px;line-height:1.5;color:#7a7a7a;">${escapeHtml(footer)}${privacyUrl ? ` <a href="${escapeHtml(privacyUrl)}" style="color:#7a7a7a;">${escapeHtml(E.privacy)}</a>` : ''}</p>
+  <p style="margin:16px 4px 0;font-size:13px;line-height:1.5;color:#4d4839;">${escapeHtml(supportBefore)}<a href="mailto:${SUPPORT_EMAIL}" style="color:#4d4839;">${SUPPORT_EMAIL}</a>${escapeHtml(supportAfter)}</p>
+  <p style="margin:12px 4px 0;font-size:12px;line-height:1.5;color:#625c4b;">${escapeHtml(footer)}${privacyUrl ? ` <a href="${escapeHtml(privacyUrl)}" style="color:#625c4b;">${escapeHtml(E.privacy)}</a>` : ''}</p>
 </div>
 </body></html>`;
   return { subject, html, text };

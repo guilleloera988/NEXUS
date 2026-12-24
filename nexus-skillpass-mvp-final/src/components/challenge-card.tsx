@@ -1,69 +1,46 @@
 import Link from 'next/link';
-import { BadgeCheck, CalendarDays, Clock, MapPin, Users } from 'lucide-react';
-import { competencyName, formatDate, formatHours } from '@/lib/format';
+import { ArrowRight, BadgeCheck } from 'lucide-react';
+import { DOT, formatHours } from '@/lib/format';
 import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
 import type { ChallengeCard as Card } from '@/lib/types';
-import { Badge, StatusBadge } from './ui/primitives';
+import { Badge, HexProgress, StatusBadge } from './ui/primitives';
 
-export function MatchRing({ score, size = 'md' }: { score: number; size?: 'sm' | 'md' }) {
-  const s = size === 'sm' ? 'size-10 text-xs' : 'size-14 text-sm';
-  const deg = Math.max(0, Math.min(100, score)) * 3.6;
-  return (
-    <span className={`relative grid shrink-0 place-items-center rounded-full ${s}`}
-      style={{ background: `conic-gradient(var(--color-gold-500) ${deg}deg, var(--color-ink-100) ${deg}deg)` }}>
-      <span className="absolute inset-[4px] rounded-full bg-white" />
-      <span className="relative font-extrabold tabular-nums text-ink-950">{score}%</span>
-    </span>
-  );
-}
-
-export function ChallengeCardView({ c, t, locale, showMatch }: { c: Card; t: Messages; locale: Locale; showMatch: boolean }) {
+/** One challenge in a list: who offers it, what it is and what it asks for. The whole card opens it. */
+export function ChallengeCardView({ c, t, locale, student, own = false }: { c: Card; t: Messages; locale: Locale; student: boolean; own?: boolean }) {
+  const C = t.challenges;
   const participating = c.my_assignment === 'active' || c.my_assignment === 'completed';
+  const facts = [plural(t.counts.weeks, c.duration_weeks), `${formatHours(locale, c.estimated_vath)} h`, t.enums.modality[c.modality], c.modality === 'remote' ? '' : c.location].filter(Boolean);
+  const news = student ? null : c.pending_validations > 0 ? plural(t.counts.validationsPending, c.pending_validations)
+    : c.pending_applications > 0 ? plural(t.counts.candidatesToReview, c.pending_applications) : null;
   return (
-    <article className="card flex h-full flex-col p-5 transition hover:border-gold-300 hover:shadow-[var(--shadow-lift)]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-500">
-            {c.organization.name}
-            {c.organization.verification_status === 'verified' && <BadgeCheck className="size-3.5 text-gold-600" aria-label={t.challenges.verifiedOrg} />}
-          </p>
-          <h2 className="mt-1 text-lg font-bold leading-snug">
-            <Link href={`/challenges/${c.id}`} className="hover:underline">{c.title}</Link>
+    <article className="card group relative flex h-full flex-col p-5 transition hover:border-gold-500 hover:shadow-[var(--shadow-lift)]">
+      <div className="flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          {!own && (
+            <p className="mb-1 flex items-center gap-1 text-sm text-ink-600">
+              {c.organization.name}
+              {c.organization.verification_status === 'verified' && <BadgeCheck className="size-4 shrink-0 text-gold-600" aria-label={C.verifiedOrg} />}
+            </p>
+          )}
+          <h2 className="text-[1.1875rem] font-bold leading-snug">
+            <Link href={participating ? `/workspace/${c.id}` : `/challenges/${c.id}`} transitionTypes={['navegar']} className="after:absolute after:inset-0 after:rounded-[var(--radius-card)]">{c.title}</Link>
           </h2>
         </div>
-        {showMatch && c.match ? (
-          <span title={t.challenges.compatibility} className="flex flex-col items-center gap-0.5">
-            <MatchRing score={c.match.score} />
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-500">{t.challenges.compatibility}</span>
-          </span>
-        ) : <StatusBadge status={c.status} label={t.status.challenge[c.status]} />}
-      </div>
-      {c.summary && <p className="mt-2 line-clamp-2 text-sm text-ink-600">{c.summary}</p>}
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {c.competencies.slice(0, 4).map((k) => <Badge key={k.id} tone="neutral">{competencyName(locale, k)}</Badge>)}
-        {c.competencies.length > 4 && <Badge tone="neutral">+{c.competencies.length - 4}</Badge>}
-      </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-xs text-ink-600">
-        <div className="flex items-center gap-1.5"><CalendarDays className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.duration}</dt><dd>{plural(t.counts.weeks, c.duration_weeks)}</dd></div>
-        <div className="flex items-center gap-1.5"><MapPin className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.modality}</dt><dd>{t.enums.modality[c.modality]}{c.location ? ` · ${c.location}` : ''}</dd></div>
-        <div className="flex items-center gap-1.5"><Clock className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.estimated}</dt><dd>{formatHours(locale, c.estimated_vath)} {t.challenges.estimated}</dd></div>
-        <div className="flex items-center gap-1.5"><Users className="size-3.5 text-ink-400" aria-hidden /><dt className="sr-only">{t.challenges.participants}</dt><dd>{fmt(t.challenges.places, { n: c.counts?.participants ?? 0, max: c.max_participants })}</dd></div>
-      </dl>
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        <Badge tone={c.compensation_type === 'none' ? 'neutral' : 'gold'}>{t.enums.compensation[c.compensation_type]}</Badge>
-        {showMatch && <StatusBadge status={c.status} label={t.status.challenge[c.status]} />}
-        {c.my_application && !participating && <Badge tone="info">{t.challenges.applied}: {t.status.application[c.my_application]}</Badge>}
-        {participating && <Badge tone="success">{t.challenges.assigned}</Badge>}
-        {c.pending_applications > 0 && !showMatch && <Badge tone="gold">{plural(t.counts.candidatesToReview, c.pending_applications)}</Badge>}
-        {c.pending_validations > 0 && !showMatch && <Badge tone="warning">{plural(t.counts.validationsPending, c.pending_validations)}</Badge>}
-      </div>
-      <div className="mt-auto flex items-center justify-between gap-2 pt-5">
-        <span className="text-xs text-ink-500">{c.start_date ? `${formatDate(locale, c.start_date)} – ${formatDate(locale, c.end_date)}` : ''}</span>
-        {participating ? (
-          <Link href={`/workspace/${c.id}`} className="btn-primary btn-sm">{t.challenges.openWorkspace}</Link>
-        ) : (
-          <Link href={`/challenges/${c.id}`} className="btn-dark btn-sm">{t.challenges.viewChallenge}</Link>
+        {student && c.match && !participating && (
+          <span title={fmt(C.fit, { n: c.match.score })} className="shrink-0"><HexProgress value={c.match.score} label={c.match.score} size={58} /></span>
         )}
+      </div>
+      {c.summary && <p className="mt-2 line-clamp-2 text-[15px] text-ink-700">{c.summary}</p>}
+      <p className="mt-3 text-sm text-ink-600">{facts.join(DOT)}</p>
+      <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {student
+            ? participating ? <Badge tone={c.my_assignment === 'completed' ? 'dark' : 'success'}>{t.status.assignment[c.my_assignment!]}</Badge>
+              : c.my_application ? <StatusBadge status={c.my_application} label={fmt(C.appliedStatus, { status: t.status.application[c.my_application].toLowerCase() })} />
+                : <>{c.status !== 'recruiting' && <StatusBadge status={c.status} label={t.status.challenge[c.status]} />}<Badge tone={c.compensation_type === 'none' ? 'neutral' : 'gold'}>{t.enums.compensation[c.compensation_type]}</Badge></>
+            : <><StatusBadge status={c.status} label={t.status.challenge[c.status]} />{news ? <Badge tone="warning">{news}</Badge> : <Badge>{fmt(C.places, { n: c.counts?.participants ?? 0, max: c.max_participants })}</Badge>}</>}
+        </span>
+        <ArrowRight className="size-5 shrink-0 text-ink-400 transition group-hover:translate-x-1 group-hover:text-gold-600" aria-hidden />
       </div>
     </article>
   );

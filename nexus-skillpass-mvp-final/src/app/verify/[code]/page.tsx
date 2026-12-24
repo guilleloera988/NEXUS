@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CheckCircle2, ExternalLink, FileText, FlaskConical, Info, SearchX, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { CredentialCard } from '@/components/credential-card';
-import { HoursCertificate } from '@/components/hours-certificate';
-import { PublicDemoGuide } from '@/components/public-demo-guide';
+import { ArrowRight, CheckCircle2, ExternalLink, FileText, SearchX, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CredentialCard, credentialStory } from '@/components/credential-card';
+import { HoursCertificate, VerificationBanner } from '@/components/hours-certificate';
+import { DemoNotice, PublicDemoGuide } from '@/components/public-demo-guide';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { CopyButton, PrintButton } from '@/components/ui/interactive';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { HexIcon } from '@/components/ui/primitives';
+import { DOT, formatDate, formatDateTime, formatHours } from '@/lib/format';
 import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { publicRead } from '@/lib/server/backend';
@@ -61,80 +62,75 @@ export default async function VerifyCredentialPage({ params, searchParams }: Pag
   if (CERTIFICATE.test(code)) return <CertificatePage code={code} demo={demo} />;
   const data = await load(code, demo);
   const url = await publicUrl(`/verify/${code}`, demo);
+  const checked = data ? fmt(P.checkedAt, { date: formatDateTime(locale, data.verification.checked_at) }) : '';
+  const evidence = data?.credential.public_evidence ?? [];
 
   return (
     <>
       <PublicHeader />
+      <PublicDemoGuide />
+      {data?.credential.is_demo && <DemoNotice text={P.demoNotice} />}
       <main id="main" className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        {data?.credential.is_demo && (
-          <p className="mb-4 flex items-center gap-2 rounded-xl border border-gold-300 bg-gold-50 px-4 py-2 text-sm font-semibold text-gold-800"><FlaskConical className="size-4" aria-hidden /> {P.demoNotice}</p>
-        )}
         {!data ? (
-          <section className="card p-8 text-center">
-            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-ink-100 text-ink-600"><SearchX className="size-7" aria-hidden /></span>
-            <h1 className="mt-4 text-2xl font-extrabold">{P.notFound}</h1>
-            <p className="mx-auto mt-2 max-w-md text-ink-500">{P.notFoundText}</p>
-            <p className="mt-3 font-mono text-sm text-ink-600">{code}</p>
-            <Link href="/verify" className="btn-primary mt-6">{P.enterCode}</Link>
-          </section>
+          <NotFoundCode title={P.notFound} text={P.notFoundText} code={code} action={P.verifyTitle} />
         ) : (
           <>
-            <section className={`mb-6 flex flex-col gap-3 rounded-2xl border p-5 sm:flex-row sm:items-center ${data.verification.status === 'valid' ? 'border-success-600/30 bg-success-50' : 'border-danger-600/30 bg-danger-50'}`}
-              role="status" aria-live="polite">
-              <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${data.verification.status === 'valid' ? 'bg-success-600 text-white' : 'bg-danger-600 text-white'}`}>
-                {data.verification.status === 'valid' ? <ShieldCheck className="size-6" aria-hidden /> : <ShieldAlert className="size-6" aria-hidden />}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h1 className={`text-xl font-extrabold ${data.verification.status === 'valid' ? 'text-success-700' : 'text-danger-700'}`}>{data.verification.status === 'valid' ? P.valid : P.revoked}</h1>
-                <p className="text-sm text-ink-700">{data.verification.status === 'valid' ? P.validText : P.revokedText}</p>
-                <p className="mt-1 text-xs text-ink-500">{fmt(P.checkedAt, { date: formatDateTime(locale, data.verification.checked_at) })}</p>
-              </div>
-            </section>
+            {data.verification.status === 'valid'
+              ? <VerificationBanner box="border-success-600/30 bg-success-50" tone="success" text="text-success-700" Icon={ShieldCheck} title={P.valid} body={P.validText} checked={checked} />
+              : <VerificationBanner box="border-danger-600/30 bg-danger-50" tone="danger" text="text-danger-700" Icon={ShieldAlert} title={P.revoked} body={P.revokedText} checked={checked} />}
 
-            <CredentialCard credential={data.credential} holder={data.holder.full_name} subtitle={[data.holder.career, data.holder.university].filter(Boolean).join(' · ')}
+            <CredentialCard credential={data.credential} holder={data.holder.full_name} subtitle={[data.holder.career, data.holder.university].filter(Boolean).join(DOT)}
               verifyUrl={url} t={t} locale={locale}
               actions={<>
-                <CopyButton value={url} label={t.skillpass.copyLink} className="btn btn-sm border border-white/20 text-white hover:bg-white/10" />
-                <PrintButton label={t.skillpass.print} className="btn-primary btn-sm" />
-                {data.holder.skillpass_slug && (
-                  <Link href={`/skillpass/${data.holder.skillpass_slug}${demo ? `?demo=${demo}` : ''}`} className="btn btn-sm border border-white/20 text-white hover:bg-white/10">{P.viewSkillpass}</Link>
-                )}
+                {data.holder.skillpass_slug && <Link href={`/skillpass/${data.holder.skillpass_slug}${demo ? `?demo=${demo}` : ''}`} className="btn-primary">{P.viewSkillpass} <ArrowRight className="size-4" aria-hidden /></Link>}
+                <CopyButton value={url} label={t.skillpass.copyLink} className="btn-outline btn-linea" />
+                <PrintButton label={t.skillpass.print} className="btn-outline btn-linea" />
               </>} />
 
-            <div className="mt-6 grid gap-6 md:grid-cols-2">
-              <section className="card card-pad">
-                <h2 className="flex items-center gap-2 font-bold"><Info className="size-5 text-gold-600" aria-hidden /> {P.howVerified}</h2>
-                <p className="mt-2 text-sm text-ink-600">{P.howVerifiedText}</p>
-                <ul className="mt-3 space-y-1.5 text-sm text-ink-700">
-                  <li className="flex gap-2"><CheckCircle2 className="size-4 shrink-0 text-success-600" aria-hidden />{plural(t.counts.evidenceApproved, data.credential.evidence_approved)}</li>
-                  <li className="flex gap-2"><CheckCircle2 className="size-4 shrink-0 text-success-600" aria-hidden />{t.vath.long}: {data.credential.verified_hours} h</li>
+            <div className={`mt-10 grid gap-10 print:mt-5 print:gap-6 print:text-[13px] ${evidence.length > 0 || data.credential.confidential ? 'md:grid-cols-2' : ''}`}>
+              <section>
+                <h2 className="text-xl font-bold">{P.howVerified}</h2>
+                <p className="mt-2 text-ink-800">{credentialStory(data.credential, t, locale)} {P.howVerifiedText}</p>
+                <ul className="mt-3 space-y-1.5">
+                  <li className="flex gap-2"><CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success-600" aria-hidden />{plural(t.counts.evidenceApproved, data.credential.evidence_approved)}</li>
+                  <li className="flex gap-2"><CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success-600" aria-hidden />{plural(t.counts.hoursVerified, formatHours(locale, data.credential.verified_hours))}</li>
                 </ul>
-                <p className="mt-3 text-xs text-ink-500">{P.notOfficial} {t.vath.disclaimer}</p>
+                <p className="mt-4 text-sm text-ink-600">{P.notOfficial} {t.vath.disclaimer}</p>
               </section>
-              <section className="card card-pad">
-                <h2 className="font-bold">{t.skillpass.publicEvidence}</h2>
-                {data.credential.public_evidence.length === 0 ? <p className="mt-2 text-sm text-ink-500">{data.credential.confidential ? t.skillpass.confidentialHelp : '—'}</p> : (
-                  <ul className="mt-3 space-y-2">
-                    {data.credential.public_evidence.map((e) => (
+              {data.credential.confidential && evidence.length === 0 ? <p className="self-start border-l-2 border-gold-400 pl-4 text-ink-700">{t.skillpass.confidentialHelp}</p> : evidence.length > 0 && (
+                <section>
+                  <h2 className="text-xl font-bold">{t.skillpass.publicEvidence}</h2>
+                  <ul className="mt-3 divide-y divide-ink-200 border-y border-ink-200">
+                    {evidence.map((e) => (
                       <li key={e.id}>
-                        <a href={e.has_file ? `/api/public/evidence/${e.id}${demo ? `?demo=${demo}` : ''}` : e.url ?? '#'} target="_blank" rel="noopener noreferrer nofollow"
-                          className="flex items-center gap-3 rounded-xl border border-ink-200 p-3 text-sm hover:border-gold-300">
-                          {e.has_file ? <FileText className="size-4 text-ink-500" aria-hidden /> : <ExternalLink className="size-4 text-ink-500" aria-hidden />}
+                        <a href={e.has_file ? `/api/public/evidence/${e.id}${demo ? `?demo=${demo}` : ''}` : e.url ?? '#'} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-3 py-3 transition hover:bg-gold-50">
+                          {e.has_file ? <FileText className="size-5 text-gold-600" aria-hidden /> : <ExternalLink className="size-5 text-gold-600" aria-hidden />}
                           <span className="flex-1 font-semibold">{e.title}</span>
-                          <span className="text-xs text-ink-500">{t.enums.evidenceKind[e.kind]}</span>
+                          <span className="text-sm text-ink-600">{t.enums.evidenceKind[e.kind]}</span>
                         </a>
                       </li>
                     ))}
                   </ul>
-                )}
-              </section>
+                </section>
+              )}
             </div>
           </>
         )}
       </main>
       <PublicFooter />
-      <PublicDemoGuide />
     </>
+  );
+}
+
+function NotFoundCode({ title, text, code, action }: { title: string; text: string; code: string; action: string }) {
+  return (
+    <section className="py-10 text-center sm:py-16">
+      <HexIcon tone="neutral" className="h-16"><SearchX className="size-7" /></HexIcon>
+      <h1 className="mt-5 text-3xl font-extrabold">{title}</h1>
+      <p className="mx-auto mt-2 max-w-md text-ink-700">{text}</p>
+      <p className="mt-3 break-all font-mono text-ink-600">{code}</p>
+      <Link href="/verify" className="btn-primary mt-6">{action}</Link>
+    </section>
   );
 }
 
@@ -146,39 +142,31 @@ async function CertificatePage({ code, demo }: { code: string; demo: string | nu
   return (
     <>
       <PublicHeader />
+      <PublicDemoGuide />
+      {data?.is_demo && <DemoNotice text={P.demoNotice} />}
       <main id="main" className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        {data?.is_demo && (
-          <p className="no-print mb-4 flex items-center gap-2 rounded-xl border border-gold-300 bg-gold-50 px-4 py-2 text-sm font-semibold text-gold-800"><FlaskConical className="size-4" aria-hidden /> {P.demoNotice}</p>
-        )}
         {!data ? (
-          <section className="card p-8 text-center">
-            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-ink-100 text-ink-600"><SearchX className="size-7" aria-hidden /></span>
-            <h1 className="mt-4 text-2xl font-extrabold">{t.certificate.notFound}</h1>
-            <p className="mx-auto mt-2 max-w-md text-ink-500">{t.certificate.notFoundText}</p>
-            <p className="mt-3 font-mono text-sm text-ink-600">{code}</p>
-            <Link href="/verify" className="btn-primary mt-6">{P.enterCode}</Link>
-          </section>
+          <NotFoundCode title={t.certificate.notFound} text={t.certificate.notFoundText} code={code} action={P.verifyTitle} />
         ) : !data.certificate ? (
           // The person deleted the account: the code is answered for, their data is not shown any more.
           <section className="card border-danger-600/30 p-8 text-center" role="status">
-            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-danger-600 text-white"><ShieldAlert className="size-7" aria-hidden /></span>
+            <HexIcon tone="danger" className="h-16"><ShieldAlert className="size-7" /></HexIcon>
             <h1 className="mt-4 text-2xl font-extrabold text-danger-700">{t.certificate.revoked}</h1>
             <p className="mx-auto mt-2 max-w-md text-ink-700">{t.certificate.revokedText}</p>
             <p className="mt-3 font-mono text-sm text-ink-600">{data.code}</p>
-            <p className="mt-1 text-xs text-ink-500">{fmt(t.certificate.issuedOn, { date: formatDate(locale, data.issued_at) })} · {fmt(P.checkedAt, { date: formatDateTime(locale, data.verification.checked_at) })}</p>
+            <p className="mt-1 text-xs text-ink-500">{fmt(t.certificate.issuedOn, { date: formatDate(locale, data.issued_at) })}&nbsp;· {fmt(P.checkedAt, { date: formatDateTime(locale, data.verification.checked_at) })}</p>
           </section>
         ) : (
           <>
             <div className="no-print mb-4 flex flex-wrap justify-end gap-2">
-              <CopyButton value={url} label={t.skillpass.copyLink} />
-              <PrintButton label={t.certificate.print} className="btn-primary btn-sm" />
+              <CopyButton value={url} label={t.skillpass.copyLink} className="btn-outline" />
+              <PrintButton label={t.certificate.print} className="btn-primary" />
             </div>
             <HoursCertificate data={data} certificate={data.certificate} url={url} t={t} locale={locale} />
           </>
         )}
       </main>
       <PublicFooter />
-      <PublicDemoGuide />
     </>
   );
 }

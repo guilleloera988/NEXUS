@@ -10,8 +10,8 @@ import { SAMPLE_PDF, enterDemo, switchTo, watchConsole } from './helpers';
 // against the shared Supabase demo.
 test.skip(!!process.env.E2E_SUPABASE, 'requires the embedded DEMO with migration 20261015000001');
 
-const SEEDED_CHALLENGE = '40000000-0000-4000-8000-000000000001'; // Commercial Process Automation: María is assigned
-const SEEDED_TITLE = 'Commercial Process Automation';
+const SEEDED_CHALLENGE = '40000000-0000-4000-8000-000000000001'; // Automatización del proceso comercial: María is assigned
+const SEEDED_TITLE = 'Automatización del proceso comercial';
 
 const isInvalid = (field: Locator) => field.evaluate((el) => el.matches(':invalid'));
 /** Simulates a crafted request: the browser no longer stops the form, so the server must. */
@@ -22,10 +22,8 @@ test('evidence is not saved until it names its task and its deliverable', async 
   const errors = watchConsole(page);
   const title = `Evidencia sin tarea ${Date.now().toString(36)}`;
   await enterDemo(page, 'student');
-  await page.goto(`/workspace/${SEEDED_CHALLENGE}?tab=evidence`);
-  const evidenceTab = page.getByRole('navigation', { name: SEEDED_TITLE }).getByRole('link', { name: /^Evidencias/ });
-  const countBefore = (await evidenceTab.textContent())?.trim() ?? '';
-  expect(countBefore).toMatch(/\d+$/);
+  await page.goto(`/workspace/${SEEDED_CHALLENGE}?tab=progress`);
+  await expect(page.getByRole('navigation', { name: SEEDED_TITLE })).toBeVisible();
 
   await page.getByRole('button', { name: 'Agregar evidencia' }).click();
   const dialog = page.getByRole('dialog', { name: 'Agregar evidencia' });
@@ -69,8 +67,8 @@ test('evidence is not saved until it names its task and its deliverable', async 
 
   await dialog.getByRole('button', { name: 'Cerrar' }).click();
   await page.reload();
+  await expect(page.getByRole('button', { name: 'Agregar evidencia' })).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);
-  await expect(evidenceTab).toHaveText(countBefore);
 
   // With both chosen, the same evidence is saved.
   await page.getByRole('button', { name: 'Agregar evidencia' }).click();
@@ -80,7 +78,6 @@ test('evidence is not saved until it names its task and its deliverable', async 
   await save.click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(title)).toHaveCount(1);
-  await expect(evidenceTab).toHaveText(countBefore.replace(/\d+$/, (n) => String(Number(n) + 1)));
   expect(errors).toEqual([]);
 });
 
@@ -88,7 +85,7 @@ test('the "Subir nueva versión" dialog has a single scrollbar on a laptop scree
   const errors = watchConsole(page);
   await page.setViewportSize({ width: 1366, height: 657 });
   await enterDemo(page, 'student');
-  await page.goto(`/workspace/${SEEDED_CHALLENGE}?tab=evidence`);
+  await page.goto(`/workspace/${SEEDED_CHALLENGE}?tab=progress`);
   await page.getByRole('button', { name: 'Subir nueva versión' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Subir nueva versión' });
   await expect(dialog.getByRole('button', { name: 'Guardar' })).toBeAttached();
@@ -119,35 +116,58 @@ test('a draft saves incomplete but cannot be published until it is complete', as
   const title = `Borrador E2E ${Date.now().toString(36)}`;
   await enterDemo(page, 'company');
   await page.goto('/challenges/new');
-  await expect(page.getByText('Puedes guardar el borrador incompleto.')).toBeVisible();
-  await expect(page.getByLabel(/^Ubicación/)).not.toHaveAttribute('required');
-  await expect(page.locator('label').filter({ hasText: /^Ubicación/ })).toContainText('(necesario para publicar)');
   await page.getByLabel('Nombre del reto').fill(title);
-  await page.getByLabel('Problema a resolver').fill('Los pedidos urgentes se priorizan a mano y nadie sabe qué se atrasó.');
-  await page.getByLabel(/^Objetivo/).fill('Proponer un tablero de priorización de pedidos.');
-  await expect(page.getByRole('button', { name: 'Publicar y abrir convocatoria' })).toBeDisabled();
+  await page.getByLabel('¿Qué problema quieres resolver?').fill('Los pedidos urgentes se priorizan a mano y nadie sabe qué se atrasó.');
+  await page.getByLabel('¿Cómo sabrás que quedó resuelto?').fill('Un tablero que ordena los pedidos por urgencia.');
+  // Nothing else is required on the way: the last step says what is missing, and leads to it.
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'qué te va a entregar' }).click();
+  await expect(page.getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
 
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(page.getByText('Borrador').first()).toBeVisible();
-  const checklist = page.getByRole('note').filter({ hasText: 'Para publicar, completa:' });
-  await expect(checklist.getByRole('listitem')).toHaveText([
-    'resumen', 'descripción', 'industria', 'ubicación', 'condiciones de participación', 'competencias', 'entregables', 'supervisor', 'fechas',
-  ]);
-  const toRecruiting = page.getByRole('button', { name: 'Mover a: Convocatoria abierta' });
+  // The objective is the summary until somebody writes another; the industry, the place, the dates and the supervisor come filled in.
+  const checklist = page.getByRole('note').filter({ hasText: 'Para publicarlo falta:' });
+  await expect(checklist.getByRole('listitem')).toHaveText(['qué va a hacer el estudiante', 'forma de trabajo', 'qué debe saber hacer', 'qué te va a entregar']);
+  const toRecruiting = page.getByRole('button', { name: 'Publicar', exact: true });
   await expect(toRecruiting).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Mover a: Publicado' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Mover a: Archivado' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Mostrarlo sin abrir la convocatoria' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Archivar' })).toBeEnabled();
 
   // The database refuses it as well, naming the first missing item.
   await toRecruiting.evaluate((el) => el.removeAttribute('disabled'));
   await toRecruiting.click();
-  await expect(page.getByText('Al reto le falta: resumen (necesario para publicarlo o mantenerlo publicado).')).toBeVisible();
+  await expect(page.getByText(/^Al reto le falta: .* \(necesario para publicarlo o mantenerlo publicado\)\.$/)).toBeVisible();
   // Still a draft, so the checklist is still there (it shows while the challenge cannot be opened).
   await page.reload();
   await expect(checklist).toBeVisible();
   await expect(toRecruiting).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('what is refused in a step of the form that is out of sight brings that step back', async ({ page }) => {
+  const errors = watchConsole(page);
+  await enterDemo(page, 'company');
+  await page.goto(`/challenges/${SEEDED_CHALLENGE}/edit`);
+  // The browser: a value it does not accept, two steps away.
+  await page.getByRole('button', { name: 'El trabajo' }).click();
+  await page.getByLabel('Horas estimadas por participante').fill('0');
+  await page.getByRole('button', { name: 'Fechas y condiciones' }).click();
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByLabel('Horas estimadas por participante')).toBeFocused();
+  await page.getByLabel('Horas estimadas por participante').fill('80');
+  // The server: five characters and spaces, in the first step.
+  await page.getByRole('button', { name: 'El reto', exact: true }).click();
+  const problem = page.getByLabel('¿Qué problema quieres resolver?');
+  await problem.fill('Corto     ');
+  await page.getByRole('button', { name: 'Fechas y condiciones' }).click();
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Escribe al menos 10 caracteres' })).toBeInViewport({ ratio: 1 });
+  await expect(problem).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -156,10 +176,10 @@ test('a company organization requires its website (https); a university does not
   const errors = watchConsole(page);
   await enterDemo(page, 'company');
   await page.goto('/organization');
-  let website = page.getByLabel('Sitio web (https)');
+  let website = page.getByLabel('Sitio web');
   let form = page.locator('form').filter({ has: website });
   await expect(website).toHaveAttribute('required', '');
-  await expect(form.locator('label').filter({ hasText: 'Sitio web (https)' })).toContainText('*');
+  await expect(form.locator('label').filter({ hasText: 'Sitio web' })).toContainText('*');
   await expect(website).toHaveValue('https://nova-manufacturing.example');
 
   await website.fill('');
@@ -169,13 +189,13 @@ test('a company organization requires its website (https); a university does not
   // Without the browser check, sp_update_organization refuses an empty website for a company.
   await dropRequired(website);
   await form.getByRole('button', { name: 'Guardar' }).click();
-  await expect(form.getByText('Completa «Sitio web (https)».')).toBeVisible();
+  await expect(form.getByText('Completa «Sitio web».')).toBeVisible();
   await page.reload();
   await expect(website).toHaveValue('https://nova-manufacturing.example');
 
   await switchTo(page, 'university');
   await page.goto('/organization');
-  website = page.getByLabel('Sitio web (https)');
+  website = page.getByLabel('Sitio web');
   form = page.locator('form').filter({ has: website });
   await expect(website).not.toHaveAttribute('required');
   await expect(website).toHaveValue('');

@@ -1,26 +1,25 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Activity, CheckCircle2, Clock, RotateCcw, ShieldAlert, Sparkles } from 'lucide-react';
+import { Activity, CheckCircle2, RotateCcw } from 'lucide-react';
 import { resolveAppError } from '@/actions/admin';
 import { ColumnChart } from '@/components/charts';
 import { SubmitButton } from '@/components/ui/form';
-import { Alert, Badge, EmptyState, LinkTabs, PageHeader, StatCard } from '@/components/ui/primitives';
+import { Alert, Badge, EmptyState, Figures, PageHeader } from '@/components/ui/primitives';
 import { QuickForm } from '@/components/ui/quick-form';
-import { formatDateTime, formatNumber, formatRelative } from '@/lib/format';
+import { DOT, formatDateTime, formatNumber, formatRelative } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
 import type { AppErrorGroup, AppErrorLog } from '@/lib/types';
-import { ADMIN_SECTIONS } from '../sections';
 
 const STATUSES = ['open', 'resolved', 'all'] as const;
 type Status = (typeof STATUSES)[number];
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
-  return { title: `${t.adminErrors.title} · Talent OS` };
+  return { title: t.adminErrors.title };
 }
 
 const SOURCE_TONE: Record<AppErrorGroup['source'], 'danger' | 'warning' | 'info' | 'neutral'> = {
@@ -32,7 +31,6 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
   if (me.profile.role !== 'admin') redirect('/dashboard');
   const { t, locale } = await getMessages();
   const E = t.adminErrors;
-  const A = t.dashboard.admin;
   const sp = await searchParams;
   const status: Status = (STATUSES as readonly string[]).includes(String(sp.status)) ? (sp.status as Status) : 'open';
   const q = typeof sp.q === 'string' ? sp.q.trim().slice(0, 100) : '';
@@ -47,12 +45,10 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
     const query = u.toString();
     return `/admin/errors${query ? `?${query}` : ''}`;
   };
-  const tabs = <LinkTabs label="Talent OS" active="errors" tabs={ADMIN_SECTIONS.map((s) => ({ key: s, label: (A.sections as Record<string, string>)[s], href: `/admin/${s}` }))} />;
   if (!data) {
     return (
       <>
-        <PageHeader kicker="Talent OS · AINDEV" title={E.title} subtitle={E.subtitle} />
-        {tabs}
+        <PageHeader title={E.title} subtitle={E.subtitle} />
         <EmptyState icon={<Activity className="size-6" />} title={E.unavailable} />
       </>
     );
@@ -62,23 +58,22 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
 
   return (
     <>
-      <PageHeader kicker="Talent OS · AINDEV" title={E.title} subtitle={E.subtitle}
+      <PageHeader title={E.title} subtitle={E.subtitle}
         actions={status === 'open' && data.errors.length > 0 && !q ? (
           <QuickForm action={resolveAppError} values={{ id: 'all' }} notice={t.common.saved}>
             <SubmitButton className="btn-outline"><CheckCircle2 className="size-4" aria-hidden /> {E.resolveAll}</SubmitButton>
           </QuickForm>
         ) : undefined} />
-      {tabs}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard icon={<ShieldAlert className="size-5" />} label={E.statOpen} value={formatNumber(locale, s.open)} accent={s.open > 0} />
-        <StatCard icon={<Activity className="size-5" />} label={E.statOccurrences} value={formatNumber(locale, s.occurrences_24h)} />
-        <StatCard icon={<Sparkles className="size-5" />} label={E.statNew} value={formatNumber(locale, s.new_7d)} />
-        <StatCard icon={<Clock className="size-5" />} label={E.statLast} value={s.last_seen_at ? formatRelative(locale, s.last_seen_at) : E.never} />
-      </div>
+      <Figures items={[
+        { label: E.statOpen, value: formatNumber(locale, s.open), accent: s.open > 0 },
+        { label: E.statOccurrences, value: formatNumber(locale, s.occurrences_24h) },
+        { label: E.statNew, value: formatNumber(locale, s.new_7d) },
+        { label: E.statLast, value: <span className="text-xl">{s.last_seen_at ? formatRelative(locale, s.last_seen_at) : E.never}</span> },
+      ]} />
 
-      <section className="card mt-6 p-5" aria-labelledby="errors-chart">
-        <h2 id="errors-chart" className="mb-3 text-base font-bold">{E.chartTitle}</h2>
+      <section className="card card-pad mt-6" aria-labelledby="errors-chart">
+        <h2 id="errors-chart" className="mb-3 text-lg font-bold">{E.chartTitle}</h2>
         <ColumnChart tableSummary={E.viewTable} columns={[E.hourCol, E.hitsCol]} height={110} tickEvery={4}
           data={data.hourly.map((h) => ({ label: hourLabel(h.hour), value: h.hits, display: formatNumber(locale, h.hits) }))} />
       </section>
@@ -98,7 +93,7 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
           ))}
         </div>
       </div>
-      <p className="mb-4 text-xs text-ink-500">{E.refHint}</p>
+      <p className="mb-4 text-sm text-ink-600">{E.refHint}</p>
 
       {data.errors.length === 0 ? (
         <EmptyState icon={<CheckCircle2 className="size-6" />}
@@ -114,15 +109,15 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
                     <Badge tone={SOURCE_TONE[e.source]}>{E.sources[e.source]}</Badge>
                     {e.reopened_at && !e.resolved_at && <Badge tone="warning">{E.back}</Badge>}
                     <span className="font-bold text-ink-900">{e.name || 'Error'}</span>
-                    {e.route && <code className="break-all font-mono text-xs text-ink-600">{e.route}</code>}
+                    {e.route && <code className="break-all font-mono text-[13px] text-ink-600">{e.route}</code>}
                   </p>
-                  <p className="mt-1.5 break-words text-sm text-ink-800">{e.message || '—'}</p>
-                  <p className="mt-1.5 text-xs text-ink-500">
+                  <p className="mt-1.5 break-words text-ink-800">{e.message || '—'}</p>
+                  <p className="mt-1.5 text-sm text-ink-600">
                     {[e.occurrences === 1 ? E.timesOne : fmt(E.times, { n: formatNumber(locale, e.occurrences) }), fmt(E.last24h, { n: formatNumber(locale, e.hits_24h) }),
-                      fmt(E.firstSeen, { when: formatRelative(locale, e.first_seen_at) }), fmt(E.lastSeen, { when: formatRelative(locale, e.last_seen_at) })].join(' · ')}
+                      fmt(E.firstSeen, { when: formatRelative(locale, e.first_seen_at) }), fmt(E.lastSeen, { when: formatRelative(locale, e.last_seen_at) })].join(DOT)}
                   </p>
                   {e.resolved_at && (
-                    <p className="mt-1 text-xs text-success-700">
+                    <p className="mt-1 text-sm text-success-700">
                       {e.resolved_by ? fmt(E.resolvedBy, { when: formatRelative(locale, e.resolved_at), name: e.resolved_by }) : fmt(E.resolvedNoName, { when: formatRelative(locale, e.resolved_at) })}
                     </p>
                   )}
@@ -133,15 +128,15 @@ export default async function AdminErrorsPage({ searchParams }: PageProps<'/admi
                   </SubmitButton>
                 </QuickForm>
               </div>
-              <details className="mt-3 border-t border-ink-100 pt-3">
-                <summary className="cursor-pointer text-xs font-semibold text-ink-700">{E.details}</summary>
-                <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[8rem_1fr]">
+              <details className="mt-3 border-t border-ink-200 pt-2">
+                <summary className="cursor-pointer py-1 text-sm font-semibold text-ink-700">{E.details}</summary>
+                <dl className="mt-2 grid gap-x-4 gap-y-1 text-[13px] sm:grid-cols-[9rem_1fr]">
                   {([[E.ref, e.digest], [E.path, e.path], [E.release, e.release], [E.browser, e.browser], [E.firstSeenAt, formatDateTime(locale, e.first_seen_at)],
                     [E.lastSeenAt, formatDateTime(locale, e.last_seen_at)]] as const).filter(([, v]) => v).map(([k, v]) => (
                     <div key={k} className="contents"><dt className="font-semibold text-ink-600">{k}</dt><dd className="break-all font-mono text-ink-800">{v}</dd></div>
                   ))}
                 </dl>
-                {e.stack && <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-ink-950 p-3 text-[11px] leading-relaxed text-ink-100"><code>{e.stack}</code></pre>}
+                {e.stack && <pre className="mt-2 max-h-64 overflow-auto rounded-[4px] bg-ink-950 p-3 text-xs leading-relaxed text-ink-100"><code>{e.stack}</code></pre>}
               </details>
             </li>
           ))}

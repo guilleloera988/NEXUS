@@ -186,7 +186,7 @@ describe('the last step of the sign-up remembers the university link', () => {
     };
     const withLink = await html();
     expect(withLink).toContain(`<input type="hidden" name="join" value="${TOKEN}"/>`);
-    expect(withLink).toContain(`<option value="${UNIVERSITY.id}" selected="">Demo University · Centro</option>`);
+    expect(withLink).toContain(`<option value="${UNIVERSITY.id}" selected="">Demo University\u00a0· Centro</option>`);
     expect(withLink).toContain(dictionaries.es.joinLink.onboardingManual.replace('{university}', 'Demo University'));
     publicLink = null;
     const without = await html();

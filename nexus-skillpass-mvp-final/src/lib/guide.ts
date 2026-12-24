@@ -4,14 +4,14 @@ import { DEMO_IDS, type DemoPersona } from './demo-personas';
 export const GUIDE_STEPS: { persona: DemoPersona; href: string }[] = [
   { persona: 'student', href: '/dashboard' },
   { persona: 'student', href: `/challenges/${DEMO_IDS.challenge}` },
-  { persona: 'student', href: `/workspace/${DEMO_IDS.challenge}` },
-  { persona: 'student', href: `/workspace/${DEMO_IDS.challenge}?tab=evidence` },
-  { persona: 'student', href: `/workspace/${DEMO_IDS.challenge}?tab=validation` },
+  { persona: 'student', href: `/workspace/${DEMO_IDS.challenge}?tab=progress` },
   { persona: 'supervisor', href: '/validations' },
   { persona: 'student', href: '/my-skillpass' },
   { persona: 'student', href: '/demo/latest-credential' },
   { persona: 'university', href: '/dashboard' },
 ];
 
+/** Where the demo bar leaves room for the button that brings the guide back. */
+export const GUIDE_SLOT = 'guia-demo';
 export const GUIDE_STEP_KEY = 'sp_guide_step';
 export const GUIDE_OPEN_KEY = 'sp_guide_open';

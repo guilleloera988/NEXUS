@@ -24,7 +24,7 @@ test('a student reads their data, saves it as a PDF or as JSON; a demo account c
   await expect(page.getByRole('heading', { name: 'Credenciales' })).toBeInViewport();
   // The PDF is the browser's own, of the data alone.
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = 'yes'; }; });
-  await page.getByRole('button', { name: 'Descargar / imprimir PDF' }).click();
+  await page.getByRole('button', { name: 'Descargar PDF' }).click();
   await expect(page.locator('body[data-printed="yes"]')).toHaveCount(1);
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByText('Datos personales de María Torres')).toBeVisible();

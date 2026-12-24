@@ -41,8 +41,10 @@ test('a student choice waits for the university, which approves it from its dash
   await expect(requests).toContainText('María Torres');
   await expect(requests).toContainText('maria.torres@demo.skillpass.invalid');
   await requests.getByRole('button', { name: 'Aprobar: María Torres' }).click();
-  await expect(page.getByRole('heading', { name: 'Solicitudes de estudiantes (0)' })).toBeVisible();
-  await expect(page.getByText('No hay solicitudes pendientes.')).toBeVisible();
+  // Answered, it leaves the home; the student is now one of the group.
+  await expect(page.getByTestId('notice')).toContainText('Estudiante vinculado.');
+  await expect(page.getByRole('heading', { name: /^Solicitudes de estudiantes/ })).toHaveCount(0);
+  await page.goto('/pilot');
   await expect(page.getByRole('row', { name: /María Torres/ })).toBeVisible();
 
   await switchTo(page, 'student');
@@ -57,16 +59,17 @@ test('university managers set institutional domains; public mail providers are r
   test.setTimeout(240_000);
   await enterDemo(page, 'university');
   await page.goto('/organization');
-  const field = page.getByLabel('Dominios');
+  const field = page.getByLabel('Dominios de tus estudiantes');
+  const save = page.getByRole('region', { name: 'Correos institucionales' }).getByRole('button', { name: 'Guardar', exact: true });
   await field.fill('gmail.com');
-  await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+  await save.click();
   await expect(page.getByRole('alert').filter({ hasText: 'Ese dominio no se puede registrar' })).toBeVisible();
 
   await field.fill('@Demo.SkillPass.invalid');
-  await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+  await save.click();
   await expect(page.getByRole('status').filter({ hasText: 'Dominios guardados.' })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Dominios')).toHaveValue('demo.skillpass.invalid');
+  await expect(page.getByLabel('Dominios de tus estudiantes')).toHaveValue('demo.skillpass.invalid');
 
   // With the domain in place, a student who chooses the university is linked at once.
   await switchTo(page, 'student');
@@ -77,7 +80,8 @@ test('university managers set institutional domains; public mail providers are r
 
   // A removal sticks: saving the profile again does not bring the student back through the domain.
   await switchTo(page, 'university');
-  await page.getByRole('button', { name: 'Quitar a María Torres' }).click();
+  await page.goto('/pilot');
+  await page.getByRole('button', { name: 'Quitar a María Torres' }).filter({ visible: true }).click();
   await page.getByRole('dialog', { name: 'Quitar a María Torres' }).getByRole('button', { name: 'Quitar' }).click();
   await expect(page.getByRole('row', { name: /María Torres/ })).toHaveCount(0);
   await switchTo(page, 'student');
@@ -89,5 +93,7 @@ test('university managers set institutional domains; public mail providers are r
   await switchTo(page, 'university');
   await page.getByText('Rechazados o retirados (1)').click();
   await page.getByRole('button', { name: 'Aprobar: María Torres' }).click();
+  await expect(page.getByTestId('notice')).toContainText('Estudiante vinculado.');
+  await page.goto('/pilot');
   await expect(page.getByRole('row', { name: /María Torres/ })).toBeVisible();
 });

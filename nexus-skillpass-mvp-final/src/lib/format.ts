@@ -60,6 +60,14 @@ export function competencyName(locale: Locale, c: { name_es: string; name_en: st
   return locale === 'es' ? c.name_es : c.name_en;
 }
 
+/** The first sentence of a text, cut at a word when it is long: the title of a progress entry. */
+export function headline(text: string, max = 90) {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const sentence = /^.{3,}?[.!?](?=\s|$)/.exec(flat)?.[0].replace(/\.$/, '') ?? flat;
+  if (sentence.length <= max) return sentence;
+  return `${sentence.slice(0, max).replace(/\s+\S*$/, '')}…`;
+}
+
 export function initials(name: string) {
   return name
     .replace(/^(dr|dra|mtro|mtra|lic|ing)\.?\s+/i, '')
@@ -76,3 +84,14 @@ export function formatBytes(bytes: number | null | undefined) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/**
+ * Marks where a long word may break in a narrow place (soft hyphens, unseen until they are needed): before a consonant
+ * and a vowel, with four letters on each side. Browsers only find these places for the languages they carry.
+ */
+export function breakable(text: string) {
+  return text.replace(/\p{L}{11,}/gu, (word) => word.replace(/[aeiouáéíóúü](?=(?![aeiouáéíóúü])\p{L}[aeiouáéíóúü]\p{L}{2})/giu, (vowel, at: number) => (at >= 3 ? `${vowel}\u00ad` : vowel)));
+}
+
+/** Between details on one line. It stays with the word before it, so that no line starts with a dot. */
+export const DOT = '\u00a0· ';

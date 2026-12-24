@@ -13,14 +13,13 @@ export function LegalDocumentPage({ doc, entity, locale, t, other }: {
     <>
       <PublicHeader />
       <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <p className="kicker">SkillPass by AINDEV NEXUS</p>
-        <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">{doc.title}</h1>
+        <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">{doc.title}</h1>
         <p className="mt-2 text-sm text-ink-500">{fmt(L.version, { date: legalVersionDate(locale), version: LEGAL_VERSION })}</p>
         {locale === 'en' && <p className="mt-2 text-sm text-ink-500">{L.languageNote}</p>}
-        <p className="mt-6 rounded-xl border border-gold-300 bg-gold-50 px-4 py-3 text-ink-800">{doc.summary}</p>
+        <p className="mt-6 border-l-2 border-gold-400 pl-4 text-lg text-ink-800">{doc.summary}</p>
 
         <nav aria-label={L.contents} className="mt-8">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500">{L.contents}</h2>
+          <h2 className="font-bold">{L.contents}</h2>
           <ol className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
             {doc.sections.map((s) => <li key={s.id}><a className="link" href={`#${s.id}`}>{s.title}</a></li>)}
           </ol>

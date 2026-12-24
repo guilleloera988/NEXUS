@@ -43,15 +43,15 @@ export function NoticeArea() {
   }, [notice, held]);
   const close = () => { setHeld(false); show(null); };
   return (
-    <div className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center px-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-6">
       {/* The region is always there: screen readers announce what appears inside it. */}
       <div role="status" aria-live="polite" data-testid="notice">
         {notice && (
           <div key={notice.id} onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
-            className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-xl bg-ink-950 py-3 pl-4 pr-2 text-sm font-medium text-white shadow-2xl ring-1 ring-gold-400/40">
-            {notice.tone === 'done' ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" aria-hidden /> : <TriangleAlert className="mt-0.5 size-5 shrink-0 text-gold-300" aria-hidden />}
+            className="subir pointer-events-auto flex max-w-lg items-start gap-3 rounded-[6px] border-l-4 border-gold-400 bg-ink-950 py-3 pl-4 pr-2 text-[15px] font-semibold text-white shadow-2xl">
+            {notice.tone === 'done' ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-gold-400" aria-hidden /> : <TriangleAlert className="mt-0.5 size-5 shrink-0 text-gold-300" aria-hidden />}
             <p className="min-w-0 py-0.5">{notice.text}</p>
-            <button type="button" onClick={close} aria-label={t.common.close} className="shrink-0 rounded-lg p-1.5 text-ink-300 transition hover:bg-white/10 hover:text-white"><X className="size-4" aria-hidden /></button>
+            <button type="button" onClick={close} aria-label={t.common.close} className="shrink-0 rounded-[4px] p-1.5 text-ink-300 transition hover:bg-white/10 hover:text-white"><X className="size-4" aria-hidden /></button>
           </div>
         )}
       </div>

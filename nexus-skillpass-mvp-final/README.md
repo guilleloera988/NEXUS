@@ -64,18 +64,18 @@ Navegador ──► Next.js 16 (App Router, Server Components, Server Actions)
 
 | Rol | Qué puede hacer |
 |---|---|
-| **Estudiante** | Perfil (declarado vs verificado), explorar retos con Skills Match transparente, aplicar, workspace (tareas, evidencias, VATH), enviar a validación, SkillPass y privacidad. |
-| **Empresa** | Organización (con sitio web https), crear retos y publicarlos completos (requiere verificación AINDEV), candidatos y decisiones con historial, equipo, talento verificado, invitaciones. |
-| **Supervisor** | Bandeja de validación: verificar/ajustar/rechazar VATH, aprobar evidencia, evaluar competencias 1–5 y emitir credenciales. Sólo se obtiene por invitación de una organización verificada, registrándose como «Empresa» con el correo invitado. |
-| **Universidad** | Analítica agregada de sus estudiantes (VATH por carrera, competencias, empresas, participación) y exportación CSV. Nunca lee evidencia ni horas individuales. |
-| **Admin AINDEV** | Talent OS: verificación de organizaciones, usuarios y roles, retos, aplicaciones, evidencias, VATH, validaciones, competencias, credenciales (revocación), incidentes y bitácora de auditoría. Nunca se obtiene por registro. |
+| **Estudiante** | Ver su siguiente paso, explorar retos con compatibilidad explicada, postularse, registrar avances (qué hizo, cuánto tardó y qué lo respalda, en un formulario) y enviarlos, su SkillPass, constancia de horas y privacidad. |
+| **Empresa** | Crear retos en tres pasos, desde un ejemplo o desde cero, y publicarlos completos (requiere verificación de AINDEV), elegir candidatos con historial de decisiones, equipo, talento verificado e invitaciones. |
+| **Supervisor** | Revisar cada avance en una pantalla: aprobar evidencia, confirmar o ajustar horas, evaluar competencias del 1 al 5 y emitir credenciales. Sólo se obtiene por invitación de una organización verificada, registrándose como «Empresa» con el correo invitado. |
+| **Universidad** | Invitar a su grupo con un enlace o un QR, ver a quién dar seguimiento, el avance del grupo y sus reportes, y descargarlos para Excel. Nunca lee evidencias ni registros de horas uno por uno. |
+| **Admin AINDEV** | Administración: verificar organizaciones, usuarios y roles, retos, postulaciones, evidencias, horas, validaciones, competencias, credenciales (revocación), incidentes, errores y bitácora de auditoría. Nunca se obtiene por registro. |
 
 ## Flujo principal
 
-1. La **empresa** crea un reto (problema, objetivo, competencias, entregables, fechas, supervisor, compensación, propiedad intelectual, confidencialidad y permisos de publicación) y lo publica. El borrador puede quedar incompleto; para publicarlo necesita resumen, descripción, industria, ubicación (salvo remoto), condiciones de participación, competencias, entregables, supervisor y fechas (lo exige la base de datos).
+1. La **empresa** crea un reto (problema, objetivo, competencias, entregables, fechas, supervisor, compensación, propiedad intelectual, confidencialidad y permisos de publicación) y lo publica. El borrador puede quedar incompleto; para publicarlo necesita qué hará el estudiante, industria, ubicación (salvo remoto), forma de trabajo, competencias, entregables, supervisor y fechas (lo exige la base de datos).
 2. El **estudiante** lo descubre con un **Skills Match** basado en reglas (no IA): competencias 60 pts (verificada 100 %, declarada 60 %), intereses 15, carrera 10, disponibilidad 15.
 3. La empresa acepta la aplicación; queda un historial de decisiones.
-4. En el **workspace** el estudiante organiza tareas, sube **evidencias** (archivos verificados por contenido o enlaces https, cada una ligada a su tarea y, si el reto tiene entregables, a su entregable) y registra **VATH** vinculadas a evidencia.
+4. En el **espacio del reto** el estudiante pulsa **«Registrar avance»**: qué hizo, cuánto tardó y qué lo respalda (una foto, un archivo revisado por su contenido o un enlace https). De ahí salen la tarea, la evidencia y las horas, ligadas entre sí y al entregable.
 5. Envía a validación; el **supervisor** revisa horas y evidencias, ajusta con justificación, evalúa competencias y emite la credencial.
 6. El **SkillPass** se actualiza con el proyecto, las VATH verificadas y sólo las competencias con nivel ≥ 3.
 7. Cualquiera verifica la credencial en `/verify/<código>` o escaneando el **QR**; la universidad ve la analítica actualizada.
@@ -148,9 +148,9 @@ El modo Supabase crea las 16 cuentas ficticias con la Admin API, ejecuta `supaba
 |---|---|---|
 | `npm run lint` | ESLint (Next + React hooks) | 0 errores, 0 warnings |
 | `npm run typecheck` | `next typegen` + `tsc --noEmit` estricto | OK |
-| `npm test` | Unitarias y de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage, regresiones de la revisión de seguridad y la limpieza del ensayo general) en PGlite | 430/430 (23 dic) |
-| `npm run test:pg` | Las pruebas de base de datos, de Storage y de la limpieza del ensayo general sobre **PostgreSQL real** (levanta un cluster temporal o usa `TEST_DATABASE_URL`) | 161/161 en PG 16 (23 dic; la corrida previa en PG 17.11, imagen de Supabase, fue con 39 pruebas) |
-| `npm run test:e2e` | Playwright: FLOW 01–10 por la UI real (incl. decodificación del QR), seguridad, incidentes, demo guiada de 9 pasos y móvil; con `E2E_SUPABASE=1` además registro/login reales | 16/16 en DEMO local (+3 que requieren Supabase) · 17/17 contra Supabase local (2 oct) · contra la demo en la nube ver [QA-REPORT](docs/QA-REPORT.md) |
+| `npm test` | Unitarias y de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage, regresiones de la revisión de seguridad y la limpieza del ensayo general) en PGlite | 476/476 (24 dic) |
+| `npm run test:pg` | Las pruebas de base de datos, de Storage, de la limpieza del ensayo general y del reinicio de la demo sobre **PostgreSQL real** (levanta un cluster temporal o usa `TEST_DATABASE_URL`) | 166/166 en PG 16 (24 dic; la corrida previa en PG 17.11, imagen de Supabase, fue con 39 pruebas) |
+| `npm run test:e2e` | Playwright: FLOW 01–10 por la UI real (incl. decodificación del QR), seguridad, incidentes, demo guiada de 7 pasos, impresión y móvil; con `E2E_SUPABASE=1` además registro/login reales | 81/81 en DEMO local (24 dic; +3 que requieren Supabase) · 17/17 contra Supabase local (2 oct) · contra la demo en la nube ver [QA-REPORT](docs/QA-REPORT.md) |
 
 CI: [`.github/workflows/skillpass-quality.yml`](../.github/workflows/skillpass-quality.yml) (raíz del repositorio) corre todo lo anterior con un servicio PostgreSQL 16.
 
@@ -168,7 +168,7 @@ Producción: **https://skillpass.aindev.com.mx** en Vercel + Supabase, con usuar
 
 ## Demo
 
-`/demo` ofrece una **demo guiada de 9 pasos** (Conoce a la estudiante → Explora el reto → Revisa el trabajo → Inspecciona la evidencia → Verifica VATH → Valida competencias → Abre el SkillPass → Verifica la credencial → Analítica institucional) y acceso directo a cada persona. Cada visitante obtiene un escenario aislado; cambiar de persona conserva el mismo escenario. Guion para presentaciones: [docs/DEMO-GUIDE.md](docs/DEMO-GUIDE.md).
+`/demo` ofrece una **demo guiada de 7 pasos** (Conoce a María → Conoce el reto → Registra un avance → Revísalo como la empresa → Mira su SkillPass → Compruébala → Mira al grupo completo) y acceso directo a cada persona. Cada visitante obtiene un escenario aislado; cambiar de persona conserva el mismo escenario. Guion para presentaciones: [docs/DEMO-GUIDE.md](docs/DEMO-GUIDE.md).
 
 ## Seguridad
 
@@ -188,4 +188,4 @@ Producción: **https://skillpass.aindev.com.mx** en Vercel + Supabase, con usuar
 
 ## Roadmap
 
-AI Skills Extraction, AI Matching, Advanced Skills Intelligence, Academy, Recruiting Marketplace, Talent OS completo, certificación 1EdTech y CLR 2.0 (las credenciales ya se descargan en Open Badges 3.0), módulos de gobierno y Venture Studio. Ver [docs/ROADMAP.md](docs/ROADMAP.md).
+AI Skills Extraction, AI Matching, Advanced Skills Intelligence, Academy, Recruiting Marketplace, administración de cohortes, certificación 1EdTech y CLR 2.0 (las credenciales ya se descargan en Open Badges 3.0), módulos de gobierno y Venture Studio. Ver [docs/ROADMAP.md](docs/ROADMAP.md).

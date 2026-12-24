@@ -25,7 +25,7 @@ export default async function EditChallengePage({ params }: PageProps<'/challeng
   const lookups = await read<Lookups>('sp_lookups');
   return (
     <>
-      <PageHeader kicker={data.challenge.title} title={t.challenges.editTitle} />
+      <div className="mx-auto max-w-3xl"><PageHeader kicker={data.challenge.title} title={t.challenges.editTitle} /></div>
       <ChallengeForm organizationId={data.challenge.organization_id} organizationVerified={data.challenge.organization?.verification_status === 'verified'}
         challenge={data.challenge} competencies={data.competencies} deliverables={data.deliverables} catalog={lookups.competencies} supervisors={data.org_members}
         competenciesLocked={(data.counts?.applications ?? 0) > 0} />

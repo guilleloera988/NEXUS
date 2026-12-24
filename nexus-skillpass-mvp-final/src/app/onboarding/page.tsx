@@ -36,17 +36,16 @@ export default async function OnboardingPage() {
     : [];
   return (
     <div className="min-h-dvh bg-ink-50">
-      <header className="border-b border-ink-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
-          <BrandLink />
-          <LocaleSwitch locale={locale} />
+      <header className="negra bg-ink-950">
+        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4">
+          <BrandLink tone="light" />
+          <LocaleSwitch locale={locale} tone="dark" />
         </div>
       </header>
-      <main id="main" className="mx-auto max-w-3xl px-4 py-10">
-        <p className="kicker">{t.roles[me.profile.role]}</p>
-        <h1 className="mt-2 text-3xl font-extrabold">{t.onboarding.title}</h1>
-        <p className="mt-1 text-ink-500">{t.onboarding.subtitle}</p>
-        <div className="mt-6">{invitations.length > 0 && <InvitationsPanel invitations={invitations} context="onboarding" />}</div>
+      <main id="main" className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
+        <h1 className="text-[2rem] font-extrabold leading-tight sm:text-4xl">{t.onboarding.title}</h1>
+        <p className="mt-1.5 text-lg text-ink-600">{t.onboarding.subtitle}</p>
+        <div className="mt-7">{invitations.length > 0 && <InvitationsPanel invitations={invitations} context="onboarding" />}</div>
         <div className="card card-pad">
           <OnboardingForm profile={me.profile} lookups={lookups} declared={declared} needsOrganization={me.memberships.length === 0} membership={membership} join={join} />
         </div>

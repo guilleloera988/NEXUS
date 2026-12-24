@@ -1,101 +1,154 @@
 # Flujos de experiencia (UX)
 
-Los 9 módulos de referencia («Paso 1…9 de 9») están implementados como pantallas reales con datos persistentes. Esta guía describe cada flujo, la ruta y qué valida la base de datos.
+Qué ve y qué hace cada persona, en qué ruta, y qué revisa la base de datos. Describe el rediseño de diciembre de 2026.
+
+## Las reglas del rediseño
+
+1. **Un siguiente paso.** Cada inicio empieza con una sola cosa por hacer y su botón (`src/lib/next-step.ts`). Lo demás viene después.
+2. **Un formulario por tarea.** «Registrar avance» junta lo que antes eran tres (tarea, evidencia y horas).
+3. **Lo opcional, plegado.** Lo que casi nadie necesita está en «Más detalles», «Más opciones» o «Filtros».
+4. **Una palabra por cosa.** «Horas verificadas» en las pantallas; la sigla VATH queda en las credenciales, las preguntas frecuentes, los textos legales y los archivos Open Badge. Siempre «postularse», «reto», «avance» y «validación».
+5. **Lo que no se deshace fácil, se pregunta**, y se dice qué pasará.
+6. **Primero el teléfono.** Barra inferior con cuatro destinos y «Menú», botones de al menos 44 px y compartir por WhatsApp.
+
+La imagen sigue la del sitio de AINDEV: negro, blanco y oro, títulos en Saira, textos en Golos, panal y hexágonos, y movimientos cortos que se apagan si el dispositivo pide menos movimiento. Está en `src/app/globals.css` y `src/components/ui/`.
 
 ## Mapa de pantallas por rol
 
-| Rol | Navegación |
+| Rol | Navegación | Barra inferior en el teléfono |
+|---|---|---|
+| Estudiante | Inicio · Explorar retos · Mis retos · Mi SkillPass · Mi perfil | Inicio · Explorar · Mis retos · SkillPass |
+| Empresa | Inicio · Mis retos · Validaciones · Talento verificado · Mi organización | Inicio · Retos · Validar · Talento |
+| Supervisor | Inicio · Validaciones · Retos · Talento verificado · Mi organización | Inicio · Validar · Retos · Talento |
+| Universidad | Inicio · Avance del grupo · Retos · Mi organización | Inicio · Avance · Retos · Universidad |
+| Admin AINDEV | Resumen · Usuarios · Organizaciones · Retos · Validaciones · Credenciales · Competencias · Talento verificado · Incidentes · Errores · Bitácora de auditoría | Inicio · Empresas · Retos · Validar |
+
+«Notificaciones» y «Ayuda» van aparte, al pie del menú. El menú de usuario lleva a la cuenta, la ayuda, el idioma y «Cerrar sesión».
+
+Público: `/` (portada), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`, `/competencies`, `/help`.
+
+## Portada
+
+`/` habla con quien llega: arriba, «Soy: Estudiante · Empresa · Universidad» cambia el título, el ejemplo, los pasos, las preguntas y el botón principal (`/?soy=empresa`, `/?soy=universidad`; cada una es un enlace que se puede compartir). Sigue con cuatro pasos, por qué importa (56 % de los jóvenes que buscan trabajo dice que lo que más le falta es experiencia y 20 % de las empresas contrataría sin ella; la fuente está enlazada), qué ve quien recibe una credencial, un campo para **comprobar un código** y las preguntas de ese rol.
+
+## Registro y acceso
+
+- **Registro** (`/signup`): tipo de cuenta Estudiante / Empresa / Universidad. Supervisor sólo por invitación de una organización verificada: la persona invitada elige «Empresa» (o «Universidad» si la invitó una institución), usa el correo de la invitación y la **acepta** o rechaza al entrar. Admin, nunca.
+- **Confirmación**: `/signup/check-email` dice a qué correo se envió, qué hacer y permite reenviarlo. El enlace vale una hora, una vez, en cualquier dispositivo. Entrar con el correo sin confirmar vuelve a esa pantalla; un enlace vencido lleva a `/login` con la explicación.
+- **Recuperar contraseña** (`/forgot-password`): la respuesta es la misma exista o no la cuenta, y dice qué revisar si no llega.
+- **Doble factor** (`/mfa`): lo piden las cuentas de admin y supervisor. La primera vez se configura una app de autenticación; después sólo se escribe el código. Quien revise una validación sin ese paso ve «Verificar ahora» en lugar del formulario. La demo no lo pide.
+
+## Primeros datos (`/onboarding`)
+
+- **Estudiante, dos pasos**: «Sobre ti» (universidad, carrera, semestre) y «Lo que sabes y lo que te interesa» (habilidades e intereses, hasta 6). Biografía, titular, ciudad, disponibilidad y Talento verificado están en «Agregar más (opcional)». Si algo falta, el formulario regresa al paso donde está.
+- **Empresa y universidad**: la organización queda «Pendiente de verificación» hasta que AINDEV la revise. La empresa indica su **sitio web** completo, con `https://` y sin `@`; la universidad puede omitirlo.
+- **Personal invitado**: nombre y puesto.
+
+## Estudiante
+
+**Inicio** (`/dashboard`): «Tu siguiente paso» con su camino *Perfil → Reto → Avances → Credencial*; sus retos; los retos que van con su perfil; y **«Tu panal»**: cada celda en oro es una competencia que una empresa confirmó, con su nivel, y las grises son las que declaró.
+
+| Situación | Lo que dice «Tu siguiente paso» |
 |---|---|
-| Estudiante | Inicio · Explorar retos · Mis retos · Mi perfil · Mi SkillPass · Notificaciones · Ayuda |
-| Empresa | Inicio · Mis retos · Crear reto · Validaciones · Talento verificado · Mi organización · Notificaciones · Ayuda |
-| Supervisor | Inicio · Validaciones · Retos · Talento verificado · Mi organización · Notificaciones · Ayuda |
-| Universidad | Analítica · Avance del piloto · Retos · Mi organización · Mi perfil · Notificaciones · Ayuda |
-| Admin AINDEV | Resumen · Usuarios · Organizaciones · Retos · Validaciones · SkillPass/credenciales · Competencias · Incidentes · Errores · Bitácora · Talento |
+| Perfil incompleto | Completa tu perfil |
+| Sin postulaciones | Elige tu primer reto |
+| Postulación abierta | La empresa está revisando tu postulación |
+| En un reto, sin nada por enviar | Registra lo que hiciste |
+| Con avances guardados | Envía tus avances |
+| Con avances enviados | Tu supervisor está revisando tus avances |
+| Con credencial, página privada | Publica tu SkillPass |
+| Con credencial, página pública | Comparte tu SkillPass |
 
-Público: `/` (landing), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`, `/help`.
+**Explorar retos** (`/challenges`): tarjetas ordenadas por compatibilidad (de 0 a 100, en un hexágono), con duración, horas, modalidad y compensación. Buscar y filtrar está plegado y aparece cuando hay suficientes retos.
 
-## Paso 1 · Inicio y registro
+**El reto** (`/challenges/[id]`): problema, objetivo, entregables con sus fechas, competencias y condiciones (compensación, propiedad intelectual, confidencialidad, publicación). A un lado, qué tan compatible es y por qué: son reglas fijas, no inteligencia artificial. «Postularme» pide un texto de 20 a 2,000 caracteres. «Compartir por WhatsApp» manda el enlace.
 
-- **Landing** (`/`): «Demuestra lo que sabes hacer.» / «SkillPass convierte proyectos reales en experiencia profesional verificada.» (en inglés: «Prove what you can do.» / «SkillPass turns real-world projects into verified professional experience.»), CTAs «Explorar SkillPass» y «Ver demo», cómo funciona (reto → evidencia → validación → verificado → oportunidad), «¿Por qué SkillPass?» (autodeclarado vs aplicado verificado), lo que no es, principios (trabajo justo, privacidad, IP), modelo de colaboración (universidades, empresas y programas; el estudiante no es quien paga).
-- **Registro** (`/signup`): tipo de cuenta Estudiante / Empresa / Universidad (supervisor sólo por invitación de una organización verificada: el invitado elige «Empresa», o «Universidad» si lo invitó una institución, usa el correo invitado y **acepta** la invitación que ve en el onboarding o en su tablero; también puede rechazarla, y un miembro puede salir desde Mi organización; admin nunca). Supabase Auth con confirmación de correo → pantalla «Revisa tu correo» (`/signup/check-email`: correo usado, pasos, reenvío) → enlace del correo, válido en cualquier dispositivo → `/auth/callback` → onboarding. Un inicio de sesión con el correo sin confirmar vuelve a esa pantalla; un enlace vencido o usado lleva a `/login` con explicación.
-- **Recuperar contraseña** (`/forgot-password`): la respuesta es la misma exista o no la cuenta («Si hay una cuenta con ese correo, te llegará un enlace en unos minutos.»), y debajo dice qué revisar si no llega y ofrece crear una cuenta, para que nadie se quede esperando un correo que no va a salir.
-- **Onboarding** (`/onboarding`): estudiante (universidad opcional con explicación de qué verá, carrera, semestre, intereses ≤ 6, habilidades declaradas, disponibilidad, opt-in a Talento verificado); empresa/universidad (organización que queda «Pendiente de verificación»; la empresa debe indicar su **sitio web** completo con `https://` y sin `@` (el navegador lo comprueba y la regla aparece bajo el campo) y la universidad puede omitirlo, regla que también aplica al guardar «Mi organización»); personal invitado (nombre y puesto).
+**El espacio del reto** (`/workspace/[id]`), cuatro pestañas:
 
-## Doble factor (admin y supervisores)
+- **Resumen**: lo que sigue, entregables, cifras, equipo y actividad. Cada estudiante ve sus propias validaciones y sólo la evidencia ya enviada de sus compañeros.
+- **Avances**: sus horas y las evidencias del equipo. Arriba, lo que falta por enviar.
+- **Tareas**: Por hacer / En progreso / Hecha, con «Empezar», «Terminar» y «Reabrir».
+- **Resultados**: lo que respondió la empresa y las competencias evaluadas.
 
-`/mfa`: con la verificación en dos pasos activa (producción), admins y supervisores pasan por aquí al entrar. La primera vez configuran una app de autenticación (QR y clave para escribir a mano, luego un código de 6 dígitos); después sólo escriben el código. Quien revise una validación sin ese paso ve un aviso con el enlace **Verificar ahora** en lugar del formulario. La demo no lo pide.
+**Registrar avance** es un solo formulario: en qué trabajó (una tarea o «Otra tarea…»), qué hizo, horas, fecha y qué lo respalda (foto o archivo, enlace, o «Ya lo subí»). En «Más detalles»: entregable, competencias, permitir mostrarla en su página y terminar la tarea. **Guardar y enviar** lo manda al supervisor; **Guardar borrador** lo deja para juntarlo con otros. Si un paso falla, los anteriores se deshacen para no dejar registros a medias (`logProgress`, en `src/actions/workspace.ts`).
 
-## Paso 2 · Perfil de talento
+Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni duplicados, desde 14 días antes del inicio del reto. De los archivos: PDF, imágenes, Office, CSV, TXT o ZIP, revisados por su contenido; una foto de más de 4 MB se reduce sola en el dispositivo.
 
-`/profile`: tarjeta de identidad, mini SkillPass (VATH, proyectos, competencias verificadas), **Competencias verificadas** (con nivel y etiqueta de rúbrica) separadas de **Habilidades declaradas** (sólo las aún no verificadas), intereses, retos con estado y resumen VATH. `?edit=1` abre el formulario. Al final, «Tus datos y tu cuenta» (para todos los roles): «Ver y descargar mis datos» (`/profile/data`: todo lo que SkillPass guarda de la persona, en palabras y en su idioma, para guardarlo como PDF; el JSON es la opción para otros sistemas) y «Eliminar mi cuenta», que antes de pedir la contraseña dice qué pasará (credenciales que se revocan, retos y postulaciones que se dejan, organizaciones, lo que se conserva) o qué lo impide. Bajo «Universidad» se ve el estado de la vinculación: verificada (por correo institucional o por la universidad), solicitud pendiente (no cuenta en la analítica de la universidad ni se muestra en el SkillPass público), no aprobada o retirada por la universidad.
+**Mi SkillPass** (`/my-skillpass`): arriba, su página (pública o privada), sus totales, su panal y «Compartir por WhatsApp». Publicarla pregunta antes y dice qué se verá. Pestañas:
 
-## Paso 3 · Retos y matching
+- **Credenciales**: la tarjeta con QR y tres acciones: **Compartir** (WhatsApp, LinkedIn, copiar enlace, archivo Open Badge), **Descargar PDF** (sólo esa credencial, en una hoja) y **Ver en línea**. «Ocultar» desactiva su verificación pública. Las horas de un reto en curso se ven en «En camino a tu próxima credencial».
+- **Competencias**: verificadas, en desarrollo y las que declara.
+- **Privacidad**: publicar la página, mostrar universidad y carrera, aparecer en Talento verificado.
 
-- `/challenges` (estudiante): tarjetas con anillo de compatibilidad, empresa verificada, VATH estimadas, duración, lugares, filtros por texto/industria/modalidad/competencia.
-- `/challenges/[id]`: problema, objetivo, competencias requeridas, entregables, condiciones, compensación, IP, confidencialidad, publicación; panel **¿Por qué esta compatibilidad?** con desglose de reglas; aplicación con motivación (20–2000 caracteres).
-- Empresa: `/challenges/new` y `/edit` (formulario por secciones con alerta de trabajo justo), pestañas Candidatos (preseleccionar/aceptar/no seleccionar con nota), Equipo e **Historial de decisiones**; control de ciclo de vida con transiciones permitidas.
-- **Borrador y publicación**: un borrador se guarda con sólo nombre, problema y objetivo («Guardar borrador»). Para publicarlo necesita resumen, descripción, industria, ubicación (salvo modalidad remota), condiciones de participación, al menos una competencia y un entregable, supervisor y fechas de inicio y fin. En un borrador, el formulario lo avisa arriba («Puedes guardar el borrador incompleto…»), marca esos campos y secciones con «(necesario para publicar)» y lista en la barra inferior lo que falta («Para publicar, completa: …»; en el celular, «Faltan N datos para publicar»); «Publicar y abrir convocatoria» (al crear, con la organización verificada) queda deshabilitado mientras falte algo. En `/challenges/[id]`, el panel **Ciclo de vida** muestra la lista («Para publicar, completa:» en un borrador; «Para abrir la convocatoria, completa:» en un reto publicado o en curso sin convocatoria) y deshabilita «Mover a: Convocatoria abierta» y, en un borrador, «Mover a: Publicado» (archivar, iniciar o cerrar la convocatoria siguen disponibles). Si «Publicar y abrir convocatoria» guarda el borrador pero la base rechaza la publicación, la página del reto explica por qué. Al editar un reto que ya no es borrador, esos campos son obligatorios (*), la barra inferior muestra «Al reto le falta: …» y «Guardar cambios» se deshabilita hasta completarlo. La base de datos aplica la misma regla y responde «Al reto le falta: <primer faltante> (necesario para publicarlo o mantenerlo publicado).» ([DATABASE](DATABASE.md#reglas-para-publicar-un-reto)).
+**Constancia de horas** (`/my-skillpass/constancia`): muestra lo que dirá y se emite con un botón.
 
-## Paso 4 · Workspace
+**Mi perfil** (`/profile`): cómo se presenta, lo que sabe hacer, sus intereses y «Tus datos y tu cuenta» (para todos los roles): «Ver y descargar mis datos» y «Eliminar mi cuenta», que antes de pedir la contraseña dice qué pasará o qué lo impide. También se ve el estado de la vinculación con su universidad.
 
-`/workspace/[id]`: pestañas Resumen (avance, hitos por entregable, actividad reciente: cada estudiante ve sus propias validaciones y sólo la evidencia ya enviada de sus compañeros), Tareas (crear, asignar, estados), Evidencias (la de los compañeros aparece como «Enviada»: el resultado y los comentarios de la revisión sólo los ven su autor y quienes revisan), VATH, Equipo y Validación. Revisores ven una vista de supervisión con acceso a la bandeja.
+## Empresa
 
-## Paso 5 · Evidencias y VATH
+**Inicio**: «Lo que sigue» (avances por revisar, candidatos, primer reto o «Todo al día»), cuatro cifras, sus retos, quién la está esperando y quién ya trabajó con ella. Una empresa que empieza ve además «Primeros pasos» hasta crear su primer reto.
 
-- **Evidencia**: archivo (PDF, imágenes, Office, CSV, TXT, ZIP; verificado por contenido) o enlace https; **Tarea relacionada** siempre obligatoria y **Entregable relacionado** obligatorio cuando el reto tiene entregables (si no tiene, esa lista no aparece). Ambas listas empiezan en «Selecciona…» y la evidencia no se guarda sin elegirlas; al elegir la tarea se llena su entregable. Si el reto aún no tiene tareas, el diálogo no muestra el formulario: pide crear primero la tarea y enlaza a la pestaña Tareas («Ir a Tareas»). Competencias que demuestra (opcionales); versión nueva sobre una anterior («Subir nueva versión» propone la tarea y el entregable de la anterior si siguen existiendo); «permitir mostrarla en mi SkillPass público» sólo si el reto lo permite. El servidor y la base de datos exigen lo mismo («Completa «Tarea relacionada».»).
-- **VATH**: fecha, actividad, horas (0.25 h), descripción y evidencias vinculadas obligatorias; reglas visibles (≤ 16 h/día, sin fechas futuras ni duplicados).
-- **Enviar a validación**: resumen de lo que se enviará al supervisor; tras enviar, los registros quedan «En validación».
+**Crear un reto** (`/challenges/new`), en tres pasos: **El reto → El trabajo → Fechas y condiciones**. Puede empezar con uno de seis ejemplos completos (tablero de ventas, mejorar un proceso, escuchar a los clientes, redes y contenido, ordenar el inventario, automatizar una tarea; `src/lib/challenge-templates.ts`), que llenan qué hará el estudiante, competencias, entregables y horas.
 
-## Paso 6 · Validación del supervisor
+- «Guardar borrador» funciona desde el primer paso, con nombre, problema y objetivo.
+- «Publicar» aparece al final, si la empresa está verificada. Si falta algo, el formulario lo dice con las mismas palabras de sus campos y regresa a ese paso.
+- Publicar exige: qué va a hacer el estudiante, industria, ubicación (salvo los remotos), forma de trabajo, al menos una competencia y un entregable, supervisor y fechas. Si el resumen queda vacío se usa el objetivo. La base de datos aplica la misma regla ([DATABASE](DATABASE.md#reglas-para-publicar-un-reto)).
+- Trabajo justo: sin compensación, 60 horas como máximo.
 
-`/validations` (bandeja) → `/validations/[id]`:
-1. Evidencias: aprobar / solicitar cambios / rechazar (comentario obligatorio salvo aprobar).
-2. Horas VATH: verificar / ajustar (horas verificadas < declaradas) / rechazar, con comentario obligatorio al ajustar o rechazar; «verificar todas».
-3. Competencias: rúbrica 1–5 por competencia del reto («nivel 3+ convierte la competencia en verificada»), nivel previo visible.
-4. Retroalimentación y **emitir credencial** (marca la participación como completada).
-Al completar: mensaje de éxito con el código de credencial y bitácora de decisiones.
+**La página del reto** tiene Resumen, Candidatos, Equipo e Historial de decisiones. **Estado del reto** dice en qué va y ofrece lo que se puede hacer después con verbos: «Abrir la convocatoria», «Empezar el trabajo», «Pasar a evaluación final», «Terminar el reto», «Archivar». En un borrador, «Para publicarlo falta:» lista lo pendiente. En **Candidatos**, cada quien llega con su compatibilidad explicada: «Preseleccionar», «Aceptar y asignar» o «No seleccionar».
 
-## Paso 7 · SkillPass y credencial verificable
+**Talento verificado** (`/talent`): estudiantes que aceptaron aparecer, en orden alfabético, separando lo comprobado por una empresa de lo que declaran. Sólo para empresas verificadas. Sin puntajes ni datos sensibles. Desde un perfil se le invita a un reto.
 
-- `/my-skillpass`: totales (VATH en credenciales, VATH verificadas, proyectos, competencias), pestañas Credenciales (tarjeta negra/dorada con QR, ID, emisión, validador, competencias), Competencias verificadas, En progreso y Privacidad (SkillPass público, mostrar universidad/carrera, verificación por credencial, evidencia pública).
-- Acciones: Ver en línea, Copiar enlace, Compartir (nativo), Descargar/Imprimir PDF (sólo esa credencial, en una hoja y con su fondo).
-- `/verify/[código]` (público): estado (válida / revocada / no encontrada), titular, proyecto, organización, periodo, VATH, competencias, validador (en credenciales confidenciales: «Proyecto confidencial», industria y «Responsable de la empresa (confidencial)», sin empresa, fechas ni modalidad), cómo se verificó, aviso de no certificación oficial, QR que apunta a la misma URL.
-- `/skillpass/[slug]` (público, opt-in): experiencia verificada, proyectos, competencias y evidencia publicada.
-- `/my-skillpass/constancia`: vista previa de la constancia de horas (nombre, universidad, cada credencial que incluirá con sus horas, total y avance de la meta), botón **Emitir constancia** y lista de las ya emitidas. Al emitir lleva a la constancia.
-- `/verify/CST-…` (público): estado (vigente / desactualizada / revocada), logo, código, fecha, «SkillPass hace constar que…», carrera, semestre y universidad, total de horas, avance de la meta, QR, tabla de proyectos (en teléfono, un bloque por proyecto) con el estado actual de cada credencial, cómo se verificó y aviso de no certificación oficial. Copiar enlace y Descargar/Imprimir PDF.
+**Mi organización** (`/organization`): primero el equipo (invitar, «Cambiar rol», quitar, «Salir del equipo»), después los datos públicos. Sólo un responsable nombra o cambia a otro responsable, y nadie cambia su propio rol.
 
-## Paso 8 · Panel empresa
+## Supervisor
 
-`/dashboard` (empresa/supervisor): retos activos, candidatos, validaciones pendientes, evidencias por revisar, retos terminados, credenciales emitidas, accesos rápidos y aviso si la organización no está verificada. `/talent`: talento verificado (sólo estudiantes con opt-in, sólo para empresas verificadas, orden alfabético por defecto, filtros por evidencia, sin atributos sensibles) e invitación a aplicar. `/organization` (Mi organización): datos de la organización y su equipo; responsables y gestores invitan, cambian el rol («Cambiar rol», con lo que puede hacer cada uno) y quitan miembros; sólo un responsable nombra o cambia a otro responsable, y nadie cambia su propio rol.
+**Validaciones** (`/validations`): lo pendiente arriba y «Ya revisadas» abajo. Cada avance (`/validations/[id]`) se resuelve en una pantalla:
 
-## Paso 9 · Panel universidad
+1. **Su trabajo**: abre la evidencia. Todo viene marcado como correcto; sólo se cambia lo que no lo sea.
+2. **Sus horas**: «Correctas», «Ajustar» (a menos) o «Rechazar». Ajustar, rechazar o pedir cambios exige explicar por qué.
+3. **Sus competencias**: del 1 al 5, sólo lo que vio. Desde el 3 quedan verificadas.
+4. **Para terminar**: un comentario y «¿Ya terminó el reto?». Con «Todavía no» confirma el avance; con «Sí: terminar y emitir su credencial» la emite (requiere horas confirmadas y al menos una competencia evaluada).
 
-`/dashboard` (universidad): estudiantes participando, VATH verificadas, competencias verificadas, credenciales; gráficas de VATH por carrera, competencias más verificadas, empresas aliadas en retos y participación por mes (un solo tono dorado, tooltips, **ver como tabla**); tabla por estudiante y exportación CSV. Todo calculado con registros reales (consultas agregadas con RLS), sólo de estudiantes con vinculación verificada. Arriba, **Solicitudes de estudiantes**: quienes eligieron la institución sin correo institucional, con nombre, correo (y si falta confirmarlo), carrera y semestre, y los botones **Aprobar** / **Rechazar**; debajo, plegada, la lista **Rechazados o retirados** de quienes siguen eligiendo la institución, con **Aprobar** por si fue un error; en la tabla de estudiantes, **Quitar** (con confirmación). En `/organization`, dueños y managers registran los **dominios de correo institucional** que vinculan al instante.
+Cada decisión queda en una bitácora que no se edita.
 
-`/pilot` (universidad, «Avance del piloto»): **Embudo del piloto** (vinculados → perfil completo → postularon → participan → horas verificadas → credencial → constancia, con porcentaje), **Requiere atención** (cada pendiente con su número; enlaza a las solicitudes), **Meta de horas por estudiante** (alcanzaron, en camino, sin horas; las personas responsables la fijan o la quitan), **Últimas 12 semanas** (horas verificadas y postulaciones por semana, con vista de tabla) y **Estudiantes** (estado, horas, avance de la meta, credenciales, aviso «Sin horas nuevas en 14 días» y enlace a su constancia). Exportar CSV.
+## Universidad
 
-## Admin · Talent OS
+**Inicio**: «Lo que sigue» (solicitudes por aprobar, invitar al grupo, quién dejó de registrar horas, qué espera a la empresa), cuatro cifras, a qué conviene darle seguimiento, solicitudes de estudiantes y reportes (horas por carrera, competencias, tendencia, empresas). «Descargar para Excel» baja el detalle.
 
-`/dashboard` (admin) con métricas del ecosistema, organizaciones por verificar, incidentes y bitácora reciente; `/admin/[sección]` con búsqueda, filtros por estado, paginación y acciones (cambiar rol, verificar/rechazar organización, revocar credencial con motivo, crear/editar competencias, gestionar incidentes).
+**Avance del grupo** (`/pilot`): hasta dónde ha llegado el grupo (del registro a la constancia), horas por semana, meta de horas y la tabla de estudiantes con su estado, sus horas, sus credenciales, «Sin horas nuevas en 14 días» y su constancia.
 
-`/admin/errors` («Errores»): resumen (abiertos, ocurrencias en 24 h, nuevos en 7 días, última falla), ocurrencias por hora de las últimas 24 h (con vista de tabla), búsqueda por texto o por la «ref» de una página de error, filtros Abiertos / Resueltos / Todos y, por grupo, fuente (Página, API, Acción, Base de datos, Navegador), tipo, ruta, mensaje, cuántas veces y cuándo, «Volvió a ocurrir», detalle (ref, ruta, versión, navegador, pila) y Marcar como resuelto / Reabrir; arriba, «Marcar todos como resueltos». El resumen del admin muestra un aviso con los errores abiertos y enlace a la página.
+**Mi organización**: primero **Invita a tus estudiantes** (enlace, QR y WhatsApp; aprobación automática opcional), después el equipo, los correos institucionales que vinculan al instante y los datos públicos.
+
+Todo se calcula con registros reales y sólo con estudiantes de vinculación verificada. La universidad nunca ve evidencias ni registros de horas uno por uno.
+
+## Administración (AINDEV)
+
+**Resumen**: primero lo que espera a AINDEV (organizaciones por verificar, incidentes, errores), después las cifras y la bitácora reciente. Verificar, rechazar o quitar la verificación pregunta antes y dice qué pasará.
+
+`/admin/[sección]`: búsqueda, estados, páginas y acciones (cambiar rol, revocar una credencial con motivo, editar competencias, atender incidentes). La bitácora se lee en palabras («Estado: Borrador → Convocatoria abierta»). `/admin/errors` agrupa las fallas, las busca por la «ref» que vio la persona y las marca como resueltas.
+
+## Páginas públicas
+
+- **Credencial** (`/verify/[código]`): primero el veredicto (válida, revocada o no encontrada), luego la credencial y una frase que cuenta qué se hizo y quién lo confirmó. En las confidenciales no salen empresa, fechas ni supervisor.
+- **SkillPass** (`/skillpass/[slug]`, sólo si la persona lo publica): su panal, sus cifras y sus proyectos.
+- **Constancia** (`/verify/CST-…`): vigente, desactualizada o revocada, con cada credencial que la respalda.
+
+Las tres se imprimen o se guardan como PDF en una hoja, con su fondo, su QR y sin movimiento a medias; con varios proyectos, ninguno se corta entre hojas.
 
 ## Ayuda y soporte
 
-`/help` (público): «Ayuda», accesos rápidos (cada rol, Preguntas frecuentes, Soporte), **Guías por rol** (Estudiantes, Empresas, Supervisores, Universidades): cada una plegable, con «Primeros pasos» numerados (qué hacer, por qué y un enlace a la página donde se hace) y «Bueno saber»; con sesión, la del propio rol va primero, abierta y marcada «Tu cuenta». Un enlace a `/help#company` o `/help#faq-vath` abre esa guía o pregunta. **Preguntas frecuentes** en cuatro grupos plegables y la tarjeta **¿No encontraste lo que buscabas?**: soporte@aindev.com.mx, «Escribir a soporte» (correo con asunto), «Copiar dirección», qué contarnos, el aviso de que nunca pedimos contraseñas ni códigos y cuándo usar «Reportar un problema».
+`/help`: guías por rol (con sesión, la propia va primero y abierta), preguntas frecuentes y cómo escribir a soporte@aindev.com.mx. Un enlace como `/help#company` o `/help#faq-vath` abre esa parte. Se llega desde el menú, el pie público, el inicio de sesión y las páginas de error. «Reportar un problema» está en el espacio del reto y en Mi SkillPass → Privacidad.
 
-Accesos: «Ayuda» en la navegación de estudiantes, empresas, supervisores y universidades; «Ayuda y soporte» en el menú de usuario; «Ayuda» y la dirección de soporte en el pie público; «¿Problemas para entrar? Ver ayuda» en el inicio de sesión; la dirección en «Revisa tu correo» y en la verificación en dos pasos; en la página de error, «¿Sigue pasando? Escríbenos a …» con la «ref» en el asunto; «¿No encuentras lo que buscas? Ver ayuda» en la página no encontrada. En los tableros de empresa, supervisor y universidad, la tarjeta **Primeros pasos como {rol}** (los tres primeros pasos de su guía y «Ver la guía completa»), que se oculta con «Ocultar»; en el del estudiante, «¿Dudas? Ver la guía para estudiantes» junto a su progreso.
+## Estados vacíos, errores y avisos
 
-## Estados vacíos, errores y feedback
+- Cada pantalla vacía explica qué aparecerá ahí y ofrece el siguiente paso.
+- Los errores salen junto al campo, con el nombre que se lee en pantalla, y la pantalla se desplaza hasta ahí.
+- **Nada de lo escrito se pierde**: un formulario rechazado se queda como estaba. Sin conexión, tras una actualización o con un archivo demasiado grande, el mensaje lo explica.
+- Cuando el formulario o el renglón desaparece con la respuesta, la confirmación sale abajo, sobre la página.
+- **Antes de borrar, quitar, publicar o verificar** se pregunta y se dice qué pasará.
+- Las notificaciones (`/notifications`) también llegan por correo, salvo a quien los desactive.
 
-- Estados vacíos con explicación y siguiente acción.
-- Errores traducidos por campo/clave; `error.tsx` y `global-error.tsx` con reintento; `not-found.tsx` de marca.
-- Mensajes de éxito con `aria-live`; botones con estado de envío; redirecciones con `?done=1` / `?submitted=1` para no perder la confirmación.
-- **Avisos sobre la página**: cuando el formulario, el cuadro o el renglón desaparece con la respuesta, la confirmación sale abajo, sobre la página (9 s; se detiene al señalarla y se puede cerrar). Ahí mismo se explica por qué se rechazó un botón de un solo clic.
-- **Nada de lo escrito se pierde**: un formulario rechazado se queda como estaba y la pantalla se desplaza hasta el mensaje. Sin conexión: «No pudimos conectar con SkillPass…»; tras un despliegue: «SkillPass se actualizó mientras tenías esta página abierta…»; una foto de más de 4 MB se reduce sola en el dispositivo y se dice cuánto; otro archivo así de grande se explica al elegirlo.
-- **Antes de borrar o quitar** (tarea, registro de horas, borrador de evidencia, miembro del equipo, estudiante, postulación, enlace de registro) se pregunta y se dice qué pasará.
-- Notificaciones en la campana y en `/notifications` (aplicación recibida/decidida, asignación, validación solicitada/completada, credencial emitida/revocada, invitaciones).
+## Accesibilidad y teléfono
 
-## Accesibilidad y responsive
-
-Skip link, foco visible dorado, etiquetas en todos los controles, roles ARIA en grupos segmentados y rúbrica, diálogos nativos (un formulario largo se desplaza dentro del diálogo, con una sola barra), contraste AA, movimiento reducido. Tablas anchas con desplazamiento propio, por tacto, rueda o teclado; en el teléfono, las horas VATH se ven como lista. Todas las pantallas de cada rol probadas en un Pixel 7 sin desplazamiento horizontal, y el menú móvil (prueba E2E).
+Enlace para saltar al contenido, foco visible, etiquetas en todos los controles, diálogos nativos, contraste AA y movimiento reducido. Una revisión con axe-core (WCAG 2.2 AA) sobre 50 pantallas no encontró problemas. Las tablas anchas se desplazan dentro de su marco y las 69 pantallas revisadas caben en un teléfono de 390 px sin desplazamiento horizontal.

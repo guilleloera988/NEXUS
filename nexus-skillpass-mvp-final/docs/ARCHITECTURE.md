@@ -99,14 +99,16 @@ useFormAction(serverAction)   →  runAction()  →  zod.parse()  →  write('sp
 
 ## 6. UI, accesibilidad e i18n
 
-- Diseño: barra lateral negra con estado activo dorado, contenido claro, botones primarios con degradado dorado metálico (marca SkillPass), tipografía Plus Jakarta Sans.
+- Diseño: el lenguaje del sitio de AINDEV (negro, blanco y oro `#e3c84f`, panal, hexágonos, cortes en ángulo). Títulos en Saira y textos en Golos, servidas desde `src/app/fonts/` (licencia OFL). Colores, componentes, movimiento e impresión están en `src/app/globals.css`; las piezas, en `src/components/ui/`.
+- Navegación: menú lateral en computadora; barra inferior con cuatro destinos y «Menú» en el teléfono (`src/components/shell/nav.ts`). Los cambios de pantalla usan *View Transitions*: el menú se queda y el contenido se funde.
+- Simplicidad: `src/lib/next-step.ts` decide el siguiente paso de cada rol; `useSteps` (`src/components/ui/steps.ts`) divide los formularios largos y regresa al paso de un campo rechazado; `logProgress` (`src/actions/workspace.ts`) guarda tarea, evidencia y horas de una vez y deshace lo anterior si algo falla; `src/lib/challenge-templates.ts` guarda los seis ejemplos de reto.
 - Gráficas propias en HTML/SVG (barras horizontales y columnas, un solo tono dorado, tooltips por hover/foco y vista de tabla alternativa).
 - Accesibilidad: *skip link*, foco visible, etiquetas en todos los campos, `aria-live` para resultados, diálogos `<dialog>` nativos, contraste AA, `prefers-reduced-motion`.
 - i18n: español por defecto, inglés vía cookie `sp_locale` o `Accept-Language`. `Messages` se deriva del diccionario español, así que una clave faltante en inglés es un error de compilación; las pruebas verifican paridad, placeholders y que cada error SQL tenga traducción.
 
 ## 7. Demo guiada
 
-`GUIDE_STEPS` (9 pasos con persona y ruta) + componente flotante `GuidedDemo` (sólo cliente; progreso en `localStorage`). Al avanzar a un paso de otra persona envía `switchPersona`, que conserva el mismo escenario.
+`GUIDE_STEPS` (7 pasos con persona y ruta) + `GuidedDemo`, una franja bajo la barra de la demo que no tapa la página (sólo cliente; progreso en `localStorage`). Al avanzar a un paso de otra persona envía `switchPersona`, que conserva el mismo escenario. En modo `supabase` el escenario es uno para todos: al entrar por `/demo`, la app pide a `sp_demo_restart` que lo deje como nuevo si hace falta ([DEPLOYMENT §8](DEPLOYMENT.md#8-despliegue-actual--demo-pública)).
 
 ## 8. Decisiones relevantes
 

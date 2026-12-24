@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDate, formatHours, formatPeriod, formatRelative, initials, localToday, mexicoToday } from '@/lib/format';
+import { breakable, formatBytes, formatDate, formatHours, formatPeriod, formatRelative, headline, initials, localToday, mexicoToday } from '@/lib/format';
 
 describe('formatting', () => {
   it('formats calendar dates without timezone drift', () => {
@@ -41,9 +41,28 @@ describe('formatting', () => {
     expect(initials('Dra. Elena Vázquez')).toBe('EV');
     expect(initials('María Torres')).toBe('MT');
   });
+  it('titles a progress entry with its first sentence, cut at a word', () => {
+    expect(headline('Entrevisté a tres vendedores. Anoté sus quejas.')).toBe('Entrevisté a tres vendedores');
+    expect(headline('  Medí   el tiempo\nde respuesta  ')).toBe('Medí el tiempo de respuesta');
+    expect(headline('¿Qué pide el cliente? Lo pregunté.')).toBe('¿Qué pide el cliente?');
+    const long = headline('Revisé los correos de los últimos tres meses y clasifiqué cada solicitud según el producto y el tiempo que tardamos en contestar');
+    expect(long.length).toBeLessThanOrEqual(91);
+    expect(long).toMatch(/ [a-zé]+…$/);
+  });
   it('formats file sizes', () => {
     expect(formatBytes(0)).toBe('');
     expect(formatBytes(2048)).toBe('2 KB');
     expect(formatBytes(3 * 1024 * 1024)).toBe('3.0 MB');
+  });
+});
+
+describe('breakable', () => {
+  const shown = (text: string) => breakable(text).replaceAll('\u00ad', '-');
+  it('says where a long word may break, in both languages, and leaves the short ones whole', () => {
+    expect(shown('Comunicación')).toBe('Comu-ni-ca-ción');
+    expect(shown('Communication')).toBe('Commu-ni-ca-tion');
+    expect(shown('Automatización de procesos')).toBe('Auto-ma-ti-za-ción de procesos');
+    expect(shown('Business Intelligence')).toBe('Business Intelli-gence');
+    expect(shown('Análisis de datos')).toBe('Análisis de datos');
   });
 });

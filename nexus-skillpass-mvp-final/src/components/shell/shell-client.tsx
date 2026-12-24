@@ -5,10 +5,11 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Activity, AlertTriangle, Award, Bell, BookOpen, Briefcase, Building2, ChartColumn, CheckCircle2, ChevronDown, Home, LifeBuoy, List, LogOut, Menu,
-  Plus, Shield, Target, User, Users, X,
+  Activity, AlertTriangle, Award, Bell, BookOpen, Briefcase, Building2, ChartColumn, CheckCircle2, ChevronsUpDown, Home, Languages, LifeBuoy, List, LogOut, Menu,
+  Shield, Target, User, Users, X,
 } from 'lucide-react';
 import { logout } from '@/actions/auth';
+import { setLocale } from '@/actions/locale';
 import { BrandLink } from '@/components/ui/brand';
 import { Avatar } from '@/components/ui/primitives';
 import { QuickForm } from '@/components/ui/quick-form';
@@ -16,7 +17,7 @@ import { useI18n } from '@/lib/i18n/client';
 import type { NavIcon, NavItem } from './nav';
 
 const ICONS: Record<NavIcon, typeof Home> = {
-  home: Home, target: Target, plus: Plus, user: User, badge: Award, check: CheckCircle2, users: Users, building: Building2, bell: Bell,
+  home: Home, target: Target, user: User, badge: Award, check: CheckCircle2, users: Users, building: Building2, bell: Bell,
   chart: ChartColumn, shield: Shield, list: List, award: Award, alert: AlertTriangle, book: BookOpen, briefcase: Briefcase, activity: Activity, help: LifeBuoy,
 };
 
@@ -40,22 +41,24 @@ function useActiveHref(items: NavItem[]) {
   return best.href;
 }
 
+/** Navigations that change the content of the page: the menu stays put and the content fades (globals.css). */
+export const MOVE = ['navegar'];
+
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const activeHref = useActiveHref(items);
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-0.5">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active = item.href === activeHref;
         return (
           <li key={item.href}>
-            <Link href={item.href} onClick={onNavigate} aria-current={active ? 'page' : undefined}
-              className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active
-                ? 'bg-gradient-to-r from-gold-300 to-gold-500 text-ink-950 shadow-[0_8px_20px_-12px_rgba(226,177,59,0.9)]'
-                : 'text-ink-300 hover:bg-white/5 hover:text-white'}`}>
+            <Link href={item.href} transitionTypes={MOVE} onClick={onNavigate} aria-current={active ? 'page' : undefined}
+              className={`relative flex min-h-11 items-center gap-3 rounded-[4px] px-3 text-[15px] transition-colors ${active ? 'bg-ink-800 font-bold text-gold-400' : 'font-semibold text-ink-300 hover:bg-ink-900 hover:text-white'}`}>
+              {active && <span className="absolute inset-y-2 left-0 w-[3px] bg-gold-400" aria-hidden />}
               <Icon className="size-[18px] shrink-0" aria-hidden />
               <span className="flex-1 truncate">{item.label}</span>
-              {item.badge ? <span className={`rounded-full px-2 text-[11px] font-bold ${active ? 'bg-ink-950 text-gold-300' : 'bg-gold-500 text-ink-950'}`}>{item.badge}</span> : null}
+              {item.badge ? <span className="figure rounded-[3px] bg-gold-400 px-1.5 text-xs leading-5 text-ink-950">{item.badge}</span> : null}
             </Link>
           </li>
         );
@@ -64,18 +67,57 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
   );
 }
 
+function Menus({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+  const secondary = items.filter((item) => item.secondary);
+  return (
+    <>
+      <NavList items={items.filter((item) => !item.secondary)} onNavigate={onNavigate} />
+      {secondary.length > 0 && <div className="mt-auto border-t border-ink-800 pt-3"><NavList items={secondary} onNavigate={onNavigate} /></div>}
+    </>
+  );
+}
+
 export function Sidebar({ items, footer }: { items: NavItem[]; footer: React.ReactNode }) {
   const { t } = useI18n();
   return (
-    <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-ink-950 lg:flex">
-      <div className="grid-bg flex h-16 items-center px-5"><BrandLink tone="light" href="/dashboard" /></div>
-      <nav aria-label={t.nav.mainNav} className="flex-1 overflow-y-auto px-3 py-4"><NavList items={items} /></nav>
-      <div className="border-t border-white/10 p-4">{footer}</div>
+    <aside style={{ viewTransitionName: 'menu' }} className="negra no-print fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-ink-950 lg:flex">
+      <div className="flex h-18 shrink-0 items-center px-5"><BrandLink tone="light" href="/dashboard" /></div>
+      <nav aria-label={t.nav.mainNav} className="flex flex-1 flex-col overflow-y-auto px-3 py-3"><Menus items={items} /></nav>
+      <div className="border-t border-ink-800 p-2">{footer}</div>
     </aside>
   );
 }
 
-export function MobileNav({ items, footer }: { items: NavItem[]; footer: React.ReactNode }) {
+/** On phones the places one goes to most are always under the thumb; the rest, in the menu. */
+export function BottomNav({ items, footer }: { items: NavItem[]; footer: React.ReactNode }) {
+  const { t } = useI18n();
+  const activeHref = useActiveHref(items);
+  const main = items.filter((item) => item.short).slice(0, 4);
+  return (
+    <div style={{ viewTransitionName: 'menu-inferior' }} className="negra no-print fixed inset-x-0 bottom-0 z-30 border-t border-ink-800 bg-ink-950 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label={t.nav.quickNav} className="mx-auto grid max-w-lg grid-cols-5">
+        {main.map((item) => {
+          const Icon = ICONS[item.icon];
+          const active = item.href === activeHref;
+          return (
+            <Link key={item.href} href={item.href} transitionTypes={MOVE} aria-current={active ? 'page' : undefined}
+              className={`relative flex min-h-15 flex-col items-center justify-center gap-1 text-xs font-semibold ${active ? 'text-gold-400' : 'text-ink-300'}`}>
+              {active && <span className="absolute inset-x-4 top-0 h-[3px] bg-gold-400" aria-hidden />}
+              <span className="relative">
+                <Icon className="size-5" aria-hidden />
+                {item.badge ? <span className="figure absolute -right-3 -top-1.5 rounded-[3px] bg-gold-400 px-1 text-[11px] leading-4 text-ink-950">{item.badge}</span> : null}
+              </span>
+              {item.short}
+            </Link>
+          );
+        })}
+        <MobileNav items={items} footer={footer} />
+      </nav>
+    </div>
+  );
+}
+
+function MobileNav({ items, footer }: { items: NavItem[]; footer: React.ReactNode }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -112,29 +154,31 @@ export function MobileNav({ items, footer }: { items: NavItem[]; footer: React.R
   }, [open]);
 
   return (
-    <div className="lg:hidden">
-      <button ref={triggerRef} type="button" onClick={() => setOpen(true)} className="btn-ghost px-2.5" aria-label={t.nav.openMenu} aria-expanded={open} aria-controls="mobile-nav">
-        <Menu className="size-5" aria-hidden />
+    <>
+      <button ref={triggerRef} type="button" onClick={() => setOpen(true)} aria-label={t.nav.openMenu} aria-expanded={open} aria-controls="mobile-nav"
+        className="flex min-h-15 flex-col items-center justify-center gap-1 text-xs font-semibold text-ink-300">
+        <Menu className="size-5" aria-hidden /> {t.nav.short.menu}
       </button>
-      {/* In the body, not here: the header's blur (backdrop-filter) would keep a fixed layer inside the header, 64 pixels high. */}
+      {/* In the body: a fixed layer stays inside an ancestor with a filter or a transition of its own. */}
       {open && createPortal(
         <div className="no-print fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t.nav.mainNav}>
-          <button type="button" tabIndex={-1} className="absolute inset-0 bg-ink-950/60 backdrop-blur-[2px]" aria-label={t.nav.closeMenu} onClick={() => setOpen(false)} />
-          <div ref={panelRef} id="mobile-nav" className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-ink-950 shadow-2xl">
-            <div className="flex h-16 items-center justify-between px-4">
+          <button type="button" tabIndex={-1} className="absolute inset-0 bg-ink-950/60" aria-label={t.nav.closeMenu} onClick={() => setOpen(false)} />
+          <div ref={panelRef} id="mobile-nav" className="negra absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-ink-950 shadow-2xl">
+            <div className="flex h-16 shrink-0 items-center justify-between px-4">
               <BrandLink tone="light" href="/dashboard" compact />
-              <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-ink-300 hover:bg-white/10" aria-label={t.nav.closeMenu}><X className="size-5" aria-hidden /></button>
+              <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-[4px] text-ink-300 hover:bg-ink-800" aria-label={t.nav.closeMenu}><X className="size-5" aria-hidden /></button>
             </div>
-            <nav className="flex-1 overflow-y-auto px-3 py-2"><NavList items={items} onNavigate={() => setOpen(false)} /></nav>
-            <div className="border-t border-white/10 p-4">{footer}</div>
+            <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-2"><Menus items={items} onNavigate={() => setOpen(false)} /></nav>
+            <div className="border-t border-ink-800 p-4">{footer}</div>
           </div>
         </div>, document.body)}
-    </div>
+    </>
   );
 }
 
-export function UserMenu({ name, roleLabel, links }: { name: string; roleLabel: string; links: { href: string; label: string }[] }) {
-  const { t } = useI18n();
+/** The account: in the sidebar it opens upwards, with the name; in the header of phones, downwards. */
+export function UserMenu({ name, detail, links, compact = false }: { name: string; detail: string; links: { href: string; label: string }[]; compact?: boolean }) {
+  const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -145,26 +189,34 @@ export function UserMenu({ name, roleLabel, links }: { name: string; roleLabel: 
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
+  const other = locale === 'es' ? 'en' : 'es';
+  const row = 'flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-[15px]';
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" aria-label={t.nav.userMenu}
-        className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 hover:bg-ink-100">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
+        className={`flex items-center gap-2.5 rounded-[4px] ${compact ? 'min-h-11 px-1.5' : 'w-full p-2 text-left hover:bg-ink-800'}`}>
         <Avatar name={name} size="sm" />
-        <span className="hidden text-left sm:block">
-          <span className="block max-w-40 truncate text-sm font-bold text-ink-950">{name}</span>
-          <span className="block text-xs text-ink-500">{roleLabel}</span>
-        </span>
-        <ChevronDown className="hidden size-4 text-ink-500 sm:block" aria-hidden />
+        <span className="sr-only">{t.nav.userMenu}</span>
+        {!compact && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold text-white">{name}</span>
+              <span className="block truncate text-[13px] text-ink-300">{detail}</span>
+            </span>
+            <ChevronsUpDown className="size-4 shrink-0 text-ink-400" aria-hidden />
+          </>
+        )}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-xl border border-ink-200 bg-white py-1 shadow-xl">
+        <div role="menu" className={`absolute z-40 w-60 overflow-hidden rounded-[6px] border border-ink-200 bg-white py-1 text-ink-900 shadow-xl ${compact ? 'right-0 mt-2' : 'bottom-full left-0 mb-2'}`}>
           {links.map((l) => (
-            <Link key={l.href} role="menuitem" href={l.href} onClick={() => setOpen(false)} className="block px-4 py-2 text-sm text-ink-800 hover:bg-ink-50">{l.label}</Link>
+            <Link key={l.href} role="menuitem" href={l.href} transitionTypes={MOVE} onClick={() => setOpen(false)} className={`${row} hover:bg-ink-100`}>{l.label}</Link>
           ))}
-          <QuickForm action={logout} values={{}} className="border-t border-ink-100">
-            <button type="submit" role="menuitem" className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-semibold text-danger-700 hover:bg-danger-50">
-              <LogOut className="size-4" aria-hidden /> {t.nav.signOut}
-            </button>
+          <QuickForm action={setLocale} values={{ locale: other }}>
+            <button type="submit" role="menuitem" lang={other} className={`${row} hover:bg-ink-100`}><Languages className="size-4 text-ink-500" aria-hidden /> {other === 'en' ? 'Switch to English' : 'Cambiar a español'}</button>
+          </QuickForm>
+          <QuickForm action={logout} values={{}} className="mt-1 border-t border-ink-200 pt-1">
+            <button type="submit" role="menuitem" className={`${row} font-semibold text-danger-700 hover:bg-danger-50`}><LogOut className="size-4" aria-hidden /> {t.nav.signOut}</button>
           </QuickForm>
         </div>
       )}

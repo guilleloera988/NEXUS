@@ -7,11 +7,13 @@ test('a student reports a problem and AINDEV resolves it in Talent OS', async ({
   const description = `La fecha de mi credencial aparece incorrecta (E2E ${Date.now().toString(36)}).`;
   await enterDemo(page, 'student');
   await page.goto('/my-skillpass?tab=privacy');
-  const card = page.locator('section').filter({ hasText: 'Reportar un problema' });
+  await page.getByRole('button', { name: 'Reportar un problema' }).click();
+  const card = page.getByRole('dialog', { name: 'Reportar un problema' });
   await card.getByLabel('Categoría').selectOption('incorrect_data');
   await card.getByLabel('Descripción').fill(description);
   await card.getByRole('button', { name: 'Enviar' }).click();
   await expect(card.getByText('Reporte enviado. AINDEV lo revisará.')).toBeVisible();
+  await card.getByRole('button', { name: 'Cerrar' }).click();
 
   await switchTo(page, 'admin');
   await page.goto('/admin/incidents');

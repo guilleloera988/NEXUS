@@ -1,28 +1,48 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { CheckCircle2, ExternalLink, FileText } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ExternalLink, FileText, MessageSquarePlus } from 'lucide-react';
 import { completeValidation } from '@/actions/validation';
-import { competencyName, formatBytes, formatDate, formatHours } from '@/lib/format';
+import { DOT, competencyName, formatBytes, formatDate, formatHours } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { ValidationDetail } from '@/lib/types';
 import { FormFeedback, SubmitButton, useFormAction } from './ui/form';
-import { Alert, Badge, StatusBadge } from './ui/primitives';
+import { Alert, HexIcon, StatusBadge } from './ui/primitives';
 
+type Level = 1 | 2 | 3 | 4 | 5;
 type VathDecision = { decision: 'verify' | 'adjust' | 'reject'; verified_hours: string; comment: string };
 type EvidenceDecision = { decision: 'approve' | 'request_changes' | 'reject'; comment: string };
 
-function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; tone: string }[]; label: string }) {
+/** The three things one can say about a piece of work. */
+function Decision<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; tone: string }[]; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex overflow-hidden rounded-lg border border-ink-300">
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-[4px] bg-ink-100 p-1 max-sm:w-full">
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-          className={`px-3 py-1.5 text-xs font-semibold transition ${value === o.value ? o.tone : 'bg-white text-ink-600 hover:bg-ink-50'}`}>
+          className={`min-h-10 rounded-[3px] px-3 text-[13px] font-bold leading-tight transition max-sm:flex-1 max-sm:px-1.5 ${value === o.value ? o.tone : 'text-ink-700 hover:bg-ink-200'}`}>
           {o.label}
         </button>
       ))}
     </div>
+  );
+}
+
+/** Asked for when something is not right; offered, folded, when it is. */
+function Comment({ label, value, onChange, required, maxLength = 2000 }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; maxLength?: number }) {
+  const { t } = useI18n();
+  const D = t.validations.detail;
+  const [open, setOpen] = useState(false);
+  if (!required && !open && !value) return <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-ink-600 hover:text-ink-950"><MessageSquarePlus className="size-4" aria-hidden /> {D.addComment}</button>;
+  return <input className="input" aria-label={label} placeholder={required ? D.commentRequired : D.comment} value={value} maxLength={maxLength} autoFocus={open && !value} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function Step({ id, title, text, children }: { id: string; title: string; text?: string; children: ReactNode }) {
+  return (
+    <section className="card" aria-labelledby={id}>
+      <div className="px-5 pb-1 pt-5 sm:px-6 sm:pt-6"><h2 id={id} className="text-xl font-bold">{title}</h2>{text && <p className="mt-1 text-[15px] text-ink-600">{text}</p>}</div>
+      {children}
+    </section>
   );
 }
 
@@ -68,130 +88,132 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
     <form {...form} className="space-y-6">
       <input type="hidden" name="payload" value={payload} />
 
-      <section className="card card-pad" aria-labelledby="step1">
-        <h2 id="step1" className="mb-4 text-base font-bold">{D.step1}</h2>
-        <ul className="space-y-3">
-          {data.evidence.map((e) => (
-            <li key={e.id} className="rounded-xl border border-ink-200 p-4">
-              <div className="flex flex-wrap items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink-100 text-ink-700">{e.has_file ? <FileText className="size-5" aria-hidden /> : <ExternalLink className="size-5" aria-hidden />}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{e.title} <span className="text-xs font-normal text-ink-500">v{e.version}</span></p>
-                  <p className="text-xs text-ink-500">{t.enums.evidenceKind[e.kind]}{e.file_name ? ` · ${e.file_name}` : ''}{e.size_bytes ? ` · ${formatBytes(e.size_bytes)}` : ''}{e.deliverable_title ? ` · ${e.deliverable_title}` : ''}</p>
-                  {e.description && <p className="mt-1 text-sm text-ink-600">{e.description}</p>}
-                  {e.competency_ids.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{e.competency_ids.map((cid) => <Badge key={cid}>{competencyName(locale, data.competencies.find((c) => c.id === cid))}</Badge>)}</div>}
+      <Step id="step1" title={D.step1} text={pendingEvidence.length > 0 ? D.step1Text : undefined}>
+        <ul className="divide-y divide-ink-200">
+          {data.evidence.map((e) => {
+            const d = evidence[e.id];
+            const open = 'flex min-w-0 flex-1 items-start gap-3.5';
+            const about = (
+              <>
+                <HexIcon className="h-11" tone={d ? 'dark' : 'neutral'}>{e.has_file ? <FileText className="size-4.5" /> : <ExternalLink className="size-4.5" />}</HexIcon>
+                <span className="min-w-0">
+                  <span className="block font-semibold leading-snug underline decoration-gold-400 decoration-2 underline-offset-4">{e.title}</span>
+                  <span className="mt-0.5 block text-sm text-ink-600">{[t.enums.evidenceKind[e.kind], e.size_bytes ? formatBytes(e.size_bytes) : '', e.deliverable_title, e.version > 1 ? fmt(D.version, { n: e.version }) : ''].filter(Boolean).join(DOT)}</span>
+                </span>
+              </>
+            );
+            return (
+              <li key={e.id} className="space-y-3 px-5 py-4 sm:px-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  {e.has_file ? <a className={open} href={`/api/evidence/${e.id}/file`} target="_blank" rel="noopener">{about}</a> : e.url ? <a className={open} href={e.url} target="_blank" rel="noopener noreferrer nofollow">{about}</a> : <span className={open}>{about}</span>}
+                  {!d && <StatusBadge status={e.status} label={t.status.evidence[e.status]} />}
                 </div>
-                <div className="flex items-center gap-2">
-                  {e.has_file ? <a className="btn-outline btn-sm" href={`/api/evidence/${e.id}/file`} target="_blank" rel="noopener">{t.workspace.evidence.openFile}</a>
-                    : e.url ? <a className="btn-outline btn-sm" href={e.url} target="_blank" rel="noopener noreferrer nofollow">{t.workspace.evidence.openLink}</a> : null}
-                  {!evidence[e.id] && <StatusBadge status={e.status} label={t.status.evidence[e.status]} />}
-                </div>
-              </div>
-              {evidence[e.id] ? (
-                <div className="mt-3 grid gap-2 border-t border-ink-100 pt-3 sm:grid-cols-[auto_1fr] sm:items-center">
-                  <Segmented label={e.title} value={evidence[e.id].decision} onChange={(d) => setEvidence((p) => ({ ...p, [e.id]: { ...p[e.id], decision: d } }))}
-                    options={[{ value: 'approve', label: D.approve, tone: 'bg-success-600 text-white' }, { value: 'request_changes', label: D.requestChanges, tone: 'bg-warning-700 text-white' }, { value: 'reject', label: D.reject, tone: 'bg-danger-700 text-white' }]} />
-                  <input className="input" aria-label={`${D.comment}: ${e.title}`} placeholder={evidence[e.id].decision === 'approve' ? `${D.comment} (${t.common.optional})` : D.commentRequired}
-                    value={evidence[e.id].comment} maxLength={2000} onChange={(ev) => setEvidence((p) => ({ ...p, [e.id]: { ...p[e.id], comment: ev.target.value } }))} />
-                </div>
-              ) : <p className="mt-2 text-xs text-ink-500">{D.contextEvidence}</p>}
-            </li>
-          ))}
+                {e.description && <p className="max-w-3xl whitespace-pre-line text-[15px] text-ink-800">{e.description}</p>}
+                {d && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <Decision label={e.title} value={d.decision} onChange={(decision) => setEvidence((p) => ({ ...p, [e.id]: { ...p[e.id], decision } }))}
+                      options={[{ value: 'approve', label: D.approve, tone: 'bg-success-600 text-white' }, { value: 'request_changes', label: D.requestChanges, tone: 'bg-warning-700 text-white' }, { value: 'reject', label: D.reject, tone: 'bg-danger-700 text-white' }]} />
+                    <div className="min-w-0 flex-1"><Comment label={`${D.comment}: ${e.title}`} required={d.decision !== 'approve'} value={d.comment} onChange={(comment) => setEvidence((p) => ({ ...p, [e.id]: { ...p[e.id], comment } }))} /></div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+          {data.evidence.length === 0 && <li className="px-5 py-4 text-ink-600 sm:px-6">—</li>}
         </ul>
-      </section>
+      </Step>
 
-      <section className="card card-pad" aria-labelledby="step2">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="step2" className="text-base font-bold">{D.step2}</h2>
-          {pendingVath.length > 1 && <button type="button" className="btn-ghost btn-sm" onClick={() => setVath((p) => Object.fromEntries(Object.entries(p).map(([k, d]) => [k, { ...d, decision: 'verify' }])))}><CheckCircle2 className="size-4" aria-hidden /> {D.allVerify}</button>}
-        </div>
-        {pendingVath.length === 0 ? <p className="text-sm text-ink-500">—</p> : (
-          <ul className="space-y-3">
+      {pendingVath.length > 0 && (
+        <Step id="step2" title={D.step2} text={D.step2Text}>
+          <ul className="divide-y divide-ink-200">
             {pendingVath.map((v) => {
               const d = vath[v.id];
+              const linked = v.evidence_ids.map((id) => data.evidence.find((e) => e.id === id)?.title).filter(Boolean).join(', ');
               return (
-                <li key={v.id} className="rounded-xl border border-ink-200 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                <li key={v.id} className="space-y-3 px-5 py-4 sm:px-6">
+                  <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="font-semibold">{v.activity}</p>
-                      <p className="text-xs text-ink-500">{formatDate(locale, v.activity_date)}{v.task_title ? ` · ${v.task_title}` : ''} · {D.linkedTo}: {v.evidence_ids.map((id) => data.evidence.find((e) => e.id === id)?.title).filter(Boolean).join(', ') || '—'}</p>
-                      <p className="mt-1 text-sm text-ink-600">{v.description}</p>
+                      <p className="font-semibold leading-snug">{v.activity}</p>
+                      <p className="mt-0.5 text-sm text-ink-600">{[formatDate(locale, v.activity_date), linked].filter(Boolean).join(DOT)}</p>
+                      {v.description && v.description.trim() !== v.activity.trim() && <p className="mt-1.5 max-w-3xl whitespace-pre-line text-[15px] text-ink-800">{v.description}</p>}
                     </div>
-                    <p className="text-right text-sm"><span className="block text-xs text-ink-500">{D.submittedHours}</span><span className="text-lg font-extrabold tabular-nums">{formatHours(locale, v.submitted_hours)} h</span></p>
+                    <p className="figure shrink-0 text-2xl">{formatHours(locale, v.submitted_hours)} h</p>
                   </div>
-                  <div className="mt-3 grid gap-2 border-t border-ink-100 pt-3 md:grid-cols-[auto_8rem_1fr] md:items-center">
-                    <Segmented label={v.activity} value={d.decision} onChange={(decision) => setVath((p) => ({ ...p, [v.id]: { ...p[v.id], decision } }))}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <Decision label={v.activity} value={d.decision} onChange={(decision) => setVath((p) => ({ ...p, [v.id]: { ...p[v.id], decision } }))}
                       options={[{ value: 'verify', label: D.verify, tone: 'bg-success-600 text-white' }, { value: 'adjust', label: D.adjust, tone: 'bg-warning-700 text-white' }, { value: 'reject', label: D.reject, tone: 'bg-danger-700 text-white' }]} />
-                    {d.decision === 'adjust' ? (
-                      <input className="input" type="number" min={0} max={Number(v.submitted_hours) - 0.25} step={0.25} aria-label={D.verifiedHours} value={d.verified_hours}
-                        onChange={(e) => setVath((p) => ({ ...p, [v.id]: { ...p[v.id], verified_hours: e.target.value } }))} />
-                    ) : <span className="text-sm font-semibold text-ink-700">{d.decision === 'verify' ? `${formatHours(locale, v.submitted_hours)} h` : '0 h'}</span>}
-                    <input className="input" aria-label={`${D.comment}: ${v.activity}`} placeholder={d.decision === 'verify' ? `${D.comment} (${t.common.optional})` : D.commentRequired}
-                      value={d.comment} maxLength={2000} onChange={(e) => setVath((p) => ({ ...p, [v.id]: { ...p[v.id], comment: e.target.value } }))} />
+                    {d.decision === 'adjust' && (
+                      <label className="flex items-center gap-2 text-sm font-semibold">{D.verifiedHours}
+                        <input className="input !w-24" type="number" min={0} max={Number(v.submitted_hours) - 0.25} step={0.25} value={d.verified_hours}
+                          onChange={(e) => setVath((p) => ({ ...p, [v.id]: { ...p[v.id], verified_hours: e.target.value } }))} />
+                      </label>
+                    )}
+                    <div className="min-w-0 flex-1"><Comment label={`${D.comment}: ${v.activity}`} required={d.decision !== 'verify'} value={d.comment} onChange={(comment) => setVath((p) => ({ ...p, [v.id]: { ...p[v.id], comment } }))} /></div>
                   </div>
                 </li>
               );
             })}
           </ul>
-        )}
-        <div className="mt-4 flex justify-end gap-6 border-t border-ink-100 pt-3 text-sm">
-          <span>{D.submittedHours}: <strong className="tabular-nums">{formatHours(locale, totalSubmitted)} h</strong></span>
-          <span>{D.verifiedHours}: <strong className="tabular-nums text-success-700">{formatHours(locale, totalVerified)} h</strong></span>
-        </div>
-      </section>
+          <p className="border-t border-ink-200 px-5 py-4 text-right sm:px-6">{fmt(D.hoursTotal, { verified: formatHours(locale, totalVerified), submitted: formatHours(locale, totalSubmitted) })}</p>
+        </Step>
+      )}
 
-      <section className="card card-pad" aria-labelledby="step3">
-        <h2 id="step3" className="text-base font-bold">{D.step3}</h2>
-        <p className="mb-4 mt-1 text-sm text-ink-500">{D.assessHelp}</p>
-        <ul className="space-y-4">
-          {data.competencies.map((c) => (
-            <li key={c.id} className="rounded-xl border border-ink-200 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold">{competencyName(locale, c)}</p>
-                  <p className="text-xs text-ink-500">{t.challenges.fields.requiredLevel}: {c.required_level}{c.previous_level ? ` · ${fmt(D.previousLevel, { level: c.previous_level })}` : ''}</p>
+      <Step id="step3" title={D.step3} text={D.assessHelp}>
+        <ul className="divide-y divide-ink-200">
+          {data.competencies.map((c) => {
+            const { level, comment } = levels[c.id];
+            const name = competencyName(locale, c);
+            const setLevel = (next: number | null) => setLevels((p) => ({ ...p, [c.id]: { ...p[c.id], level: next } }));
+            return (
+              <li key={c.id} className="px-5 py-4 sm:px-6">
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-snug">{name}</p>
+                    <p className="mt-0.5 text-sm text-ink-600">{level === null ? (c.previous_level ? fmt(D.previousLevel, { level: t.rubric.levels[c.previous_level as Level].label }) : D.notObserved) : <><span className="font-semibold text-ink-900">{t.rubric.levels[level as Level].label}.</span> {t.rubric.levels[level as Level].hint} <button type="button" onClick={() => setLevel(null)} className="font-semibold underline underline-offset-4">{D.skip}</button></>}</p>
+                  </div>
+                  <div role="radiogroup" aria-label={name} className="flex shrink-0 items-center gap-1.5">
+                    {([1, 2, 3, 4, 5] as const).map((l) => (
+                      <button key={l} type="button" role="radio" aria-checked={level === l} aria-label={`${l} · ${t.rubric.levels[l].label}`} title={t.rubric.levels[l].label} onClick={() => setLevel(level === l ? null : l)}
+                        className={`hex figure grid h-13 place-items-center text-lg transition ${level !== null && l <= level ? (level >= 3 ? 'bg-gold-400 text-ink-950' : 'bg-warning-700 text-white') : 'bg-ink-200 text-ink-700 hover:bg-ink-300'} focus-visible:!bg-ink-950 focus-visible:!text-gold-300`}>{l}</button>
+                    ))}
+                  </div>
                 </div>
-                <div role="radiogroup" aria-label={competencyName(locale, c)} className="flex flex-wrap gap-1">
-                  <button type="button" role="radio" aria-checked={levels[c.id].level === null} onClick={() => setLevels((p) => ({ ...p, [c.id]: { ...p[c.id], level: null } }))}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${levels[c.id].level === null ? 'bg-ink-200 text-ink-900' : 'text-ink-500 hover:bg-ink-100'}`}>{D.skip}</button>
-                  {([1, 2, 3, 4, 5] as const).map((l) => (
-                    <button key={l} type="button" role="radio" aria-checked={levels[c.id].level === l} title={t.rubric.levels[l].label}
-                      onClick={() => setLevels((p) => ({ ...p, [c.id]: { ...p[c.id], level: l } }))}
-                      className={`size-9 rounded-lg text-sm font-bold transition ${levels[c.id].level === l ? (l >= 3 ? 'bg-ink-950 text-gold-300' : 'bg-warning-700 text-white') : 'border border-ink-300 text-ink-700 hover:border-ink-500'}`}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {levels[c.id].level !== null && (
-                <div className="mt-3 grid gap-2 sm:grid-cols-[14rem_1fr] sm:items-center">
-                  <p className="text-xs font-semibold text-ink-700">{t.rubric.levels[levels[c.id].level as 1 | 2 | 3 | 4 | 5].label} <span className="block font-normal text-ink-500">{t.rubric.levels[levels[c.id].level as 1 | 2 | 3 | 4 | 5].hint}</span></p>
-                  <input className="input" aria-label={`${D.comment}: ${competencyName(locale, c)}`} placeholder={`${D.comment} (${t.common.optional})`} maxLength={1000}
-                    value={levels[c.id].comment} onChange={(e) => setLevels((p) => ({ ...p, [c.id]: { ...p[c.id], comment: e.target.value } }))} />
-                </div>
-              )}
-            </li>
-          ))}
+                {level !== null && <div className="mt-2 max-w-2xl"><Comment label={`${D.comment}: ${name}`} maxLength={1000} value={comment} onChange={(next) => setLevels((p) => ({ ...p, [c.id]: { ...p[c.id], comment: next } }))} /></div>}
+              </li>
+            );
+          })}
         </ul>
-        <p className="mt-3 text-xs text-ink-500">{t.rubric.verifiedRule}</p>
-      </section>
+        <p className="border-t border-ink-200 px-5 py-4 text-sm text-ink-600 sm:px-6">{t.rubric.verifiedRule}</p>
+      </Step>
 
-      <section className="card card-pad" aria-labelledby="step4">
-        <h2 id="step4" className="mb-4 text-base font-bold">{D.step4}</h2>
-        <label htmlFor="summary" className="label">{D.summary}</label>
-        <textarea id="summary" className="textarea" rows={3} maxLength={2000} value={summary} onChange={(e) => setSummary(e.target.value)} />
-        <div className={`mt-4 flex items-start gap-3 rounded-xl border p-4 ${canIssue ? 'border-gold-300 bg-gold-50' : 'border-ink-200 bg-ink-50'}`}>
-          <input id="issue" type="checkbox" className="checkbox" checked={issue && canIssue} disabled={!canIssue} onChange={(e) => setIssue(e.target.checked)} aria-describedby="issue-help" />
+      <Step id="step4" title={D.step4}>
+        <div className="space-y-5 px-5 pb-6 pt-3 sm:px-6">
           <div>
-            <label htmlFor="issue" className="text-sm font-bold text-ink-900">{D.issueCredential}</label>
-            <p id="issue-help" className="help">{D.issueHelp}</p>
+            <label htmlFor="summary" className="label">{D.summary}</label>
+            <textarea id="summary" className="textarea" rows={3} maxLength={2000} value={summary} onChange={(e) => setSummary(e.target.value)} />
           </div>
+          <fieldset>
+            <legend className="label">{D.finishedQuestion}</legend>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {([[false, D.keepsGoing, D.keepsGoingText], [true, D.issueCredential, canIssue ? D.issueHelp : D.issueMissing]] as const).map(([value, title, text]) => {
+                const on = (issue && canIssue) === value;
+                return (
+                  <label key={String(value)} className={`flex cursor-pointer items-start gap-3 rounded-[6px] border p-4 transition ${on ? 'border-ink-950 bg-gold-50 ring-1 ring-ink-950' : 'border-ink-200 hover:border-ink-400'} ${value && !canIssue ? 'cursor-not-allowed bg-ink-50' : ''}`}>
+                    <input type="radio" name="termino" checked={on} disabled={value && !canIssue} onChange={() => setIssue(value)} className="mt-1 size-4 accent-ink-950" />
+                    <span><span className="block font-bold leading-snug">{title}</span><span className="mt-0.5 block text-sm text-ink-600">{text}</span></span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
         </div>
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-          <FormFeedback state={state} t={t} />
-          <SubmitButton pendingLabel={t.common.saving}>{D.complete}</SubmitButton>
-        </div>
-      </section>
+      </Step>
+
+      <FormFeedback state={state} t={t} />
+      <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex items-center justify-between gap-4 border-t border-ink-200 bg-white px-4 py-3 sm:mx-0 sm:rounded-[8px] sm:border sm:px-6 lg:bottom-0">
+        <p className="min-w-0 text-sm leading-snug text-ink-700"><strong className="text-ink-950">{formatHours(locale, totalVerified)} h</strong>&nbsp;· {fmt(D.assessedCount, { n: assessedCount, total: data.competencies.length })}</p>
+        <SubmitButton className="btn-primary shrink-0" pendingLabel={t.common.saving}>{issue && canIssue ? D.completeIssue : D.complete}</SubmitButton>
+      </div>
     </form>
   );
 }

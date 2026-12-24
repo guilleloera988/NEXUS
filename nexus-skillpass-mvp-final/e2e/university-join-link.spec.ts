@@ -9,16 +9,18 @@ test('a university shares its sign-up link; visitors see whose it is; changing i
   await enterDemo(page, 'university');
   await page.goto('/organization');
   const card = page.locator('#join-link');
-  await expect(card.getByRole('heading', { name: 'Enlace de registro para estudiantes' })).toBeVisible();
+  await expect(card.getByRole('heading', { name: 'Invita a tus estudiantes' })).toBeVisible();
   await card.getByRole('button', { name: 'Crear enlace' }).click();
   const url = card.getByTestId('join-link-url');
   await expect(url).toContainText('/join/');
   const link = (await url.textContent())!.trim();
   await expect(card.getByRole('img', { name: 'Código QR del enlace de registro de Demo University' })).toBeVisible();
-  await expect(card.getByText('Con tu aprobación')).toBeVisible();
+  await expect(card.getByText('Tú apruebas a quien no use un correo institucional.', { exact: false })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Compartir por WhatsApp' })).toHaveAttribute('href', new RegExp(`^https://wa\\.me/\\?text=.*${encodeURIComponent('/join/')}`));
+  await card.getByText('Ajustes del enlace').click();
   await card.getByLabel('Aprobar automáticamente a quien se registre con este enlace').check();
   await card.getByRole('button', { name: 'Guardar' }).click();
-  await expect(card.getByText('Aprobación automática')).toBeVisible();
+  await expect(card.getByText('La vinculación es automática.', { exact: false })).toBeVisible();
 
   // A visitor without an account sees the university and how joining works.
   const visitor = await browser.newContext({ locale: 'es-MX' });
@@ -39,6 +41,7 @@ test('a university shares its sign-up link; visitors see whose it is; changing i
   await page.goto('/dashboard');
   await switchTo(page, 'university');
   await page.goto('/organization');
+  await card.getByText('Ajustes del enlace').click();
   await card.getByRole('button', { name: 'Cambiar enlace' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cambiar enlace' }).click();
   await expect(card.getByTestId('join-link-url')).not.toHaveText(link);

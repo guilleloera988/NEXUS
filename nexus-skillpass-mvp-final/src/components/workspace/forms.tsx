@@ -2,17 +2,18 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { Link2, Plus, Send, Upload } from 'lucide-react';
-import { addEvidence, saveTask, saveVath, submitForValidation } from '@/actions/workspace';
+import { ChevronDown, FileStack, Link2, Plus, Send, Upload } from 'lucide-react';
+import { addEvidence, logProgress, saveTask, saveVath, submitForValidation } from '@/actions/workspace';
 import { LINK_KINDS } from '@/lib/constants';
 import { competencyName, formatBytes, formatHours, localToday } from '@/lib/format';
 import { fmt, plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 import type { Competency, Deliverable, Evidence, Task, VathEntry } from '@/lib/types';
-import { ActionForm, Checkbox, Field, FieldBox, SubmitButton } from '../ui/form';
-import { Dialog } from '../ui/interactive';
-import { Alert } from '../ui/primitives';
+import { NEW_TASK } from '@/lib/progress';
+import { ActionForm, Checkbox, ChipGroup, Field, FieldBox, SubmitButton } from '../ui/form';
+import { Dialog, Segmented } from '../ui/interactive';
+import { Alert, HexIcon } from '../ui/primitives';
 
 export function TaskDialog({ challengeId, team, deliverables, task }: {
   challengeId: string; team: { student_id: string; full_name: string }[]; deliverables: Deliverable[]; task?: Task;
@@ -51,7 +52,7 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
   const [source, setSource] = useState<'file' | 'link'>(previous?.has_file ? 'file' : previous ? 'link' : 'file');
   return (
     <Dialog open={open} onOpenChange={setOpen} wide title={previous ? E.newVersion : E.add}
-      trigger={previous ? E.newVersion : <><Plus className="size-4" aria-hidden /> {E.add}</>} triggerClassName={previous ? 'btn-ghost btn-sm' : 'btn-primary btn-sm'}>
+      trigger={previous ? E.newVersion : <><Plus className="size-4" aria-hidden /> {E.add}</>} triggerClassName={previous ? 'btn-ghost btn-sm' : 'btn-outline btn-sm'}>
       {tasks.length === 0 ? (
         <Alert tone="warning">
           {E.taskFirst}{' '}
@@ -62,17 +63,7 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
           <input type="hidden" name="challenge_id" value={challengeId} />
           <input type="hidden" name="source" value={source} />
           {previous && <input type="hidden" name="previous_id" value={previous.id} />}
-          <fieldset>
-            <legend className="label">{E.source}</legend>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup">
-              {(['file', 'link'] as const).map((s) => (
-                <button key={s} type="button" role="radio" aria-checked={source === s} onClick={() => setSource(s)}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${source === s ? 'border-ink-950 bg-ink-950 text-gold-200' : 'border-ink-300 hover:border-ink-500'}`}>
-                  {s === 'file' ? <Upload className="size-4" aria-hidden /> : <Link2 className="size-4" aria-hidden />} {s === 'file' ? E.uploadFile : E.addLink}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <Segmented legend={E.source} value={source} onChange={setSource} options={[{ value: 'file', label: E.uploadFile, icon: Upload }, { value: 'link', label: E.addLink, icon: Link2 }]} />
           <Field label={t.common.title} name="title" required minLength={2} maxLength={160} defaultValue={previous?.title} />
           <Field as="textarea" label={t.common.description} name="description" maxLength={2000} rows={3} defaultValue={previous?.description} />
           {source === 'file' ? (
@@ -85,19 +76,8 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
             </div>
           )}
           <EvidenceLinks tasks={tasks} deliverables={deliverables} previous={previous} />
-          <fieldset>
-            <legend className="label">{E.competencies}</legend>
-            <div className="flex flex-wrap gap-2">
-              {competencies.map((c) => (
-                <label key={c.id} className="cursor-pointer">
-                  <input type="checkbox" name="competency_ids" value={c.id} defaultChecked={previous?.competency_ids.includes(c.id)} className="peer sr-only" />
-                  <span className="inline-flex rounded-full border border-ink-300 px-3 py-1.5 text-xs font-semibold text-ink-700 peer-checked:border-ink-950 peer-checked:bg-ink-950 peer-checked:text-gold-200 peer-focus-visible:ring-4 peer-focus-visible:ring-gold-200">
-                    {competencyName(locale, c)}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <ChipGroup name="competency_ids" legend={E.competencies} defaultValues={previous?.competency_ids}
+            options={competencies.map((c) => ({ value: c.id, label: competencyName(locale, c) }))} />
           {publicationAllowed ? <Checkbox name="is_public" label={E.makePublic} /> : <p className="text-xs text-ink-500">{E.publicNotAllowed}</p>}
           <div className="flex justify-end"><SubmitButton pendingLabel={t.common.saving}>{t.common.save}</SubmitButton></div>
         </ActionForm>
@@ -115,8 +95,10 @@ function FileField({ maxMb }: { maxMb: number }) {
   const E = t.workspace.evidence;
   const id = useId();
   const [note, setNote] = useState<{ tone: 'busy' | 'done' | 'problem'; text: string } | null>(null);
+  const [name, setName] = useState('');
   const check = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
+    setName(file?.name ?? '');
     const max = maxMb * 1024 * 1024;
     // While there is something to say about it, the browser does not let the form go either.
     const say = (tone: 'busy' | 'done' | 'problem', text: string) => { input.setCustomValidity(tone === 'done' ? '' : text); setNote({ tone, text }); };
@@ -136,10 +118,26 @@ function FileField({ maxMb }: { maxMb: number }) {
   };
   return (
     <div>
-      <label htmlFor={id} className="label">{E.file}<span className="text-danger-600" aria-hidden> *</span></label>
-      <input id={id} name="file" type="file" required className="input file:mr-3 file:rounded-lg file:border-0 file:bg-ink-950 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
-        accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.zip,.pptx,.docx,.xlsx,.doc,.ppt,.xls" onChange={(e) => void check(e.currentTarget)}
-        aria-invalid={note?.tone === 'problem' ? true : undefined} aria-describedby={`${id}-h`} />
+      <div className="relative" onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+        e.preventDefault();
+        const input = e.currentTarget.querySelector('input');
+        if (!input || e.dataTransfer.files.length === 0) return;
+        const files = new DataTransfer();
+        files.items.add(e.dataTransfer.files[0]);
+        input.files = files.files;
+        void check(input);
+      }}>
+        <input id={id} name="file" type="file" required className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+          accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.md,.csv,.zip,.pptx,.docx,.xlsx,.doc,.ppt,.xls" onChange={(e) => void check(e.currentTarget)}
+          aria-invalid={note?.tone === 'problem' ? true : undefined} aria-describedby={`${id}-h`} />
+        <label htmlFor={id} className="flex items-center gap-4 rounded-[4px] border border-dashed border-ink-400 bg-ink-50 px-4 py-4 transition peer-hover:border-gold-600 peer-hover:bg-gold-50 peer-focus-visible:border-gold-600 peer-focus-visible:ring-3 peer-focus-visible:ring-gold-200">
+          <HexIcon className="h-11"><Upload className="size-5" /></HexIcon>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-ink-950">{name || E.file}</span>
+            <span className="block text-[13px] text-ink-500">{name ? E.fileChange : E.fileDrop}</span>
+          </span>
+        </label>
+      </div>
       <div id={`${id}-h`}>
         {note?.tone === 'problem' ? <p role="alert" className="mt-1 text-sm font-medium text-danger-700">{note.text}</p>
           : note ? <p role="status" className={`mt-1 text-sm font-medium ${note.tone === 'done' ? 'text-success-700' : 'text-ink-600'}`}>{note.text}</p>
@@ -189,32 +187,32 @@ function EvidenceLinks({ tasks, deliverables, previous }: { tasks: Task[]; deliv
   );
 }
 
-export function VathDialog({ challengeId, tasks, evidence, entry }: { challengeId: string; tasks: Task[]; evidence: Evidence[]; entry?: VathEntry }) {
+/** Changes an hours entry that has not been sent. New ones come from ProgressDialog. */
+export function VathDialog({ challengeId, tasks, evidence, entry }: { challengeId: string; tasks: Task[]; evidence: Evidence[]; entry: VathEntry }) {
   const { t } = useI18n();
   const V = t.workspace.vath;
   const [open, setOpen] = useState(false);
   const usable = evidence.filter((e) => e.is_mine && e.status !== 'rejected');
   return (
-    <Dialog open={open} onOpenChange={setOpen} wide title={entry ? t.common.edit : V.add} trigger={entry ? t.common.edit : <><Plus className="size-4" aria-hidden /> {V.add}</>}
-      triggerClassName={entry ? 'btn-ghost btn-sm' : 'btn-primary btn-sm'}>
+    <Dialog open={open} onOpenChange={setOpen} wide title={V.edit} trigger={t.common.edit} triggerLabel={`${t.common.edit}: ${entry.activity}`} triggerClassName="btn-ghost btn-sm">
       <ActionForm action={saveVath} className="space-y-4" notice={V.saved} onSuccess={() => setOpen(false)}>
         <input type="hidden" name="challenge_id" value={challengeId} />
-        {entry && <input type="hidden" name="id" value={entry.id} />}
+        <input type="hidden" name="id" value={entry.id} />
         <div className="grid gap-4 sm:grid-cols-[1fr_2fr_1fr]">
-          <Field label={V.fields.date} name="activity_date" type="date" required max={localToday()} defaultValue={entry?.activity_date ?? localToday()} />
-          <Field label={V.fields.activity} name="activity" required minLength={3} maxLength={160} defaultValue={entry?.activity} />
-          <Field label={V.fields.hours} name="hours" type="number" required min={0.25} max={16} step={0.25} inputMode="decimal" defaultValue={entry?.submitted_hours ?? ''} />
+          <Field label={V.fields.date} name="activity_date" type="date" required max={localToday()} defaultValue={entry.activity_date} />
+          <Field label={V.fields.activity} name="activity" required minLength={3} maxLength={160} defaultValue={entry.activity} />
+          <Field label={V.fields.hours} name="hours" type="number" required min={0.25} max={16} step={0.25} inputMode="decimal" defaultValue={entry.submitted_hours} />
         </div>
-        <Field as="textarea" label={V.fields.description} name="description" required minLength={10} maxLength={2000} rows={3} defaultValue={entry?.description} />
-        <Field as="select" label={V.fields.task} name="task_id" placeholder={t.common.none} defaultValue={entry?.task_id ?? ''}
+        <Field as="textarea" label={V.fields.description} name="description" required minLength={10} maxLength={2000} rows={3} defaultValue={entry.description} />
+        <Field as="select" label={V.fields.task} name="task_id" placeholder={t.common.none} defaultValue={entry.task_id ?? ''}
           options={tasks.map((task) => ({ value: task.id, label: task.title }))} />
         <fieldset>
           <legend className="label">{V.fields.evidence}</legend>
           {usable.length === 0 ? <Alert tone="warning">{V.noEvidenceYet}</Alert> : (
-            <ul className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-ink-200 p-3">
+            <ul className="max-h-48 space-y-2 overflow-y-auto rounded-[4px] border border-ink-200 p-3">
               {usable.map((e) => (
-                <li key={e.id}><Checkbox name="evidence_ids" value={e.id} defaultChecked={entry?.evidence_ids.includes(e.id)}
-                  label={<>{e.title} <span className="text-xs text-ink-500">· {t.enums.evidenceKind[e.kind]} · {t.status.evidence[e.status]}</span></>} /></li>
+                <li key={e.id}><Checkbox name="evidence_ids" value={e.id} defaultChecked={entry.evidence_ids.includes(e.id)}
+                  label={<>{e.title} <span className="text-xs text-ink-500">· {t.enums.evidenceKind[e.kind]}&nbsp;· {t.status.evidence[e.status]}</span></>} /></li>
               ))}
             </ul>
           )}
@@ -226,18 +224,114 @@ export function VathDialog({ challengeId, tasks, evidence, entry }: { challengeI
   );
 }
 
-export function SubmitPanel({ challengeId, draftVath, draftHours, draftEvidence, supervisor }: {
-  challengeId: string; draftVath: number; draftHours: number; draftEvidence: number; supervisor: string;
+/** "Registrar avance": the task, what was done, the hours and what backs them, in one form. */
+export function ProgressDialog({ challengeId, me, tasks, deliverables, evidence, competencies, publicationAllowed, maxMb, supervisor, startOpen = false, className = 'btn-primary' }: {
+  challengeId: string; me: string; tasks: Task[]; deliverables: Deliverable[]; evidence: Evidence[]; competencies: Competency[]; publicationAllowed: boolean; maxMb: number; supervisor: string;
+  startOpen?: boolean; className?: string;
+}) {
+  const { t, locale } = useI18n();
+  const P = t.workspace.progressForm;
+  const E = t.workspace.evidence;
+  const usable = evidence.filter((e) => e.is_mine && e.status !== 'rejected');
+  // The task under way goes first, then the rest of one's own, then nobody's; finished ones last.
+  const rank = (x: Task) => (x.status === 'done' ? 4 : 0) + (x.assignee_id === me ? 0 : x.assignee_id ? 2 : 1) + (x.status === 'in_progress' ? 0 : 0.5);
+  const ordered = [...tasks].sort((a, b) => rank(a) - rank(b));
+  const owner = (id: string) => tasks.find((x) => x.id === id)?.deliverable_id;
+  const pending = deliverables.find((d) => (d.evidence_approved ?? 0) === 0) ?? deliverables[0];
+  const deliverableFor = (id: string) => deliverables.find((d) => d.id === owner(id))?.id ?? pending?.id ?? '';
+  const first = ordered[0]?.id ?? NEW_TASK;
+  const [open, setOpen] = useState(startOpen);
+  const [task, setTask] = useState(first);
+  const [deliverable, setDeliverable] = useState(deliverableFor(first));
+  const [source, setSource] = useState<'file' | 'link' | 'existing'>('file');
+  const chooseTask = (id: string) => { setTask(id); setDeliverable(deliverableFor(id)); };
+  const show = (value: boolean) => {
+    setOpen(value);
+    // Opened from a link (?new=1): a reload must not open it again.
+    if (!value && new URLSearchParams(window.location.search).has('new')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('new');
+      window.history.replaceState(null, '', url);
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={show} title={P.title} trigger={<><Plus className="size-4" aria-hidden /> {P.title}</>} triggerClassName={className}>
+      <ActionForm action={logProgress} className="space-y-5" onSuccess={() => { show(false); setTask(first); setDeliverable(deliverableFor(first)); setSource('file'); }}
+        notice={(state) => fmt(state.message === 'submitted' ? P.sent : state.message === 'saved_not_sent' ? P.savedNotSent : P.saved, { supervisor })}>
+        <input type="hidden" name="challenge_id" value={challengeId} />
+        <input type="hidden" name="source" value={source} />
+        <FieldBox label={P.task} required>
+          {(control) => (
+            <select {...control} name="task_id" className="select" value={task} onChange={(e) => chooseTask(e.target.value)}>
+              {ordered.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+              <option value={NEW_TASK}>{P.newTask}</option>
+            </select>
+          )}
+        </FieldBox>
+        {task === NEW_TASK && <Field label={P.newTaskName} name="new_task" required minLength={2} maxLength={160} placeholder={P.newTaskPlaceholder} />}
+        <Field as="textarea" label={P.what} name="description" required minLength={10} maxLength={2000} rows={3} placeholder={P.whatPlaceholder} />
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={P.hours} name="hours" type="number" required min={0.25} max={16} step={0.25} inputMode="decimal" />
+          <Field label={P.date} name="activity_date" type="date" required max={localToday()} defaultValue={localToday()} />
+        </div>
+        <div className="space-y-3">
+          <Segmented legend={P.proof} value={source} onChange={setSource} options={[
+            { value: 'file', label: P.file, icon: Upload }, { value: 'link', label: P.link, icon: Link2 },
+            ...(usable.length > 0 ? [{ value: 'existing' as const, label: P.existing, icon: FileStack }] : []),
+          ]} />
+          {source === 'file' ? <FileField maxMb={maxMb} />
+            : source === 'link' ? <Field label={E.url} name="url" type="url" required placeholder="https://" help={E.urlHelp} maxLength={2048} />
+              : (
+                <fieldset>
+                  <legend className="sr-only">{P.existing}</legend>
+                  <ul className="max-h-44 space-y-2.5 overflow-y-auto rounded-[4px] border border-ink-200 p-3">
+                    {usable.map((e) => <li key={e.id}><Checkbox name="evidence_ids" value={e.id} label={<>{e.title} <span className="font-normal text-ink-500">· {t.status.evidence[e.status]}</span></>} /></li>)}
+                  </ul>
+                </fieldset>
+              )}
+        </div>
+        <details className="group border-t border-ink-200 pt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold text-ink-700 [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden /> {P.more}
+          </summary>
+          <div className="space-y-4 pb-1 pt-2">
+            {deliverables.length > 0 && (
+              <FieldBox label={E.deliverable}>
+                {(control) => (
+                  <select {...control} name="deliverable_id" className="select" value={deliverable} onChange={(e) => setDeliverable(e.target.value)}>
+                    {deliverables.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+                  </select>
+                )}
+              </FieldBox>
+            )}
+            {source !== 'existing' && competencies.length > 0 && <ChipGroup name="competency_ids" legend={E.competencies} options={competencies.map((c) => ({ value: c.id, label: competencyName(locale, c) }))} />}
+            <Checkbox name="task_done" label={P.taskDone} />
+            {source !== 'existing' && publicationAllowed && <Checkbox name="is_public" label={E.makePublic} />}
+          </div>
+        </details>
+        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <SubmitButton className="btn-outline" pendingLabel={t.common.saving} name="then" value="save">{P.save}</SubmitButton>
+          <SubmitButton pendingLabel={t.common.saving} name="then" value="submit"><Send className="size-4" aria-hidden /> {P.saveAndSend}</SubmitButton>
+        </div>
+      </ActionForm>
+    </Dialog>
+  );
+}
+
+/** What is still a draft, and the button that sends it all to the supervisor. */
+export function SubmitDialog({ challengeId, draftVath, draftHours, draftEvidence, supervisor, className = 'btn-primary' }: {
+  challengeId: string; draftVath: number; draftHours: number; draftEvidence: number; supervisor: string; className?: string;
 }) {
   const { t, locale } = useI18n();
   const W = t.workspace.validation;
-  if (draftVath === 0 && draftEvidence === 0) return <p className="text-sm text-ink-500">{W.nothing}</p>;
   return (
-    <ActionForm action={submitForValidation} className="space-y-3" success={W.submitted}>
-      <input type="hidden" name="challenge_id" value={challengeId} />
-      <p className="text-sm text-ink-700">{fmt(W.submitText, { vath: plural(t.counts.vathEntries, draftVath), hours: formatHours(locale, draftHours), evidence: plural(t.counts.evidence, draftEvidence), supervisor })}</p>
-      <Field as="textarea" label={W.note} name="note" maxLength={1000} rows={2} />
-      <SubmitButton pendingLabel={t.common.saving}><Send className="size-4" aria-hidden /> {W.submit}</SubmitButton>
-    </ActionForm>
+    <Dialog title={W.submitTitle} trigger={<><Send className="size-4" aria-hidden /> {W.submit}</>} triggerClassName={className}>
+      <ActionForm action={submitForValidation} className="space-y-4">
+        <input type="hidden" name="challenge_id" value={challengeId} />
+        <p className="text-ink-700">{fmt(W.submitText, { vath: plural(t.counts.vathEntries, draftVath), hours: formatHours(locale, draftHours), evidence: plural(t.counts.evidence, draftEvidence), supervisor })}</p>
+        <Field as="textarea" label={W.note} name="note" maxLength={1000} rows={2} />
+        <div className="flex justify-end"><SubmitButton pendingLabel={t.common.saving}><Send className="size-4" aria-hidden /> {W.submitNow}</SubmitButton></div>
+      </ActionForm>
+    </Dialog>
   );
 }

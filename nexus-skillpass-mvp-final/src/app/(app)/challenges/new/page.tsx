@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 interface OrgOverview {
-  organization: { id: string; kind: string; verification_status: string };
+  organization: { id: string; kind: string; verification_status: string; industry: string | null; location: string | null };
   can_manage: boolean;
   members: { user_id: string; full_name: string; member_role: string }[];
 }
@@ -27,9 +27,9 @@ export default async function NewChallengePage() {
   const lookups = await read<Lookups>('sp_lookups');
   return (
     <>
-      <PageHeader kicker={t.nav.challenges} title={t.challenges.newTitle} subtitle={t.challenges.newSubtitle} />
-      {org.organization.verification_status !== 'verified' && <Alert tone="warning" className="mb-5">{t.dashboard.company.pendingVerification}</Alert>}
-      <ChallengeForm organizationId={org.organization.id} organizationVerified={org.organization.verification_status === 'verified'} catalog={lookups.competencies}
+      <div className="mx-auto max-w-3xl"><PageHeader title={t.challenges.newTitle} /></div>
+      {org.organization.verification_status !== 'verified' && <Alert tone="info" className="mx-auto mb-6 max-w-3xl">{t.challenges.newPending}</Alert>}
+      <ChallengeForm organizationId={org.organization.id} organization={org.organization} organizationVerified={org.organization.verification_status === 'verified'} catalog={lookups.competencies}
         supervisors={org.members.filter((m) => ['owner', 'manager', 'supervisor'].includes(m.member_role))} />
     </>
   );

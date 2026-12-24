@@ -27,25 +27,35 @@ describe('landing page', () => {
   const helpIds = HELP_FAQ.flatMap((section) => section.items.map((item) => item.id));
 
   it('only shows questions that the help center answers', () => {
-    for (const id of LANDING_FAQ) expect(helpIds).toContain(id);
+    for (const id of Object.values(LANDING_FAQ).flat()) expect(helpIds).toContain(id);
   });
 
   it.each(locales)('has a question and an answer for each landing FAQ entry in %s', (_locale, t) => {
-    for (const id of LANDING_FAQ) {
+    for (const id of new Set(Object.values(LANDING_FAQ).flat())) {
       expect(t.help.faq[id].q.length).toBeGreaterThan(5);
       expect(t.help.faq[id].a.length).toBeGreaterThan(20);
     }
   });
 
-  it('shows the same trust points in both languages', () => {
-    expect(dictionaries.en.landing.trust).toHaveLength(dictionaries.es.landing.trust.length);
-    expect(dictionaries.es.landing.trust).toHaveLength(4);
+  it('tells each kind of visitor the same story in both languages: four steps and one call to action', () => {
+    for (const role of ['student', 'company', 'university'] as const) {
+      expect(dictionaries.en.landing.roles[role].steps).toHaveLength(dictionaries.es.landing.roles[role].steps.length);
+      expect(dictionaries.es.landing.roles[role].steps).toHaveLength(4);
+    }
   });
 
-  it('never calls SkillPass certified or official in the trust points', () => {
+  // "Certificate" is the English name of the hours certificate (constancia de horas), which SkillPass does issue.
+  it('never calls SkillPass certified or official in what it promises', () => {
     for (const [, t] of locales) {
-      const text = JSON.stringify(t.landing.trust).toLowerCase();
-      expect(text).not.toMatch(/certifi|oficial|official/);
+      const { roles, gap, proof, verifiedApplied } = t.landing;
+      expect(JSON.stringify({ roles, gap, proof, verifiedApplied }).toLowerCase()).not.toMatch(/certified|certifica(?!te)|oficial|official|accredited/);
+    }
+  });
+
+  it('gives the figures of the youth employment gap with their source', () => {
+    for (const [, t] of locales) {
+      expect([t.landing.gap.young.figure, t.landing.gap.companies.figure]).toEqual(['56%', '20%']);
+      expect(t.landing.gap.source).toMatch(/ManpowerGroup/);
     }
   });
 });

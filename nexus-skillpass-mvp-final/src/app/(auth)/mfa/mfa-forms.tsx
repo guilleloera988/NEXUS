@@ -38,7 +38,7 @@ export function MfaChallenge({ factorId, next }: { factorId: string; next: strin
         <KeyRound className="size-6 text-gold-600" aria-hidden />
         <h2 className="text-lg font-bold">{t.auth.mfa.challengeTitle}</h2>
       </div>
-      <p className="text-sm text-ink-600">{t.auth.mfa.challengeText}</p>
+      <p className="text-[15px] text-ink-700">{t.auth.mfa.challengeText}</p>
       <CodeForm factorId={factorId} next={next} />
     </div>
   );
@@ -62,7 +62,7 @@ export function MfaEnroll({ next }: { next: string }) {
         <ShieldCheck className="size-6 text-gold-600" aria-hidden />
         <h2 className="text-lg font-bold">{M.enrollTitle}</h2>
       </div>
-      <p className="text-sm text-ink-600">{M.enrollText}</p>
+      <p className="text-[15px] text-ink-700">{M.enrollText}</p>
       {!factor ? (
         <>
           <button type="button" className="btn-primary w-full" onClick={start} disabled={busy} aria-busy={busy}>{M.start}</button>
@@ -73,10 +73,10 @@ export function MfaEnroll({ next }: { next: string }) {
           <p className="text-sm font-medium text-ink-800">{M.scan}</p>
           {/* QR drawn on the server from the otpauth URI (a data: SVG, allowed by the CSP). */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={factor.qr} alt={M.scan} width={200} height={200} className="mx-auto rounded-xl border border-ink-200 bg-white p-2" />
+          <img src={factor.qr} alt={M.scan} width={200} height={200} className="mx-auto rounded-[4px] border border-ink-200 bg-white p-2" />
           <div>
-            <p className="text-sm text-ink-600">{M.secret}</p>
-            <p className="mt-1 break-all rounded-lg bg-ink-50 px-3 py-2 font-mono text-sm tracking-wider text-ink-900">{factor.secret}</p>
+            <p className="text-[15px] text-ink-700">{M.secret}</p>
+            <p className="mt-1 break-all rounded-[4px] bg-ink-100 px-3 py-2 font-mono text-sm tracking-wider text-ink-900">{factor.secret}</p>
           </div>
           <CodeForm factorId={factor.factorId} next={next} />
         </>

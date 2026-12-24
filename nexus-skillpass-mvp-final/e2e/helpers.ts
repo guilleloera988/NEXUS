@@ -25,10 +25,34 @@ export async function enterDemo(page: Page, persona: Persona) {
 
 /** Switches persona inside the same scenario using the DEMO bar. */
 export async function switchTo(page: Page, persona: Persona) {
-  const bar = page.getByText('Cambiar de persona:').locator('..');
+  const bar = page.getByRole('region', { name: 'Demo · datos ficticios' });
   await bar.getByRole('button', { name: ROLE_LABEL[persona], exact: true }).click();
   await expect(bar.getByRole('button', { name: ROLE_LABEL[persona], exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.waitForURL('**/dashboard');
+}
+
+/**
+ * Registers progress as a student does: one form for the task, what was done, the hours and what backs them. The page is
+ * the workspace's «Avances» tab. A challenge with no tasks yet asks for the name of the first one.
+ */
+export async function logProgress(page: Page, entry: { what: string; hours: number; date?: string; newTask?: string; url?: string; file?: { name: string; mimeType: string; buffer: Buffer }; send?: boolean }) {
+  await page.getByRole('button', { name: 'Registrar avance' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Registrar avance' });
+  if (entry.newTask) {
+    const task = dialog.getByLabel('¿En qué trabajaste?');
+    if (await task.count()) await task.selectOption({ label: 'Otra tarea…' });
+    await dialog.getByLabel('Nombre de la tarea').fill(entry.newTask);
+  }
+  await dialog.getByLabel('¿Qué hiciste?').fill(entry.what);
+  await dialog.getByLabel('Horas').fill(String(entry.hours));
+  if (entry.date) await dialog.getByLabel('Fecha').fill(entry.date);
+  if (entry.file) await dialog.locator('input[type="file"]').setInputFiles(entry.file);
+  if (entry.url) {
+    await dialog.getByRole('radio', { name: 'Enlace' }).click();
+    await dialog.getByLabel('URL (https)').fill(entry.url);
+  }
+  await dialog.getByRole('button', { name: entry.send ? 'Guardar y enviar' : 'Guardar borrador' }).click();
+  return dialog;
 }
 
 /** Collects console errors and uncaught exceptions; tests assert the list stays empty. */

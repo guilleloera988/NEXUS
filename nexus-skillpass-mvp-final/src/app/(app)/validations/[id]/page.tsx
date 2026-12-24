@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Clock, FileText, Hourglass } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { ValidationReview } from '@/components/validation-review';
-import { Alert, Avatar, Badge, Card, StatCard, StatusBadge } from '@/components/ui/primitives';
-import { competencyName, formatDateTime, formatHours, formatPeriod } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { Alert, Avatar, Card, Figures, StatusBadge } from '@/components/ui/primitives';
+import { DOT, competencyName, formatDateTime, formatHours } from '@/lib/format';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -27,34 +27,26 @@ export default async function ValidationPage({ params, searchParams }: PageProps
   const { t, locale } = await getMessages();
   const D = t.validations.detail;
   const submitted = data.vath.reduce((a, v) => a + Number(v.submitted_hours), 0);
-  const pendingHours = data.vath.filter((v) => v.status === 'submitted').reduce((a, v) => a + Number(v.submitted_hours), 0);
   const decisionLabels = D.decisionLabels as Record<string, string>;
   return (
     <>
-      <Link href="/validations" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-600 hover:text-ink-950"><ArrowLeft className="size-4" aria-hidden /> {t.validations.title}</Link>
-      <section className="card mb-6 grid gap-5 p-5 sm:p-6 lg:grid-cols-[1fr_1.4fr_auto]">
-        <div className="flex items-center gap-4">
-          <Avatar name={data.student.full_name} size="lg" />
-          <div className="min-w-0">
-            <p className="kicker">{D.student}</p>
-            <h1 className="text-xl font-extrabold">{data.student.full_name}</h1>
-            <p className="text-sm text-ink-500">{[data.student.university, data.student.career].filter(Boolean).join(' · ')}</p>
-          </div>
+      <Link href="/validations" transitionTypes={['navegar']} className="mb-3 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-ink-600 hover:text-ink-950"><ArrowLeft className="size-4" aria-hidden /> {t.validations.title}</Link>
+      <header className="mb-6 flex items-start gap-4 sm:gap-5">
+        <Avatar name={data.student.full_name} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[1.75rem] font-extrabold leading-tight sm:text-4xl">{data.student.full_name}</h1>
+          <p className="mt-0.5 text-ink-600">{[data.student.career, data.student.university].filter(Boolean).join(DOT)}</p>
+          <p className="mt-2"><Link href={`/workspace/${data.challenge.id}`} transitionTypes={['navegar']} className="link">{data.challenge.title}</Link></p>
         </div>
-        <div className="min-w-0 border-ink-100 lg:border-l lg:pl-5">
-          <p className="kicker">{D.challenge}</p>
-          <Link href={`/workspace/${data.challenge.id}`} className="text-lg font-bold hover:underline">{data.challenge.title}</Link>
-          <p className="text-sm text-ink-500">{data.challenge.organization_name} · {formatPeriod(locale, data.challenge.start_date, data.challenge.end_date)}</p>
-          {data.request.student_note && <p className="mt-2 text-sm text-ink-700"><span className="font-semibold">{D.studentNote}:</span> “{data.request.student_note}”</p>}
-        </div>
-        <div className="flex items-start"><StatusBadge status={data.request.outcome ?? data.request.status} label={data.request.outcome ? t.status.outcome[data.request.outcome] : t.status.request[data.request.status]} /></div>
-      </section>
+        <StatusBadge status={data.request.outcome ?? data.request.status} label={data.request.outcome ? t.status.outcome[data.request.outcome] : t.status.request[data.request.status]} />
+      </header>
+      {data.request.student_note && <blockquote className="mb-6 max-w-3xl border-l-2 border-gold-400 pl-4 text-lg text-ink-800">{data.request.student_note}</blockquote>}
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <StatCard icon={<Clock className="size-5" />} label={D.submittedHours} value={`${formatHours(locale, submitted)} h`} />
-        <StatCard icon={<FileText className="size-5" />} label={D.evidenceCount} value={data.evidence.length} />
-        <StatCard icon={<Hourglass className="size-5" />} label={D.verifiedSoFar} value={`${formatHours(locale, data.assignment.verified_hours)} h`} hint={pendingHours > 0 ? `${formatHours(locale, pendingHours)} h ${t.status.vath.submitted.toLowerCase()}` : undefined} accent />
-      </div>
+      <Figures className="mb-6" items={[
+        { label: D.submittedHours, value: `${formatHours(locale, submitted)} h` },
+        { label: plural(t.nouns.evidence, data.evidence.length), value: data.evidence.length },
+        { label: D.verifiedSoFar, value: `${formatHours(locale, data.assignment.verified_hours)} h` },
+      ]} />
 
       {data.can_decide && mfaPending(await getMfaState()) ? (
         <Alert tone="warning" className="mb-6">
@@ -72,35 +64,35 @@ export default async function ValidationPage({ params, searchParams }: PageProps
             </Alert>
           )}
           {!justDone && <Alert tone={data.request.status === 'pending' ? 'warning' : 'info'}>{data.request.status === 'pending' ? (data.request.student_id === me.profile.id ? D.selfNote : D.cannotDecide) : D.readOnly}</Alert>}
-          {data.request.summary_comment && <Card title={D.summary}><p className="text-sm text-ink-700">{data.request.summary_comment}</p><p className="mt-2 text-xs text-ink-500">{data.request.completed_by_name} · {formatDateTime(locale, data.request.completed_at)}</p></Card>}
-          <Card title={D.step3}>
-            <ul className="grid gap-2 sm:grid-cols-2">
+          {data.request.summary_comment && <Card title={D.summaryDone}><p className="whitespace-pre-line text-ink-800">{data.request.summary_comment}</p><p className="mt-2 text-sm text-ink-600">{data.request.completed_by_name}&nbsp;· {formatDateTime(locale, data.request.completed_at)}</p></Card>}
+          <Card title={D.assessment} bodyClassName="">
+            <ul className="divide-y divide-ink-200">
               {data.competencies.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 rounded-xl border border-ink-200 px-3 py-2 text-sm">
-                  <span className="min-w-0 font-semibold">{competencyName(locale, c)}</span>
-                  {c.assessed_level ? <Badge tone={c.assessed_level >= 3 ? 'success' : 'warning'}>{t.rubric.level} {c.assessed_level}</Badge> : <span className="text-xs text-ink-500">{t.rubric.notAssessed}</span>}
+                <li key={c.id} className="flex items-center gap-4 px-5 py-3 sm:px-6">
+                  <span aria-hidden className={`hex figure grid h-10 shrink-0 place-items-center ${!c.assessed_level ? 'bg-ink-200 text-ink-500' : c.assessed_level >= 3 ? 'bg-gold-400' : 'bg-warning-700 text-white'}`}>{c.assessed_level ?? '–'}</span>
+                  <span className="min-w-0 flex-1 font-semibold">{competencyName(locale, c)}</span>
+                  <span className="text-sm text-ink-600">{c.assessed_level ? t.rubric.levels[c.assessed_level as 1 | 2 | 3 | 4 | 5].label : t.rubric.notAssessed}</span>
                 </li>
               ))}
             </ul>
           </Card>
-          <Card title={D.decisions} scrollLabel={D.decisions}>
-            <table className="table min-w-[620px]">
-              <thead><tr><th scope="col">{t.common.date}</th><th scope="col">{t.common.details}</th><th scope="col">{t.common.status}</th><th scope="col">{D.comment}</th></tr></thead>
-              <tbody>
+          {data.decisions.length > 0 && (
+            <Card title={D.decisions} bodyClassName="">
+              <ul className="divide-y divide-ink-200">
                 {data.decisions.map((d) => {
-                  const item = d.item_type === 'vath' ? data.vath.find((v) => v.id === d.item_id)?.activity : d.item_type === 'evidence' ? data.evidence.find((e) => e.id === d.item_id)?.title : t.challenges.detail.team;
+                  const item = d.item_type === 'vath' ? data.vath.find((v) => v.id === d.item_id)?.activity : d.item_type === 'evidence' ? data.evidence.find((e) => e.id === d.item_id)?.title : t.myData.values.item.assignment;
+                  const hours = d.item_type === 'vath' ? fmt(D.hoursChange, { submitted: String(d.previous_value.submitted_hours ?? ''), verified: String(d.new_value.verified_hours ?? '') }) : '';
                   return (
-                    <tr key={d.id}>
-                      <td className="whitespace-nowrap text-ink-500">{formatDateTime(locale, d.decided_at)}<br /><span className="text-xs">{d.decided_by_name}</span></td>
-                      <td>{item}{d.item_type === 'vath' && <p className="text-xs text-ink-500">{String(d.previous_value.submitted_hours ?? '')} h → {String(d.new_value.verified_hours ?? '')} h</p>}</td>
-                      <td><StatusBadge status={d.decision === 'changes_requested' ? 'reviewed' : d.decision} label={decisionLabels[d.decision] ?? d.decision} /></td>
-                      <td className="text-ink-600">{d.comment || '—'}</td>
-                    </tr>
+                    <li key={d.id} className="px-5 py-3.5 sm:px-6">
+                      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1"><p className="min-w-0 font-semibold">{item}</p><StatusBadge status={d.decision === 'changes_requested' ? 'reviewed' : d.decision} label={decisionLabels[d.decision] ?? d.decision} /></div>
+                      {d.comment && <p className="mt-1 text-ink-800">{d.comment}</p>}
+                      <p className="mt-0.5 text-sm text-ink-600">{[hours, d.decided_by_name, formatDateTime(locale, d.decided_at)].filter(Boolean).join(DOT)}</p>
+                    </li>
                   );
                 })}
-              </tbody>
-            </table>
-          </Card>
+              </ul>
+            </Card>
+          )}
         </div>
       )}
     </>

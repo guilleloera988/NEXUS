@@ -12,9 +12,9 @@ export function BrandMark({ size = 36, className = '' }: { size?: number; classN
  */
 export function Wordmark({ tone = 'dark', compact = false, responsive = false }: { tone?: 'dark' | 'light'; compact?: boolean; responsive?: boolean }) {
   return (
-    <span className={`${responsive ? 'hidden min-[420px]:flex' : 'flex'} flex-col leading-none`}>
+    <span aria-hidden className={`${responsive ? 'hidden min-[420px]:flex' : 'flex'} flex-col leading-none`}>
       <span className={`text-[1.15rem] font-extrabold tracking-[0.06em] ${tone === 'light' ? 'text-white' : 'text-ink-950'}`}>
-        SKILL<span className="gold-text">PASS</span>
+        SKILL<span className={tone === 'light' ? 'text-gold-400' : 'text-gold-600'}>PASS</span>
       </span>
       {!compact && (
         <span className={`mt-1 text-[9px] font-semibold tracking-[0.22em] ${responsive ? 'hidden sm:block' : ''} ${tone === 'light' ? 'text-ink-300' : 'text-ink-500'}`}>BY AINDEV NEXUS</span>
@@ -25,8 +25,9 @@ export function Wordmark({ tone = 'dark', compact = false, responsive = false }:
 
 export function BrandLink({ tone = 'dark', href = '/', compact = false, responsive = false }: { tone?: 'dark' | 'light'; href?: string; compact?: boolean; responsive?: boolean }) {
   return (
-    <Link href={href} className="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="SkillPass by AINDEV NEXUS">
+    <Link href={href} className="flex shrink-0 items-center gap-2.5 rounded-lg">
       <BrandMark size={compact ? 32 : 38} />
+      <span className="sr-only">SkillPass by AINDEV NEXUS</span>
       <Wordmark tone={tone} compact={compact} responsive={responsive} />
     </Link>
   );

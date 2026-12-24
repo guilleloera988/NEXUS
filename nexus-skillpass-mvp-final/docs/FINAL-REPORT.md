@@ -52,7 +52,7 @@ Fiel a las 9 pantallas de referencia y al logo real: barra lateral negra con act
 
 ## 10. Demo
 
-`/demo` → «Iniciar demo guiada» (9 pasos: Conoce a la estudiante, Explora el reto, Revisa el trabajo, Inspecciona la evidencia, Verifica VATH, Valida competencias, Abre el SkillPass, Verifica la credencial, Analítica institucional) o entrada directa por persona. Escenario aislado por visitante; datos ficticios con etiqueta DEMO. Guion: [DEMO-GUIDE.md](DEMO-GUIDE.md).
+`/demo` → «Iniciar demo guiada» (9 pasos al entregar: Conoce a la estudiante, Explora el reto, Revisa el trabajo, Inspecciona la evidencia, Verifica VATH, Valida competencias, Abre el SkillPass, Verifica la credencial, Analítica institucional; 7 desde el rediseño de diciembre, ver [DEMO-GUIDE](DEMO-GUIDE.md)) o entrada directa por persona. Escenario aislado por visitante; datos ficticios con etiqueta DEMO. Guion: [DEMO-GUIDE.md](DEMO-GUIDE.md).
 
 ## 11. Deployment
 

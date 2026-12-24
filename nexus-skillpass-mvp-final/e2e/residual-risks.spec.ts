@@ -6,13 +6,14 @@ import { enterDemo, switchTo, watchConsole } from './helpers';
 // Needs migrations 20261203000002 and 20261212000001 and writes data: never run it against the shared Supabase demo.
 test.skip(!!process.env.E2E_SUPABASE, 'requires the embedded DEMO with migrations 20261203000002 and 20261212000001');
 
-const SEEDED_CHALLENGE = '40000000-0000-4000-8000-000000000001'; // Commercial Process Automation: it has applications
+const SEEDED_CHALLENGE = '40000000-0000-4000-8000-000000000001'; // Automatización del proceso comercial: it has applications
 
 test('the competencies of a challenge with applications are shown but cannot change', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watchConsole(page);
   await enterDemo(page, 'company');
   await page.goto(`/challenges/${SEEDED_CHALLENGE}/edit`);
+  await page.getByRole('button', { name: 'El trabajo' }).click();
   await expect(page.getByText('El reto ya tiene postulaciones', { exact: false })).toBeVisible();
   await expect(page.locator('#comp-0')).toBeDisabled();
   await expect(page.locator('#lvl-0')).toBeDisabled();
@@ -27,11 +28,11 @@ test('members leave on their own, but not as the only owner or while supervising
   await page.goto('/organization');
   await expect(page.getByRole('heading', { name: 'Equipo' })).toBeVisible();
   // Laura is the only owner of Nova: she is not offered to leave.
-  await expect(page.getByRole('button', { name: 'Salir', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Salir del equipo' })).toHaveCount(0);
 
   await switchTo(page, 'supervisor');
   await page.goto('/organization');
-  await page.getByRole('button', { name: 'Salir', exact: true }).click();
+  await page.getByRole('button', { name: 'Salir del equipo' }).click();
   const dialog = page.getByRole('dialog', { name: /Salir de/ });
   await dialog.getByRole('button', { name: 'Salir de la organización' }).click();
   await expect(dialog.getByText('Supervisas retos que no han terminado', { exact: false })).toBeVisible();
@@ -58,7 +59,7 @@ test('an owner changes a member’s role, and is never offered their own (R-2)',
   await dialog.getByRole('button', { name: 'Cerrar' }).click();
 
   const carlos = page.getByRole('listitem').filter({ hasText: 'Carlos Méndez' });
-  await expect(carlos.getByText('Gestor', { exact: true })).toBeVisible();
+  await expect(carlos.getByText(/^Gestor/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -66,8 +67,8 @@ test('teammates’ evidence shows as submitted, without the reviewer’s comment
   test.setTimeout(240_000);
   const errors = watchConsole(page);
   await enterDemo(page, 'student');
-  await page.goto(`/workspace/${SEEDED_CHALLENGE}?tab=evidence`);
-  await expect(page.getByText('El resultado y los comentarios de cada evidencia sólo los ven su autor', { exact: false })).toBeVisible();
+  await page.goto(`/workspace/${SEEDED_CHALLENGE}?tab=progress`);
+  await expect(page.getByText('El resultado de cada una solo lo ven su autor y quienes revisan.', { exact: false })).toBeVisible();
   // María's own approved work keeps its status and comment.
   const mine = page.getByRole('listitem').filter({ hasText: 'Mapa del proceso comercial' });
   await expect(mine.getByText('Aprobada', { exact: true })).toBeVisible();

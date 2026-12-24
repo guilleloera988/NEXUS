@@ -75,9 +75,9 @@ describe('dictionaries', () => {
     }
   });
 
-  it('the guided demo has a message for each of its 9 steps', () => {
-    expect(GUIDE_STEPS).toHaveLength(9);
-    for (const locale of ['es', 'en'] as const) expect(dictionaries[locale].demo.guided.steps).toHaveLength(9);
+  it('the guided demo has a message for each of its 7 steps', () => {
+    expect(GUIDE_STEPS).toHaveLength(7);
+    for (const locale of ['es', 'en'] as const) expect(dictionaries[locale].demo.guided.steps).toHaveLength(7);
   });
 
   it('never markets rule-based matching as AI', () => {

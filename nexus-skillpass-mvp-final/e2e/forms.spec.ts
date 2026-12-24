@@ -1,7 +1,7 @@
 import { randomFillSync } from 'node:crypto';
 import { PNG } from 'pngjs';
 import { expect, test, type Page } from '@playwright/test';
-import { SAMPLE_PDF, enterDemo, switchTo, watchConsole } from './helpers';
+import { SAMPLE_PDF, enterDemo, logProgress, switchTo, watchConsole } from './helpers';
 
 /*
  * General rehearsal in production (December 2026, docs/ENSAYO-GENERAL.md): what a person writes stays when something
@@ -10,8 +10,8 @@ import { SAMPLE_PDF, enterDemo, switchTo, watchConsole } from './helpers';
 // Writes data: never run it against the shared Supabase demo.
 test.skip(!!process.env.E2E_SUPABASE, 'writes data: embedded DEMO only');
 
-const WORKSPACE = '/workspace/40000000-0000-4000-8000-000000000001'; // Commercial Process Automation: María is assigned
-const OPEN_CHALLENGE = '/challenges/40000000-0000-4000-8000-000000000003'; // Energy Consumption Monitoring: open, and she has not applied
+const WORKSPACE = '/workspace/40000000-0000-4000-8000-000000000001'; // Automatización del proceso comercial: María is assigned
+const OPEN_CHALLENGE = '/challenges/40000000-0000-4000-8000-000000000003'; // Prototipo para medir el consumo de energía: open, and she has not applied
 const notice = (page: Page) => page.getByTestId('notice').getByRole('paragraph');
 /** Sheets of the PDF the browser would save. */
 async function sheets(page: Page) {
@@ -45,7 +45,7 @@ test('a refused form keeps what was written, and a saved list keeps the new opti
 test('a photo over the limit is made lighter on the phone and uploads', async ({ page }) => {
   const errors = watchConsole(page);
   await enterDemo(page, 'student');
-  await page.goto(`${WORKSPACE}?tab=evidence`);
+  await page.goto(`${WORKSPACE}?tab=progress`);
   await page.getByRole('button', { name: 'Agregar evidencia' }).click();
   const dialog = page.getByRole('dialog', { name: 'Agregar evidencia' });
   const file = dialog.locator('input[type="file"]');
@@ -74,7 +74,7 @@ test('evidence: a file over the limit is explained, a lost connection loses noth
   const errors = watchConsole(page);
   await page.setViewportSize({ width: 412, height: 915 });
   await enterDemo(page, 'student');
-  await page.goto(`${WORKSPACE}?tab=evidence`);
+  await page.goto(`${WORKSPACE}?tab=progress`);
   await page.getByRole('button', { name: 'Agregar evidencia' }).click();
   const dialog = page.getByRole('dialog', { name: 'Agregar evidencia' });
   const title = dialog.getByLabel('Título');
@@ -115,7 +115,7 @@ test('a refused field says what it needs, under it and by its name on screen, un
   await enterDemo(page, 'student');
   await page.goto(OPEN_CHALLENGE);
   const why = page.getByLabel('¿Por qué quieres participar?');
-  const send = page.getByRole('button', { name: 'Enviar aplicación' });
+  const send = page.getByRole('button', { name: 'Enviar postulación' });
   // Too short: the browser itself stops it at the field.
   await why.pressSequentially('Porque soy el mejor');
   await send.click();
@@ -138,46 +138,61 @@ test('a refused field says what it needs, under it and by its name on screen, un
   // The challenge editor posts one JSON value, and still points at the control.
   await enterDemo(page, 'company');
   await page.goto('/challenges/new');
-  const problem = page.getByLabel('Problema a resolver');
+  const problem = page.getByLabel('¿Qué problema quieres resolver?');
   await page.getByLabel('Nombre del reto').fill('Reto de prueba');
   await problem.fill('Corto     '); // ten characters for the browser, five for the server
-  await page.getByLabel('Objetivo').fill('Un objetivo que se puede verificar.');
+  await page.getByLabel('¿Cómo sabrás que quedó resuelto?').fill('Un objetivo que se puede verificar.');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Escribe al menos 10 caracteres en «Problema a resolver».' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('alert').filter({ hasText: 'Escribe al menos 10 caracteres en «¿Qué problema quieres resolver?».' })).toBeInViewport({ ratio: 1 });
   await expect(problem).toBeFocused();
   await expect(page).toHaveURL(/\/challenges\/new/);
   expect(errors).toEqual([]);
 });
 
-test('VATH: in the evening the date is still today, and a future one is refused without losing the form', async ({ page }) => {
+test('logging progress: in the evening the date is still today, and what is refused is neither lost nor half saved', async ({ page }) => {
   const errors = watchConsole(page);
   // 19:07 in central Mexico, when it is already tomorrow in UTC.
   const utcDay = new Date().toISOString().slice(0, 10);
   const mexicoDay = new Date(Date.parse(utcDay) - 86_400_000).toISOString().slice(0, 10);
   await page.clock.setFixedTime(new Date(`${utcDay}T01:07:00Z`));
   await enterDemo(page, 'student');
-  await page.goto(`${WORKSPACE}?tab=vath`);
-  await page.getByRole('button', { name: 'Registrar VATH' }).click();
-  const dialog = page.getByRole('dialog');
+  await page.goto(`${WORKSPACE}?tab=progress`);
+  await page.getByRole('button', { name: 'Registrar avance' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Registrar avance' });
   const date = dialog.getByLabel('Fecha');
+  const what = dialog.getByLabel('¿Qué hiciste?');
+  const send = dialog.getByRole('button', { name: 'Guardar borrador' });
   await expect(date).toHaveValue(mexicoDay);
   await expect(date).toHaveAttribute('max', mexicoDay);
 
-  await dialog.getByLabel('Actividad').fill('Análisis de paros');
-  await dialog.getByLabel('Horas aplicadas').fill('1.5');
-  await dialog.getByLabel('Descripción del trabajo realizado').fill('Revisé los registros de paros de la línea.');
+  await dialog.getByLabel('¿En qué trabajaste?').selectOption({ label: 'Otra tarea…' });
+  await dialog.getByLabel('Nombre de la tarea').fill('Analizar los paros');
+  await what.fill('Revisé los registros de paros de la línea. Los agrupé por causa.');
+  await dialog.getByLabel('Horas').fill('1.5');
+  await dialog.locator('input[type="file"]').setInputFiles({ name: 'paros.pdf', mimeType: 'application/pdf', buffer: SAMPLE_PDF });
   await date.evaluate((el) => el.removeAttribute('max')); // a crafted request: the database refuses it as well
   await date.fill('2099-01-01');
-  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await send.click();
   await expect(dialog.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
-  await expect(dialog.getByLabel('Actividad')).toHaveValue('Análisis de paros');
-  await expect(dialog.getByLabel('Horas aplicadas')).toHaveValue('1.5');
+  await expect(what).toHaveValue(/^Revisé los registros/);
+  await expect(dialog.getByLabel('Horas')).toHaveValue('1.5');
   await expect(date).toHaveValue('2099-01-01');
+  // The task and the evidence it had already created are taken back: another look finds nothing.
+  const other = await page.context().newPage();
+  await other.goto(`${WORKSPACE}?tab=progress`);
+  await expect(other.getByText('Revisé los registros de paros', { exact: false })).toHaveCount(0);
+  await other.goto(`${WORKSPACE}?tab=tasks`);
+  await expect(other.getByRole('button', { name: 'Nueva tarea' })).toBeVisible();
+  await expect(other.getByText('Analizar los paros')).toHaveCount(0);
+  await other.close();
+
   await date.fill(mexicoDay);
-  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await send.click();
   await expect(dialog).toBeHidden();
-  await expect(notice(page)).toBeVisible();
-  await expect(page.getByText('Análisis de paros').filter({ visible: true }).first()).toBeVisible();
+  await expect(notice(page)).toHaveText('Avance guardado. Envíalo a validación cuando quieras.');
+  await expect(page.getByText('Revisé los registros de paros de la línea', { exact: true }).first()).toBeVisible();
+  await page.goto(`${WORKSPACE}?tab=tasks`);
+  await expect(page.getByText('Analizar los paros')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -188,22 +203,18 @@ test('buttons that act at once say how it went, and ask before deleting', async 
   // Without a connection the page stays, says so, and the button works again afterwards.
   const task = page.getByRole('listitem').filter({ hasText: 'Probar el prototipo con tres vendedores' });
   await page.context().setOffline(true);
-  await task.getByRole('button', { name: 'En progreso' }).or(task.getByRole('button', { name: 'Hecha' })).first().click();
+  await task.getByRole('button', { name: 'Empezar' }).click();
   await expect(notice(page)).toHaveText(/^No pudimos conectar con SkillPass\./);
   await page.context().setOffline(false);
-  await task.getByRole('button', { name: 'Hecha' }).click();
+  await task.getByRole('button', { name: 'Terminar' }).click();
   await expect(notice(page)).toHaveText('Tarea guardada.');
-  await expect(task.getByRole('button', { name: 'Por hacer' })).toBeVisible();
+  await expect(task.getByRole('button', { name: 'Reabrir' })).toBeVisible();
 
   // An hours draft: deleting it asks first.
-  await page.goto(`${WORKSPACE}?tab=vath`);
-  await page.getByRole('button', { name: 'Registrar VATH' }).click();
-  let dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Actividad').fill('Registro de más');
-  await dialog.getByLabel('Horas aplicadas').fill('0.5');
-  await dialog.getByLabel('Descripción del trabajo realizado').fill('Este registro se creó por error y se borra.');
-  await dialog.getByRole('button', { name: 'Guardar' }).click();
-  const entry = page.getByRole('row').filter({ hasText: 'Registro de más' });
+  await page.goto(`${WORKSPACE}?tab=progress`);
+  let dialog = await logProgress(page, { what: 'Registro de más. Se creó por error y se borra.', hours: 0.5, url: 'https://example.com/error' });
+  await expect(dialog).toBeHidden();
+  const entry = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Eliminar: Registro de más' }) });
   await expect(entry).toBeVisible();
   await entry.getByRole('button', { name: 'Eliminar: Registro de más' }).click();
   dialog = page.getByRole('dialog', { name: 'Eliminar registro' });
@@ -237,12 +248,12 @@ test('buttons that act at once say how it went, and ask before deleting', async 
   expect(errors).toEqual([]);
 });
 
-test('a credential and an hours certificate print on one sheet each', async ({ page }) => {
+test('a credential, the public SkillPass and an hours certificate print on one sheet each', async ({ page }) => {
   const errors = watchConsole(page);
   await enterDemo(page, 'student');
   await page.goto('/my-skillpass');
   await page.evaluate(() => { window.print = () => undefined; }); // the button prepares the page; page.pdf() prints it
-  await page.getByRole('button', { name: 'Descargar / imprimir PDF' }).first().click();
+  await page.getByRole('button', { name: 'Descargar PDF' }).first().click();
   expect(await sheets(page)).toBe(1);
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('heading', { level: 1 })).toBeHidden(); // that credential alone, without the page around it
@@ -251,6 +262,10 @@ test('a credential and an hours certificate print on one sheet each', async ({ p
 
   await page.goto((await page.locator('a[href*="/verify/SKP-"]').filter({ hasText: 'Ver en línea' }).first().getAttribute('href'))!);
   await expect(page.getByText('Credencial válida').first()).toBeVisible();
+  expect(await sheets(page)).toBe(1);
+
+  await page.getByRole('link', { name: 'Ver su SkillPass' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'María Torres' })).toBeVisible();
   expect(await sheets(page)).toBe(1);
 
   await page.goto('/my-skillpass/constancia');

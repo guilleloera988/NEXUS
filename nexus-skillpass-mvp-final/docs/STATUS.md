@@ -8,12 +8,12 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 |---|---|---|---|
 | 1 | Autenticación (registro, login, recuperación, callback) | **COMPLETE** | Supabase Auth; registro/onboarding/logout/login probados E2E contra Supabase real. Tras el registro, pantalla «Revisa tu correo» con reenvío; enlaces de correo con `token_hash` válidos en cualquier dispositivo (probado el 8 oct contra el Supabase de producción). Recuperación de contraseña probada de punta a punta en producción el 3 dic (OI-09). |
 | 2 | Onboarding por tipo de cuenta | **COMPLETE** | Estudiante, empresa, universidad y personal invitado. La empresa debe indicar su sitio web (https); la universidad puede omitirlo (retroalimentación del 15 oct). |
-| 3 | Dashboard estudiante | **COMPLETE** | Progreso, VATH, competencias, siguiente paso. |
+| 3 | Inicio del estudiante | **COMPLETE** | Un siguiente paso, su camino a la credencial, sus retos y su panal de competencias. |
 | 4 | Perfil de talento (declarado vs verificado) | **COMPLETE** | |
 | 5 | Retos industriales (campos, estados, ciclo de vida) | **COMPLETE** | 7 estados con transiciones en BD; trabajo justo; IP/confidencialidad/publicación. El borrador se guarda incompleto; sólo se publica completo (retroalimentación del 15 oct). |
 | 6 | Descubrimiento con Skills Match por reglas | **COMPLETE** | Explicado en UI; no se presenta como IA. |
 | 7 | Matching / asignación con historial | **COMPLETE** | Preselección, aceptación, rechazo con nota, cupo, historial auditado. |
-| 8 | Workspace (Overview/Tasks/Evidence/VATH/Team/Validation) | **COMPLETE** | |
+| 8 | Espacio del reto (Resumen, Avances, Tareas, Resultados) | **COMPLETE** | «Registrar avance» junta tarea, evidencia y horas en un formulario. |
 | 9 | Evidencias (archivo/enlace, estados, versiones, visibilidad) | **COMPLETE** | Storage probado con Supabase real. Sin antivirus (ver SECURITY). Cada evidencia nombra su tarea y, si el reto tiene entregables, su entregable (retroalimentación del 15 oct). |
 | 10 | VATH (declaradas vs verificadas, reglas) | **COMPLETE** | |
 | 11 | Validación del supervisor + auditoría | **COMPLETE** | Decisiones append-only, comentarios obligatorios. |
@@ -21,10 +21,10 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 | 13 | SkillPass (`/my-skillpass`, `/skillpass/[slug]`) | **COMPLETE** | Privacidad opt-in; impresión a PDF desde el navegador. |
 | 14 | Verificación pública `/verify/[código]` con QR real | **COMPLETE** | QR decodificado en E2E; revocación reflejada. |
 | 15 | Explorador de talento verificado | **COMPLETE** | Opt-in, sólo empresas verificadas, sin ranking opaco. |
-| 16 | Dashboard empresa | **COMPLETE** | |
-| 17 | Dashboard universidad + CSV | **COMPLETE** | Agregados reales; nunca evidencia ni VATH individuales. |
-| 18 | Admin Talent OS | **COMPLETE** | 11 secciones con búsqueda, filtros, paginación y acciones. |
-| — | Demo `/demo` + guía de 9 pasos | **COMPLETE** · DEMO ONLY | Datos ficticios marcados; escenario aislado por visitante (local) o proyecto Supabase de demo. |
+| 16 | Inicio de la empresa | **COMPLETE** | Lo que sigue, sus retos y quién la está esperando. |
+| 17 | Inicio y avance del grupo de la universidad, con descarga para Excel | **COMPLETE** | Agregados reales; nunca evidencias ni registros de horas uno por uno. |
+| 18 | Administración de AINDEV | **COMPLETE** | 11 secciones con búsqueda, filtros, paginación y acciones. |
+| — | Demo `/demo` + guía de 7 pasos | **COMPLETE** · DEMO ONLY | Datos ficticios marcados; escenario aislado por visitante (local) o proyecto Supabase de demo. |
 | — | Landing, i18n es/en, accesibilidad, responsive | **COMPLETE** | |
 | — | Notificaciones en la app | **COMPLETE** | Y por correo las que no deben perderse (B5, encendidas en producción desde el 12 dic). |
 | — | Incidentes (reporte y gestión) | **PARTIAL** | Reporte desde la app y gestión en admin; sin notificaciones por correo ni SLA. |
@@ -55,12 +55,30 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 | SkillPass | ✔ FLOW 07 |
 | Verificación pública | ✔ FLOW 08 |
 | QR | ✔ FLOW 09 (decodificado) |
-| Demo | ✔ guía de 9 pasos |
+| Demo | ✔ guía de 7 pasos |
 | Dashboards principales | ✔ 5 roles |
 | Responsive mínimo | ✔ prueba móvil |
 | Sin errores críticos en consola | ✔ E2E falla ante cualquier error de consola o HTTP ≥ 400 |
 | Sin botones principales muertos | ✔ recorridos E2E y revisión visual |
 | README actualizado | ✔ |
+
+## Rediseño de diciembre de 2026
+
+A petición del responsable de producto: revisar todo el sitio (flujo, diseño, transiciones, textos, simetría y congruencia), acercarlo al sitio de AINDEV y hacerlo más simple para estudiantes, empresas y universidades. Cómo quedó cada pantalla: [UX-FLOWS](UX-FLOWS.md).
+
+| Antes | Ahora |
+|---|---|
+| Cada inicio mostraba muchas tarjetas del mismo peso. | Un siguiente paso por rol, con su botón; lo demás, después. |
+| Para reportar trabajo: crear una tarea, subir la evidencia, registrar las horas y enviarlas, en cuatro pestañas. | «Registrar avance»: un formulario que se guarda y se envía. |
+| Un reto se escribía desde cero, en una página larga. | Tres pasos y seis ejemplos completos para empezar. |
+| La revisión del supervisor no decía que todo venía ya marcado, y emitir la credencial era una casilla al final. | Avisa que todo viene marcado como correcto y sólo se cambia lo que no lo sea; «¿Ya terminó el reto?» decide si se emite la credencial. |
+| La portada hablaba igual a todos. | Una versión para cada quien: estudiante, empresa y universidad. |
+| Las competencias eran una lista. | Un panal: en oro lo que confirmó una empresa, en gris lo que se declara. |
+| Compartir era copiar un enlace. | WhatsApp, LinkedIn, enlace, PDF y Open Badge en un solo lugar. |
+| VATH, workspace, aplicación, Talent OS, analítica, embudo. | Horas verificadas, espacio del reto, postulación, Administración, reportes, «Hasta dónde han llegado». |
+| En el teléfono, todo tras un menú. | Barra inferior con cuatro destinos. |
+
+No cambia la base de datos (sigue en 29 migraciones), ni las reglas de seguridad, ni las direcciones de las credenciales ya emitidas. Los retos de la demo tienen ahora nombre en español. La demo pública, que es una sola para todos, se reinicia sola: antes sus fechas se quedaban en el pasado y, cuando alguien terminaba la guía, la siguiente persona ya no podía hacerla ([DEPLOYMENT §8](DEPLOYMENT.md#8-despliegue-actual--demo-pública)).
 
 ## Retroalimentación del 15 oct 2026
 

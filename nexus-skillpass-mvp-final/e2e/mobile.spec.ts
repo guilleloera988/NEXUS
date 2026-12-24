@@ -26,7 +26,7 @@ test('the width check notices content wider than the phone', async ({ page }) =>
 
 test('public pages are usable on a phone', async ({ page }) => {
   const errors = watchConsole(page);
-  await expectPagesToFit(page, ['/', '/demo', '/login', '/signup', '/signup/check-email?pending=1', '/verify', '/competencies', '/help', '/help#company']);
+  await expectPagesToFit(page, ['/', '/?soy=empresa', '/?soy=universidad', '/demo', '/login', '/signup', '/signup/check-email?pending=1', '/verify', '/competencies', '/help', '/help#company']);
   expect(errors).toEqual([]);
 });
 
@@ -39,14 +39,14 @@ test('a returning visitor can sign in from the phone header', async ({ page }) =
   await page.waitForURL('**/login');
 });
 
-const CHALLENGE = '40000000-0000-4000-8000-000000000001'; // Commercial Process Automation
+const CHALLENGE = '40000000-0000-4000-8000-000000000001'; // Automatización del proceso comercial
 const workspace = (...tabs: string[]) => tabs.map((tab) => `/workspace/${CHALLENGE}?tab=${tab}`);
 const SCREENS: Record<Persona, string[]> = {
-  student: ['/dashboard', '/challenges', `/challenges/${CHALLENGE}`, ...workspace('overview', 'tasks', 'evidence', 'vath', 'team', 'validation'),
-    ...['credentials', 'competencies', 'progress', 'privacy'].map((tab) => `/my-skillpass?tab=${tab}`), '/my-skillpass/constancia', '/profile', '/profile/data', '/notifications'],
+  student: ['/dashboard', '/challenges', `/challenges/${CHALLENGE}`, '/challenges?scope=participating', ...workspace('overview', 'progress', 'tasks', 'validation'),
+    ...['credentials', 'competencies', 'privacy'].map((tab) => `/my-skillpass?tab=${tab}`), '/my-skillpass/constancia', '/profile', '/profile/data', '/notifications'],
   company: ['/dashboard', '/challenges?scope=mine', '/challenges/new', ...['overview', 'candidates', 'team', 'history'].map((tab) => `/challenges/${CHALLENGE}?tab=${tab}`),
-    ...workspace('vath'), '/validations', '/talent', '/organization'],
-  supervisor: ['/dashboard', '/validations', ...workspace('evidence', 'vath', 'validation'), '/profile/data'],
+    ...workspace('overview', 'progress'), '/validations', '/talent', '/organization'],
+  supervisor: ['/dashboard', '/validations', ...workspace('progress', 'validation'), '/profile/data'],
   university: ['/dashboard', '/pilot', '/organization'],
   admin: ['/dashboard', ...['users', 'organizations', 'challenges', 'evidence', 'vath', 'credentials', 'incidents', 'audit', 'errors'].map((section) => `/admin/${section}`)],
 };
@@ -119,11 +119,11 @@ test('an hours certificate and the forms of the workspace fit a phone', async ({
   test.setTimeout(240_000);
   const errors = watchConsole(page);
   await enterDemo(page, 'student');
-  for (const [tab, button] of [['tasks', 'Nueva tarea'], ['evidence', 'Agregar evidencia'], ['vath', 'Registrar VATH']]) {
+  for (const [tab, button] of [['tasks', 'Nueva tarea'], ['progress', 'Agregar evidencia'], ['progress', 'Registrar avance']]) {
     await page.goto(`/workspace/${CHALLENGE}?tab=${tab}`);
     await page.getByRole('button', { name: button }).first().click();
     const dialog = page.getByRole('dialog', { name: button });
-    await expect(dialog.getByRole('button', { name: 'Guardar' })).toBeAttached();
+    await expect(dialog.getByRole('button', { name: /^Guardar/ }).first()).toBeAttached();
     expect(await dialog.evaluate((d) => d.firstElementChild!.scrollWidth - d.firstElementChild!.clientWidth), button).toBeLessThanOrEqual(1);
     await page.keyboard.press('Escape');
   }
@@ -132,5 +132,30 @@ test('an hours certificate and the forms of the workspace fit a phone', async ({
   await page.waitForURL(/\/verify\/CST-/);
   await expect(page.getByRole('heading', { name: 'Constancia vigente' })).toBeVisible();
   await expectNoHorizontalScroll(page);
+  expect(errors).toEqual([]);
+});
+
+test('the bar at the bottom leads to the main screens and never covers the button that saves', async ({ page }) => {
+  test.skip(!!process.env.E2E_SUPABASE, 'embedded DEMO only');
+  const errors = watchConsole(page);
+  await enterDemo(page, 'student');
+  const bar = page.getByRole('navigation', { name: 'Accesos rápidos' });
+  for (const [name, heading] of [['Explorar', 'Explorar retos'], ['Mis retos', 'Mis retos'], ['SkillPass', 'Mi SkillPass'], ['Inicio', 'Hola, María']]) {
+    await bar.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(bar.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
+  }
+  // The person one is seeing the demo as stays in sight, also the last ones of the row.
+  await enterDemo(page, 'university');
+  await expect(page.getByRole('region', { name: 'Demo · datos ficticios' }).getByRole('button', { name: 'Universidad' })).toBeInViewport({ ratio: 1 });
+
+  // Both bars at the foot of the screen, one over the other: the one that saves is whole.
+  await enterDemo(page, 'supervisor');
+  await page.goto('/validations');
+  await page.getByRole('link', { name: /^Revisar/ }).first().click();
+  const confirm = page.getByRole('button', { name: 'Confirmar avance' });
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  const [a, b] = [(await confirm.boundingBox())!, (await bar.boundingBox())!];
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y);
   expect(errors).toEqual([]);
 });

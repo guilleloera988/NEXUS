@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
 import { BrandLink } from '@/components/ui/brand';
 import { getMe } from '@/lib/server/backend';
 import { getMessages } from '@/lib/i18n/server';
@@ -7,28 +6,25 @@ import { legalEntity } from '@/lib/legal/config';
 import { SUPPORT_EMAIL, supportMailto } from '@/lib/support';
 import { LocaleSwitch } from './locale-switch';
 
-export async function PublicHeader({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
+/** `progress`: the line that shows how far down a long page one is. */
+export async function PublicHeader({ progress = false }: { progress?: boolean }) {
   const { t, locale } = await getMessages();
   const me = await getMe().catch(() => null);
-  const dark = tone === 'dark';
+  const link = 'min-h-11 items-center px-2.5 text-[15px] font-semibold text-ink-300 transition-colors hover:text-gold-400';
   return (
-    <header className={`no-print sticky top-0 z-40 border-b backdrop-blur ${dark ? 'border-white/10 bg-ink-950/85' : 'border-ink-200/70 bg-white/85'}`}>
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        <BrandLink tone={dark ? 'light' : 'dark'} responsive />
-        <nav aria-label={t.nav.mainNav} className="flex items-center gap-1 sm:gap-2">
-          <Link href="/verify" className={`hidden items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold md:inline-flex ${dark ? 'text-ink-200 hover:text-white' : 'text-ink-700 hover:text-ink-950'}`}>
-            <ShieldCheck className="size-4" aria-hidden /> {t.nav.verify}
-          </Link>
-          <Link href="/demo" className={`hidden rounded-lg px-3 py-2 text-sm font-semibold sm:inline-flex ${dark ? 'text-ink-200 hover:text-white' : 'text-ink-700 hover:text-ink-950'}`}>{t.nav.demo}</Link>
-          <LocaleSwitch locale={locale} tone={tone} />
+    <header style={{ viewTransitionName: 'encabezado' }} className={`negra no-print sticky top-0 z-40 bg-ink-950 ${progress ? 'avance-de-pagina' : ''}`}>
+      <div className="mx-auto flex h-16 max-w-[80rem] items-center justify-between gap-3 px-4 sm:h-18 sm:px-10">
+        <BrandLink tone="light" responsive />
+        <nav aria-label={t.nav.mainNav} className="flex items-center gap-1">
+          <Link href="/verify" className={`hidden md:inline-flex ${link}`}>{t.nav.verify}</Link>
+          <Link href="/demo" className={`hidden sm:inline-flex ${link}`}>{t.nav.demo}</Link>
+          <LocaleSwitch locale={locale} tone="dark" />
           {me ? (
-            <Link href="/dashboard" className="btn-primary btn-sm">{t.nav.dashboard}</Link>
+            <Link href="/dashboard" className="btn-primary btn-sm ml-1">{t.nav.dashboard}</Link>
           ) : (
             <>
-              <Link href="/login" className={`inline-flex rounded-lg px-2 py-2 text-sm font-semibold sm:px-3 ${dark ? 'text-white hover:bg-white/10' : 'text-ink-900 hover:bg-ink-100'}`}>
-                <span className="sm:hidden">{t.nav.signInShort}</span><span className="hidden sm:inline">{t.nav.signIn}</span>
-              </Link>
-              <Link href="/signup" className="btn-primary btn-sm">{t.nav.signUp}</Link>
+              <Link href="/login" className={`inline-flex ${link}`}><span className="sm:hidden">{t.nav.signInShort}</span><span className="hidden sm:inline">{t.nav.signIn}</span></Link>
+              <Link href="/signup" className="btn-primary btn-sm ml-1">{t.nav.signUp}</Link>
             </>
           )}
         </nav>
@@ -39,33 +35,32 @@ export async function PublicHeader({ tone = 'light' }: { tone?: 'light' | 'dark'
 
 export async function PublicFooter() {
   const { t } = await getMessages();
+  const legal = legalEntity();
+  const groups = [
+    { title: 'SkillPass', links: [['/demo', t.nav.demo], ['/verify', t.nav.verify], ['/competencies', t.nav.framework], ['/help', t.nav.help]] },
+    { title: t.nav.account, links: [['/signup', t.nav.signUp], ['/login', t.nav.signIn], ...(legal ? [['/legal/privacy', t.legal.privacy], ['/legal/terms', t.legal.terms]] : [])] },
+  ];
   return (
-    <footer className="no-print border-t border-ink-200 bg-white">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_1fr_1fr]">
-        <div>
-          <BrandLink />
-          <p className="mt-3 max-w-sm text-sm text-ink-500">{t.brand.tagline} {t.brand.company}</p>
-          <p className="mt-2 text-xs text-ink-500">{t.landing.origin}</p>
+    <footer className="negra no-print bg-ink-950 text-[15px] text-ink-300">
+      <div className="mx-auto grid max-w-[80rem] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-10 lg:grid-cols-[1.7fr_1fr_1fr_1.2fr] lg:gap-10">
+        <div className="col-span-2 lg:col-span-1">
+          <BrandLink tone="light" />
+          <p className="mt-4 max-w-sm">{t.brand.tagline} {t.landing.origin}</p>
+          <p className="mt-4 max-w-sm text-[13px] leading-relaxed text-ink-400">{t.landing.footerDisclaimer} {t.vath.disclaimer}</p>
         </div>
-        <nav aria-label="Footer" className="grid gap-2 text-sm">
-          <Link href="/demo" className="text-ink-700 hover:text-ink-950">{t.nav.demo}</Link>
-          <Link href="/verify" className="text-ink-700 hover:text-ink-950">{t.nav.verify}</Link>
-          <Link href="/signup" className="text-ink-700 hover:text-ink-950">{t.nav.signUp}</Link>
-          <Link href="/login" className="text-ink-700 hover:text-ink-950">{t.nav.signIn}</Link>
-          <Link href="/help" className="text-ink-700 hover:text-ink-950">{t.nav.help}</Link>
-          {legalEntity() && (
-            <>
-              <Link href="/legal/privacy" className="text-ink-700 hover:text-ink-950">{t.legal.privacy}</Link>
-              <Link href="/legal/terms" className="text-ink-700 hover:text-ink-950">{t.legal.terms}</Link>
-            </>
-          )}
-        </nav>
-        <div className="text-xs leading-relaxed text-ink-500">
-          <p>{t.landing.footerDisclaimer} {t.vath.disclaimer}</p>
-          <p className="mt-3">{t.help.footerSupport}: <a href={supportMailto(t.help.contact.mailSubject)} className="font-semibold text-ink-700 underline underline-offset-4 hover:text-ink-950">{SUPPORT_EMAIL}</a></p>
+        {groups.map((g) => (
+          <nav key={g.title} aria-label={g.title}>
+            <h2 className="mb-2 font-sans text-[15px] font-bold tracking-normal text-white">{g.title}</h2>
+            <ul>{g.links.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex min-h-9 items-center hover:text-gold-400">{label}</Link></li>)}</ul>
+          </nav>
+        ))}
+        <div className="max-lg:col-span-2">
+          <h2 className="mb-2 font-sans text-[15px] font-bold tracking-normal text-white">{t.help.footerSupport}</h2>
+          <a href={supportMailto(t.help.contact.mailSubject)} className="inline-flex min-h-9 items-center underline underline-offset-4 hover:text-gold-400">{SUPPORT_EMAIL}</a>
+          <p className="mt-2"><a href="https://aindev.com.mx" target="_blank" rel="noopener" className="inline-flex min-h-9 items-center hover:text-gold-400">{t.brand.madeBy}</a></p>
         </div>
       </div>
-      <div className="border-t border-ink-100 py-4 text-center text-xs text-ink-500">© {new Date().getFullYear()} AINDEV TECH · SkillPass by AINDEV NEXUS</div>
+      <p className="border-t border-ink-800 px-5 py-5 text-center text-[13px] text-ink-400">© {new Date().getFullYear()} AINDEV TECH · SkillPass by AINDEV NEXUS</p>
     </footer>
   );
 }

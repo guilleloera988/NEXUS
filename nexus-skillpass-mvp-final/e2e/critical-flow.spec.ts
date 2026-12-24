@@ -1,13 +1,13 @@
 import jsQR from 'jsqr';
 import { PNG } from 'pngjs';
 import { expect, test } from '@playwright/test';
-import { SAMPLE_PDF, enterDemo, isoDate, parseCsv, switchTo, watchConsole } from './helpers';
+import { SAMPLE_PDF, enterDemo, isoDate, logProgress, parseCsv, switchTo, watchConsole } from './helpers';
 
 /*
  * Acceptance test — critical flow (FLOW 01 → FLOW 10), executed through the real UI in one
  * isolated DEMO scenario. Persona switches keep the same database, exactly as an evaluator would.
  */
-test('FLOW 01–10 · challenge → work → evidence → VATH → validation → SkillPass → public verification → QR → analytics', async ({ page, browser, baseURL }) => {
+test('FLOW 01–10 · challenge → progress in one form → validation → SkillPass → public verification → QR → analytics', async ({ page, browser, baseURL }) => {
   test.setTimeout(600_000);
   const errors = watchConsole(page);
   const stamp = Date.now().toString(36).toUpperCase();
@@ -34,27 +34,31 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
   await test.step('FLOW 01 · company creates and publishes a challenge that persists', async () => {
     await switchTo(page, 'company');
     await page.goto('/challenges/new');
-    const publish = page.getByRole('button', { name: 'Publicar y abrir convocatoria' });
+    const publish = page.getByRole('button', { name: 'Publicar', exact: true });
+    const next = page.getByRole('button', { name: 'Siguiente' });
+    // One of the ready-made examples fills the form; the company changes what it needs.
+    await page.getByRole('button', { name: /^Mejorar un proceso/ }).click();
     await page.getByLabel('Nombre del reto').fill(title);
-    await page.getByLabel('Problema a resolver').fill('Las órdenes de mantenimiento se registran en papel y se pierden entre turnos.');
-    await page.getByLabel(/^Objetivo/).fill('Entregar un prototipo de bitácora digital validado con el equipo de planta.');
-    // Only a complete challenge can be published (src/lib/challenge-readiness.ts); title, problem and objective are not enough.
-    await expect(publish).toBeDisabled();
-    const basics = page.getByRole('group', { name: 'Información general' });
-    await basics.getByLabel('Resumen (una línea)').fill('Digitalizar la bitácora de mantenimiento preventivo.');
-    await basics.getByLabel(/^Descripción/).fill('Nova registra el mantenimiento preventivo en papel; el reto es llevarlo a una bitácora digital usable en planta.');
-    await basics.getByLabel(/^Industria/).selectOption({ label: 'Manufactura' });
-    await page.getByLabel(/^Ubicación/).fill('Aguascalientes, Ags.');
-    await page.getByLabel('Fecha de inicio').fill(isoDate(-7));
-    await page.getByLabel('Fecha de fin').fill(isoDate(60));
-    await page.getByLabel('Supervisor del reto').selectOption({ label: 'Carlos Méndez · Supervisor' });
-    await page.getByRole('button', { name: 'Agregar competencia' }).click();
-    await page.locator('#comp-0').selectOption({ label: 'Automatización de procesos · Técnica' });
-    await page.getByRole('button', { name: 'Agregar entregable' }).click();
+    await page.getByLabel('¿Qué problema quieres resolver?').fill('Las órdenes de mantenimiento se registran en papel y se pierden entre turnos.');
+    await page.getByLabel('¿Cómo sabrás que quedó resuelto?').fill('Un prototipo de bitácora digital validado con el equipo de planta.');
+    await next.click();
+    await expect(page.locator('#del-t-0')).toHaveValue('Mapa del proceso actual');
     await page.locator('#del-t-0').fill('Prototipo de bitácora digital');
+    await page.locator('#comp-0').selectOption({ label: 'Automatización de procesos · Técnica' });
+    await next.click();
+    // The industry, the place and the only supervisor of the team come filled in; without somebody to validate it cannot be published.
+    const supervisor = page.getByLabel('Supervisor del reto');
+    await expect(supervisor.locator('option:checked')).toHaveText('Carlos Méndez · Supervisor');
+    await expect(page.getByLabel('Ubicación')).toHaveValue('Aguascalientes, Ags.');
+    await supervisor.selectOption('');
     await expect(publish).toBeDisabled();
-    await page.getByLabel(/^Condiciones de participación/).fill('Dos visitas a planta con equipo de protección; el resto del trabajo es remoto.');
-    await expect(page.getByText('Para publicar, completa:')).toHaveCount(0);
+    await expect(page.getByText('Para publicarlo falta:')).toBeVisible();
+    await supervisor.selectOption({ label: 'Carlos Méndez · Supervisor' });
+    // The end follows the start and the length.
+    await page.getByLabel('Fecha de inicio').fill(isoDate(-7));
+    await page.getByLabel('Duración (semanas)').fill('9');
+    await expect(page.getByLabel('Fecha de fin')).toHaveValue(isoDate(-7 + 9 * 7 - 3));
+    await expect(page.getByText('Para publicarlo falta:')).toHaveCount(0);
     await expect(publish).toBeEnabled();
     await publish.click();
     await page.waitForURL(/\/challenges\/[0-9a-f-]{36}$/);
@@ -69,10 +73,10 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
   await test.step('FLOW 02 · student applies, company assigns, student reaches the workspace', async () => {
     await switchTo(page, 'student');
     await page.goto(`/challenges/${challengeId}`);
-    await expect(page.getByText('Compatibilidad').first()).toBeVisible();
+    await expect(page.getByText('Compatibilidad, de 0 a 100')).toBeVisible();
     await page.getByLabel('¿Por qué quieres participar?').fill('Ya automaticé procesos comerciales en Nova y quiero aplicar lo aprendido en mantenimiento.');
-    await page.getByRole('button', { name: 'Enviar aplicación' }).click();
-    await expect(page.getByText('Tu aplicación')).toBeVisible();
+    await page.getByRole('button', { name: 'Enviar postulación' }).click();
+    await expect(page.getByText('Tu postulación')).toBeVisible();
 
     await switchTo(page, 'company');
     await page.goto(`/challenges/${challengeId}?tab=candidates`);
@@ -86,66 +90,30 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   });
 
-  await test.step('FLOW 03 · student creates a task and uploads evidence linked to it and to its deliverable', async () => {
-    await page.goto(`/workspace/${challengeId}?tab=evidence`);
-    const tabs = page.getByRole('navigation', { name: title });
-    await page.getByRole('button', { name: 'Agregar evidencia' }).click();
-    let dialog = page.getByRole('dialog');
-    // Evidence must name its task: a brand-new challenge has none, so the dialog sends the student to the Tasks tab.
-    await expect(dialog.getByText('Antes de agregar evidencia, crea en la pestaña Tareas la tarea a la que corresponde.')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Guardar' })).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Cerrar' }).click();
-
-    await tabs.getByRole('link', { name: /^Tareas/ }).click();
-    await page.waitForURL(/tab=tasks/);
-    await page.getByRole('button', { name: 'Nueva tarea' }).click();
-    dialog = page.getByRole('dialog');
-    await dialog.getByRole('textbox', { name: 'Tarea', exact: true }).fill(taskTitle);
-    await dialog.getByLabel('Responsable').selectOption({ label: 'María Torres' });
-    await dialog.getByRole('combobox', { name: 'Entregable', exact: true }).selectOption({ label: 'Prototipo de bitácora digital' });
-    await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await test.step('FLOW 03 · 04 · student logs progress in one form (task, evidence and hours) and sends it; the hours stay pending', async () => {
+    await page.goto(`/workspace/${challengeId}?tab=progress`);
+    const dialog = await logProgress(page, {
+      newTask: taskTitle, what: `${evidenceTitle}. Entrevistas con técnicos y revisión de las órdenes del último trimestre.`, hours, date: isoDate(activityDay),
+      file: { name: 'diagnóstico mantenimiento.pdf', mimeType: 'application/pdf', buffer: SAMPLE_PDF },
+    });
+    await expect(dialog).toBeHidden();
+    // The first sentence names the entry and its evidence.
+    await expect(page.getByText(evidenceTitle, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Borrador').first()).toBeVisible();
+    await page.goto(`/workspace/${challengeId}?tab=tasks`);
     await expect(page.getByText(taskTitle)).toBeVisible();
 
-    await tabs.getByRole('link', { name: /^Evidencias/ }).click();
-    await page.waitForURL(/tab=evidence/);
-    await page.getByRole('button', { name: 'Agregar evidencia' }).click();
-    dialog = page.getByRole('dialog');
-    await dialog.getByRole('radio', { name: 'Subir archivo' }).click();
-    await dialog.getByLabel('Título').fill(evidenceTitle);
-    await dialog.getByLabel('Descripción').fill('Levantamiento de órdenes y tiempos actuales (archivo de prueba E2E).');
-    await dialog.locator('input[type="file"]').setInputFiles({ name: 'diagnóstico mantenimiento.pdf', mimeType: 'application/pdf', buffer: SAMPLE_PDF });
-    await dialog.getByLabel('Entregable relacionado').selectOption({ label: 'Prototipo de bitácora digital' });
-    await dialog.getByLabel('Tarea relacionada').selectOption({ label: taskTitle });
-    await dialog.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByText(evidenceTitle).first()).toBeVisible();
-    await page.reload();
-    await expect(page.getByText(evidenceTitle).first()).toBeVisible();
-  });
-
-  await test.step('FLOW 04 · student registers VATH and submits it; hours stay pending validation', async () => {
-    await page.goto(`/workspace/${challengeId}?tab=vath`);
-    await page.getByRole('button', { name: 'Registrar VATH' }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Fecha').fill(isoDate(activityDay));
-    await dialog.getByLabel('Actividad').fill('Levantamiento en planta');
-    await dialog.getByLabel('Horas aplicadas').fill(String(hours));
-    await dialog.getByLabel('Descripción del trabajo realizado').fill('Entrevistas con técnicos y revisión de órdenes de mantenimiento del último trimestre.');
-    await dialog.getByLabel(evidenceTitle, { exact: false }).check();
-    await dialog.getByRole('button', { name: 'Guardar' }).click();
-    // The entry is in the page twice: as a list for phones and as a table.
-    await expect(page.getByText('Levantamiento en planta').filter({ visible: true }).first()).toBeVisible();
-
-    // The notice in «Resumen» leads to the tab that sends the work; it neither sends it nor sounds as if it did.
+    // The overview says what is still to be sent, and sends it.
     await page.goto(`/workspace/${challengeId}`);
-    await expect(page.getByText('Tienes trabajo sin enviar')).toBeVisible();
-    await expect(page.getByText('Enviar a validación')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Ir a la pestaña Validación' }).click();
-    await page.waitForURL(/tab=validation/);
+    await expect(page.getByRole('heading', { name: 'Tienes avances sin enviar' })).toBeVisible();
     await page.getByRole('button', { name: 'Enviar a validación' }).click();
+    const send = page.getByRole('dialog', { name: 'Enviar a validación' });
+    await expect(send.getByText('Carlos Méndez recibirá 1 registro de horas (2 h) y 1 evidencia.', { exact: false })).toBeVisible();
+    await send.getByRole('button', { name: 'Enviar', exact: true }).click();
     await page.waitForURL(/submitted=1/);
-    await expect(page.getByText('Enviado a validación.')).toBeVisible();
-    await page.goto(`/workspace/${challengeId}?tab=vath`);
-    await expect(page.getByText('En validación').filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText('Enviado a validación.', { exact: false })).toBeVisible();
+    await page.goto(`/workspace/${challengeId}?tab=progress`);
+    await expect(page.getByText('En validación').first()).toBeVisible();
   });
 
   let evidenceHref = '';
@@ -153,10 +121,9 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
     await switchTo(page, 'supervisor');
     await page.goto('/validations');
     const row = page.getByRole('listitem').filter({ hasText: title }).filter({ hasText: 'María Torres' });
-    await row.getByRole('link', { name: 'Revisar' }).click();
+    await row.getByRole('link', { name: /^Revisar/ }).click();
     await page.waitForURL(/\/validations\/[0-9a-f-]{36}/);
     await expect(page.getByText(evidenceTitle).first()).toBeVisible();
-    await expect(page.getByText('Levantamiento en planta').first()).toBeVisible();
     evidenceHref = (await page.locator('a[href^="/api/evidence/"]').first().getAttribute('href')) ?? '';
     expect(evidenceHref).toMatch(/^\/api\/evidence\/[0-9a-f-]{36}\/file$/);
     const file = await page.request.get(evidenceHref);
@@ -166,10 +133,10 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
   });
 
   await test.step('FLOW 06 · supervisor validates hours, evidence and competencies; credential issued', async () => {
-    await page.getByRole('radiogroup', { name: 'Automatización de procesos' }).getByRole('radio', { name: '4' }).click();
-    await page.getByLabel('Retroalimentación para el estudiante').fill('Buen levantamiento y documentación clara.');
-    await page.getByLabel('Confirmar la experiencia y emitir la credencial SkillPass').check();
-    await page.getByRole('button', { name: 'Completar validación' }).click();
+    await page.getByRole('radiogroup', { name: 'Automatización de procesos' }).getByRole('radio', { name: /^4/ }).click();
+    await page.getByLabel('Un comentario para el estudiante').fill('Buen levantamiento y documentación clara.');
+    await page.getByRole('radio', { name: /^Sí: terminar y emitir su credencial/ }).check();
+    await page.getByRole('button', { name: 'Confirmar y emitir' }).click();
     await page.waitForURL(/done=1/);
     const alert = page.getByText(/SKP-\d{4}-[0-9A-Z]{4}-[0-9A-Z]{4}/).first();
     await expect(alert).toBeVisible();
@@ -179,15 +146,15 @@ test('FLOW 01–10 · challenge → work → evidence → VATH → validation �
   await test.step('FLOW 07 · SkillPass shows the project, verified VATH and competencies', async () => {
     await switchTo(page, 'student');
     await page.goto('/my-skillpass');
-    const card = page.locator('article, section').filter({ hasText: code }).first();
+    const card = page.getByRole('article').filter({ hasText: code });
     await expect(card).toBeVisible();
     await expect(card.getByText(title)).toBeVisible();
-    await expect(card.getByText('Automatización de procesos · Nivel 4')).toBeVisible();
+    await expect(card.getByRole('listitem').filter({ hasText: 'Automatización de procesos · Avanzado' })).toBeVisible();
     // Public link as the student shares it. In the local DEMO it carries the scenario id (?demo=…).
     publicLink = (await card.getByRole('link', { name: 'Ver en línea' }).getAttribute('href')) ?? '';
     expect(publicLink.startsWith(`${baseURL}/verify/${code}`)).toBe(true);
-    await page.goto(`/workspace/${challengeId}?tab=vath`);
-    await expect(page.getByText('Verificada').filter({ visible: true }).first()).toBeVisible();
+    await page.goto(`/workspace/${challengeId}?tab=progress`);
+    await expect(page.getByText('Verificada').first()).toBeVisible();
   });
 
   await test.step('FLOW 08 · the public URL verifies the credential without signing in', async () => {

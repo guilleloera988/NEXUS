@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Award, BadgeCheck, Building2, Clock, Download, FileText, Flag, GraduationCap, Target, Users } from 'lucide-react';
+import { ArrowRight, Building2, Download } from 'lucide-react';
 import { ColumnChart, HBarChart, ParticipationBars } from '@/components/charts';
-import { Alert, Badge, Card, EmptyState, PageHeader, StatCard } from '@/components/ui/primitives';
-import { RemoveStudentButton, UniversityRequestActions } from '@/components/university-membership';
-import { formatHours, formatNumber, formatRelative } from '@/lib/format';
+import { Alert, Card, EmptyState, Figures, NextStep, PageHeader } from '@/components/ui/primitives';
+import { UniversityRequestActions } from '@/components/university-membership';
+import { DOT, formatHours, formatNumber, formatRelative } from '@/lib/format';
+import { universityStep, type UniversityStep } from '@/lib/next-step';
+import type { UniversityPilot } from '@/lib/types';
 import { fmt, intlLocale, plural, type Locale, type Messages } from '@/lib/i18n';
 
 export interface UniversityData {
@@ -27,13 +29,24 @@ export interface UniversityRequests {
   refused?: { student_id: string; full_name: string; email: string | null; kind: 'rejected' | 'removed'; decided_at: string }[];
 }
 
-export function UniversityDashboard({ data, requests, t, locale, guide }: { data: UniversityData; requests: UniversityRequests | null; t: Messages; locale: Locale; guide?: ReactNode }) {
+/** What waits for somebody, worded with its number; the same list feeds the next step. */
+export function attentionItems(a: NonNullable<UniversityPilot['attention']>, t: Messages) {
+  const P = t.pilot.attention;
+  return [
+    { key: 'validations_waiting', n: a.validations_waiting, text: a.oldest_validation_days ? plural(P.validationsWaitingOld, a.validations_waiting, { days: plural(t.counts.days, a.oldest_validation_days) }) : plural(P.validationsWaiting, a.validations_waiting) },
+    { key: 'hours_waiting', n: a.hours_waiting, text: plural(P.hoursWaiting, a.hours_waiting) },
+    { key: 'stalled', n: a.stalled, text: plural(P.stalled, a.stalled) },
+    { key: 'not_applied', n: a.not_applied, text: plural(P.notApplied, a.not_applied) },
+  ].filter((x) => x.n > 0);
+}
+
+export function UniversityDashboard({ data, pilot, requests, t, locale, guide }: { data: UniversityData; pilot: UniversityPilot | null; requests: UniversityRequests | null; t: Messages; locale: Locale; guide?: ReactNode }) {
   const U = t.dashboard.university;
-  if (!data.organization) return <><PageHeader title={t.nav.analytics} /><EmptyState title={U.noOrg} /></>;
+  if (!data.organization) return <><PageHeader title={t.nav.dashboard} /><EmptyState icon={<Building2 className="size-6" />} title={U.noOrg} /></>;
   if (data.pending || !data.stats) {
     return (
       <>
-        <PageHeader kicker={t.roles.university} title={data.organization.name} subtitle={U.subtitle} />
+        <PageHeader title={data.organization.name} />
         <Alert tone="warning" className="mb-5">{U.pending}</Alert>
         {guide}
       </>
@@ -41,37 +54,40 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
   }
   const s = data.stats;
   const monthLabel = (m: string) => new Intl.DateTimeFormat(intlLocale(locale), { month: 'short', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`));
-  const students = data.students ?? [];
+  const attention = pilot?.attention ? attentionItems(pilot.attention, t) : [];
+  const waitingFor = (key: string) => attention.find((x) => x.key === key)?.n ?? 0;
+  const asking = requests?.requests.length ?? 0;
+  const step = universityStep({ students: Number(s.students), requests: asking, stalled: waitingFor('stalled'), waiting: waitingFor('validations_waiting') });
+  const next = U.next[step];
+  const hrefs: Record<UniversityStep, string> = { requests: '#solicitudes', invite: '/organization#join-link', stalled: '/pilot#estudiantes', waiting: '/pilot#estudiantes', quiet: '/organization#join-link' };
+  // The next step already says one of them.
+  const others = attention.filter((x) => x.key !== { stalled: 'stalled', waiting: 'validations_waiting' }[step as string]);
+  const n = { requests: asking, invite: 0, stalled: waitingFor('stalled'), waiting: waitingFor('validations_waiting'), quiet: 0 }[step];
   return (
     <>
-      <PageHeader kicker={t.roles.university} title={data.organization.name} subtitle={U.subtitle}
-        actions={<>
-          <Link href="/pilot" className="btn-primary"><Flag className="size-4" aria-hidden /> {t.pilot.title}</Link>
-          <a href="/api/university/students.csv" className="btn-outline"><Download className="size-4" aria-hidden /> {U.exportCsv}</a>
-        </>} />
+      <PageHeader title={data.organization.name} actions={<a href="/api/university/students.csv" className="btn-outline"><Download className="size-4" aria-hidden /> {U.exportCsv}</a>} />
 
-      {guide}
+      <NextStep label={U.next.label} title={typeof next.title === 'string' ? next.title : plural(next.title, n)} text={next.text}
+        action={<Link href={hrefs[step]} transitionTypes={step === 'requests' ? undefined : ['navegar']} className="btn-primary btn-lg">{next.action} <ArrowRight className="size-5" aria-hidden /></Link>} />
+      {guide && Number(s.students) === 0 && <div className="mt-6">{guide}</div>}
 
-      {requests?.organization && (
-        <Card title={`${U.requestsTitle} (${requests.requests.length})`} className="mb-6">
-          <p className="text-sm text-ink-600">{U.requestsText}</p>
-          <p className="mt-1 text-xs text-ink-500">
+      {requests?.organization && (asking > 0 || (requests.refused ?? []).length > 0) && (
+        <Card id="solicitudes" title={`${U.requestsTitle} (${asking})`} className="mt-6 scroll-mt-20">
+          <p className="max-w-3xl text-[15px] text-ink-600">{U.requestsText}</p>
+          <p className="mt-1 text-sm text-ink-500">
             {requests.organization.student_email_domains.length > 0
               ? fmt(U.domainsActive, { domains: requests.organization.student_email_domains.join(', ') })
               : requests.organization.can_manage ? U.domainsHint : null}
           </p>
-          {requests.organization.verification_status === 'verified' && (
-            <p className="mt-1 text-xs"><Link href="/organization#join-link" className="link">{t.joinLink.dashboardHint}</Link></p>
-          )}
-          {requests.requests.length === 0 ? <p className="mt-4 text-sm text-ink-500">{U.requestsEmpty}</p> : (
-            <ul className="mt-4 divide-y divide-ink-100">
+          {asking > 0 && (
+            <ul className="mt-4 divide-y divide-ink-200">
               {requests.requests.map((r) => (
                 <li key={r.student_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink-900">{r.full_name}</p>
-                    <p className="break-words text-xs text-ink-500">
+                    <p className="font-semibold text-ink-950">{r.full_name}</p>
+                    <p className="break-words text-sm text-ink-600">
                       {[r.email_confirmed === false ? `${r.email} (${U.unconfirmedEmail})` : r.email, r.career, r.semester ? `${U.semesterCol} ${r.semester}` : '', fmt(U.requestedAt, { when: formatRelative(locale, r.requested_at) })]
-                        .filter(Boolean).join(' · ')}
+                        .filter(Boolean).join(DOT)}
                     </p>
                   </div>
                   <UniversityRequestActions organizationId={requests.organization!.id} studentId={r.student_id} name={r.full_name} />
@@ -80,15 +96,15 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
             </ul>
           )}
           {(requests.refused ?? []).length > 0 && (
-            <details className="mt-4 border-t border-ink-100 pt-3">
+            <details className="mt-4 border-t border-ink-200 pt-3">
               <summary className="cursor-pointer text-sm font-semibold text-ink-700">{fmt(U.refusedTitle, { n: (requests.refused ?? []).length })}</summary>
-              <p className="mt-2 text-xs text-ink-500">{U.refusedText}</p>
-              <ul className="mt-2 divide-y divide-ink-100">
+              <p className="mt-2 text-sm text-ink-600">{U.refusedText}</p>
+              <ul className="mt-2 divide-y divide-ink-200">
                 {(requests.refused ?? []).map((r) => (
                   <li key={r.student_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink-900">{r.full_name}</p>
-                      <p className="break-words text-xs text-ink-500">{[r.email, `${U.refusedKinds[r.kind]} ${formatRelative(locale, r.decided_at)}`].filter(Boolean).join(' · ')}</p>
+                      <p className="font-semibold text-ink-950">{r.full_name}</p>
+                      <p className="break-words text-sm text-ink-600">{[r.email, `${U.refusedKinds[r.kind]} ${formatRelative(locale, r.decided_at)}`].filter(Boolean).join(DOT)}</p>
                     </div>
                     <UniversityRequestActions organizationId={requests.organization!.id} studentId={r.student_id} name={r.full_name} canReject={false} />
                   </li>
@@ -99,25 +115,44 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard icon={<Users className="size-5" />} label={U.students} value={formatNumber(locale, s.students)} hint={fmt(U.participatingOf, { a: s.participating, b: s.students })} />
-        <StatCard icon={<Clock className="size-5" />} label={U.verifiedVath} value={formatHours(locale, s.verified_vath)} accent />
-        <StatCard icon={<Award className="size-5" />} label={U.completedProjects} value={formatNumber(locale, s.completed_projects)} />
-        <StatCard icon={<BadgeCheck className="size-5" />} label={U.verifiedCompetencies} value={formatNumber(locale, s.verified_competencies)} />
-        <StatCard icon={<Target className="size-5" />} label={U.challenges} value={formatNumber(locale, s.challenges)} />
-        <StatCard icon={<Building2 className="size-5" />} label={U.companies} value={formatNumber(locale, s.companies)} />
-        <StatCard icon={<GraduationCap className="size-5" />} label={U.participating} value={formatNumber(locale, s.participating)} />
-        <StatCard icon={<FileText className="size-5" />} label={U.applications} value={formatNumber(locale, s.applications)} />
-      </div>
+      <Figures className="mt-6" items={[
+        { label: plural(t.nouns.students, s.students), value: formatNumber(locale, s.students), hint: fmt(U.participatingOf, { a: s.participating, b: s.students }), href: '/pilot#estudiantes' },
+        { label: U.verifiedVath, value: formatHours(locale, s.verified_vath), accent: true },
+        { label: plural(t.nouns.projects, s.completed_projects), value: formatNumber(locale, s.completed_projects) },
+        { label: plural(t.nouns.companies, s.companies), value: formatNumber(locale, s.companies) },
+      ]} />
 
-      <p className="mt-3 text-xs text-ink-500">{U.disclaimer}</p>
+      {others.length > 0 && (
+        <Card title={t.pilot.attentionTitle} className="mt-6" action={<Link href="/pilot#estudiantes" transitionTypes={['navegar']} className="trazo">{U.seeStudents}</Link>}>
+          <ul className="grid gap-x-10 gap-y-3 md:grid-cols-2">
+            {others.map((x) => (
+              <li key={x.key} className="flex items-center gap-3.5"><span className="hex figure grid h-11 shrink-0 place-items-center bg-gold-400 text-ink-950">{x.n}</span><span className="text-[15px] leading-snug text-ink-800">{x.text}</span></li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <h2 className="mb-4 mt-12 text-2xl font-extrabold">{U.reports}</h2>
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card title={U.vathByCareer}>
           {(data.vath_by_career ?? []).length === 0 ? <p className="text-sm text-ink-500">{U.noData}</p> : (
             <HBarChart tableSummary={U.viewTable} columns={[U.careerCol, U.vathCol]}
               data={(data.vath_by_career ?? []).map((r) => ({ label: r.career, value: Number(r.hours), display: `${formatHours(locale, r.hours)} h` }))} />
           )}
+        </Card>
+        <Card title={U.trend}>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-ink-600">{U.trendVath}</p>
+              <ColumnChart tableSummary={U.viewTable} columns={[U.month, U.trendVath]}
+                data={(data.trend ?? []).map((m) => ({ label: monthLabel(m.month), value: Number(m.vath), display: `${formatHours(locale, m.vath)} h` }))} />
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-semibold text-ink-600">{U.trendCredentials}</p>
+              <ColumnChart tableSummary={U.viewTable} columns={[U.month, U.trendCredentials]}
+                data={(data.trend ?? []).map((m) => ({ label: monthLabel(m.month), value: Number(m.credentials), display: formatNumber(locale, m.credentials) }))} />
+            </div>
+          </div>
         </Card>
         <Card title={U.topCompetencies}>
           {(data.competencies_top ?? []).length === 0 ? <p className="text-sm text-ink-500">{U.noData}</p> : (
@@ -130,66 +165,24 @@ export function UniversityDashboard({ data, requests, t, locale, guide }: { data
             labels={{ part: U.participatingLabel, rest: U.notParticipating, category: U.careerCol, total: U.total }}
             data={(data.participation_by_career ?? []).map((r) => ({ label: r.career, total: Number(r.students), part: Number(r.participating) }))} />
         </Card>
-        <Card title={U.trend}>
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <p className="mb-2 text-xs font-semibold text-ink-600">{U.trendVath}</p>
-              <ColumnChart tableSummary={U.viewTable} columns={[U.month, U.trendVath]}
-                data={(data.trend ?? []).map((m) => ({ label: monthLabel(m.month), value: Number(m.vath), display: `${formatHours(locale, m.vath)} h` }))} />
-            </div>
-            <div>
-              <p className="mb-2 text-xs font-semibold text-ink-600">{U.trendCredentials}</p>
-              <ColumnChart tableSummary={U.viewTable} columns={[U.month, U.trendCredentials]}
-                data={(data.trend ?? []).map((m) => ({ label: monthLabel(m.month), value: Number(m.credentials), display: formatNumber(locale, m.credentials) }))} />
-            </div>
-          </div>
-        </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card title={U.companiesTitle}>
-          {(data.companies ?? []).length === 0 ? <p className="text-sm text-ink-500">{U.noData}</p> : (
-            <ul className="space-y-3">
-              {(data.companies ?? []).map((c) => (
-                <li key={c.name} className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{c.name}</p>
-                    <p className="text-xs text-ink-500">{plural(t.counts.challenges, c.challenges)} · {plural(t.counts.students, c.students)}</p>
-                  </div>
-                  <span className="text-sm font-bold tabular-nums">{formatHours(locale, c.verified_hours)} h</span>
-                </li>
-              ))}
-            </ul>
-          )}
+      {(data.companies ?? []).length > 0 && (
+        <Card title={U.companiesTitle} className="mt-6">
+          <ul className="grid gap-x-10 gap-y-4 md:grid-cols-2">
+            {(data.companies ?? []).map((c) => (
+              <li key={c.name} className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold">{c.name}</p>
+                  <p className="text-sm text-ink-500">{plural(t.counts.challenges, c.challenges)}&nbsp;· {plural(t.counts.students, c.students)}</p>
+                </div>
+                <span className="figure text-lg text-gold-700">{formatHours(locale, c.verified_hours)} h</span>
+              </li>
+            ))}
+          </ul>
         </Card>
-        <Card title={U.studentsTitle} className="lg:col-span-2" scrollLabel={U.studentsTitle}>
-          <table className="table min-w-[640px]">
-            <thead>
-              <tr>
-                <th scope="col">{t.common.name}</th><th scope="col">{U.careerCol}</th><th scope="col">{U.semesterCol}</th>
-                <th scope="col" className="text-right">{U.challengesCol}</th><th scope="col" className="text-right">{U.vathCol}</th>
-                <th scope="col" className="text-right">{U.competenciesCol}</th><th scope="col" className="text-right">{U.credentialsCol}</th><th scope="col">{t.common.status}</th>
-                {requests?.organization && <th scope="col"><span className="sr-only">{U.removeStudent}</span></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((st) => (
-                <tr key={st.id}>
-                  <td className="font-semibold text-ink-900">{st.full_name}</td>
-                  <td className="text-ink-600">{st.career || '—'}</td>
-                  <td className="tabular-nums text-ink-600">{st.semester ?? '—'}</td>
-                  <td className="text-right tabular-nums">{st.challenges}</td>
-                  <td className="text-right font-semibold tabular-nums">{formatHours(locale, st.verified_vath)}</td>
-                  <td className="text-right tabular-nums">{st.competencies}</td>
-                  <td className="text-right tabular-nums">{st.credentials}</td>
-                  <td>{st.active ? <Badge tone="success">{U.activeLabel}</Badge> : <Badge tone="neutral">{U.inactiveLabel}</Badge>}</td>
-                  {requests?.organization && <td className="text-right"><RemoveStudentButton organizationId={requests.organization.id} studentId={st.id} name={st.full_name} /></td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      </div>
+      )}
+      <p className="mt-6 max-w-3xl text-[13px] text-ink-500">{U.disclaimer}</p>
     </>
   );
 }

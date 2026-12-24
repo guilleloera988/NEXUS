@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Building2, QrCode as QrIcon, X } from 'lucide-react';
+import { Building2, MailOpen } from 'lucide-react';
 import { removeMember, revokeInvitation } from '@/actions/profile';
 import { LeaveOrganizationButton, MemberRoleButton } from '@/components/invitations';
 import { InviteMemberForm, OrganizationForm } from '@/components/profile-client';
@@ -7,11 +7,11 @@ import { QrCode } from '@/components/qr-code';
 import { JoinLinkSettings } from '@/components/university-join-link';
 import { UniversityDomainsForm } from '@/components/university-membership';
 import { SubmitButton } from '@/components/ui/form';
-import { CopyButton } from '@/components/ui/interactive';
-import { Alert, Avatar, Badge, Card, DefinitionList, EmptyState, PageHeader, StatusBadge } from '@/components/ui/primitives';
+import { CopyButton, WhatsAppLink } from '@/components/ui/interactive';
+import { Alert, Avatar, DefinitionList, EmptyState, HexIcon, PageHeader, SettingsSection, StatusBadge } from '@/components/ui/primitives';
 import { ConfirmForm, QuickForm } from '@/components/ui/quick-form';
-import { formatDate, formatRelative } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { DOT, formatDate, formatRelative } from '@/lib/format';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
@@ -51,13 +51,82 @@ export default async function OrganizationPage() {
   const kindRoles = org.kind === 'company' ? ['owner', 'manager', 'supervisor'] : org.kind === 'university' ? ['owner', 'manager', 'staff'] : [];
   const canChange = (m: Overview['members'][number]) => data.can_manage && m.user_id !== me.profile.id && (m.member_role !== 'owner' || ownerPowers);
   const roleOptions = (m: Overview['members'][number]) => kindRoles.filter((r) => r !== m.member_role && (r !== 'owner' || ownerPowers));
+  const status = org.verification_status === 'verified' ? 'verified' : org.verification_status === 'rejected' ? 'rejected' : 'pending';
+  const canLeave = data.my_role && (data.my_role !== 'owner' || data.members.filter((m) => m.member_role === 'owner').length > 1);
   return (
     <>
-      <PageHeader kicker={t.roles[me.profile.role]} title={org.name} subtitle={O.subtitle}
-        actions={<StatusBadge status={org.verification_status === 'verified' ? 'verified' : org.verification_status === 'rejected' ? 'rejected' : 'pending'} label={t.status.organization[org.verification_status]} />} />
-      {org.verification_status !== 'verified' && <Alert tone="warning" className="mb-5">{org.kind === 'company' ? t.dashboard.company.pendingVerification : t.dashboard.university.pending}</Alert>}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card title={O.details} className="lg:col-span-2">
+      <PageHeader kicker={O.title} title={org.name} actions={<StatusBadge status={status} label={t.status.organization[org.verification_status]} />} />
+      {org.verification_status !== 'verified' && <Alert tone="info" className="mb-8">{org.kind === 'company' ? t.dashboard.company.next.pending.text : t.dashboard.university.pending}</Alert>}
+
+      {joinLink && (
+        <SettingsSection id="join-link" title={J.title} text={J.text}>
+          <div className="card card-pad">
+            {!joinLink.verified ? <p className="text-ink-700">{J.notVerified}</p> : joinLink.link && joinUrl ? (
+              <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                  <p className="break-all font-mono text-[15px] text-ink-900" data-testid="join-link-url">{joinUrl}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <WhatsAppLink text={fmt(J.whatsapp, { university: org.name, url: joinUrl })} label={J.shareWhatsApp} className="btn-primary" />
+                    <CopyButton value={joinUrl} label={J.copy} className="btn-outline" />
+                  </div>
+                  {joinLink.link.expired && <Alert tone="warning" className="mt-4">{fmt(J.expired, { date: formatDate(locale, joinLink.link.expires_at, 'long') })}</Alert>}
+                  <p className="mt-4 text-[15px] text-ink-600">
+                    {joinLink.joined > 0 ? plural(J.joined, joinLink.joined) : J.joinedNone} {!joinLink.link.expired && fmt(J.expires, { date: formatDate(locale, joinLink.link.expires_at, 'long') })} {joinLink.link.auto_approve ? J.statusAuto : J.statusManual}
+                  </p>
+                </div>
+                <QrCode value={joinUrl} size={168} label={fmt(J.qr, { university: org.name })} className="ring-1 ring-ink-200" />
+              </div>
+            ) : <p className="mb-4 text-ink-700">{J.none}</p>}
+            {joinLink.verified && (joinLink.can_manage
+              ? <JoinLinkSettings organizationId={org.id} link={joinLink.link ? { auto_approve: joinLink.link.auto_approve } : null} />
+              : <p className="mt-3 text-sm text-ink-600">{J.staffOnly}</p>)}
+          </div>
+        </SettingsSection>
+      )}
+
+      <SettingsSection id="equipo" title={O.members} text={org.kind === 'company' ? O.membersTextCompany : O.membersTextUniversity} action={canLeave ? <LeaveOrganizationButton organizationId={org.id} organizationName={org.name} /> : undefined}>
+        <div className="card">
+          <ul className="divide-y divide-ink-200">
+            {data.members.map((m) => (
+              <li key={m.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:px-6">
+                <Avatar name={m.full_name} />
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="font-semibold leading-snug">{m.full_name}</p>
+                  <p className="text-sm text-ink-600">{[t.enums.memberRole[m.member_role as keyof typeof t.enums.memberRole], m.headline].filter(Boolean).join(DOT)}</p>
+                </div>
+                {canChange(m) && (
+                  <div className="flex items-center gap-1 max-sm:-ml-3 max-sm:pl-15">
+                    {roleOptions(m).length > 0 && <MemberRoleButton organizationId={org.id} member={m} roles={roleOptions(m)} />}
+                    <ConfirmForm action={removeMember} values={{ organization_id: org.id, user_id: m.user_id }} notice={fmt(O.memberRemoved, { name: m.full_name, organization: org.name })}
+                      title={fmt(O.removeMemberTitle, { name: m.full_name })} text={fmt(O.removeMemberText, { organization: org.name })} confirm={O.removeMember}
+                      trigger={O.removeMember} triggerLabel={fmt(O.removeMemberTitle, { name: m.full_name })} />
+                  </div>
+                )}
+              </li>
+            ))}
+            {data.can_manage && data.invitations.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 sm:px-6">
+                <HexIcon tone="neutral" className="h-11"><MailOpen className="size-4.5" /></HexIcon>
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="break-all font-semibold leading-snug">{i.email}</p>
+                  <p className="text-sm text-ink-600">{fmt(O.invitedAs, { role: t.enums.memberRole[i.member_role as keyof typeof t.enums.memberRole].toLowerCase(), when: formatRelative(locale, i.created_at) })}</p>
+                </div>
+                <QuickForm action={revokeInvitation} values={{ invitation_id: i.id }} notice={O.inviteRevoked}><SubmitButton className="btn-ghost btn-sm">{O.revoke}</SubmitButton></QuickForm>
+              </li>
+            ))}
+          </ul>
+          {data.can_manage && <div className="border-t border-ink-200 p-5 sm:p-6"><InviteMemberForm organizationId={org.id} kind={org.kind} /></div>}
+        </div>
+      </SettingsSection>
+
+      {org.kind === 'university' && data.can_manage && Array.isArray(org.student_email_domains) && (
+        <SettingsSection id="dominios" title={O.domainsTitle} text={O.domainsText}>
+          <div className="card card-pad"><UniversityDomainsForm organizationId={org.id} domains={org.student_email_domains} /></div>
+        </SettingsSection>
+      )}
+
+      <SettingsSection id="datos" title={O.details} text={O.subtitle}>
+        <div className="card card-pad">
           {data.can_manage ? <OrganizationForm org={org} /> : (
             <DefinitionList items={[
               { label: t.onboarding.company.industry, value: org.industry ? t.enums.industries[org.industry as keyof typeof t.enums.industries] ?? org.industry : '—' },
@@ -66,82 +135,8 @@ export default async function OrganizationPage() {
               { label: t.common.description, value: org.description || '—' },
             ]} />
           )}
-        </Card>
-        <div className="space-y-6">
-          {joinLink && (
-            <Card id="join-link" title={<span className="inline-flex items-center gap-2"><QrIcon className="size-4 text-gold-700" aria-hidden /> {J.title}</span>}>
-              <p className="text-sm text-ink-600">{J.text}</p>
-              {!joinLink.verified ? <Alert tone="warning" className="mt-3">{J.notVerified}</Alert> : (
-                <div className="mt-4 space-y-4">
-                  {joinLink.link && joinUrl ? (
-                    <>
-                      <p className="break-all rounded-lg bg-ink-50 px-3 py-2 font-mono text-xs text-ink-800" data-testid="join-link-url">{joinUrl}</p>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <CopyButton value={joinUrl} label={J.copy} />
-                        <Badge tone={joinLink.link.auto_approve ? 'success' : 'neutral'}>{joinLink.link.auto_approve ? J.statusAuto : J.statusManual}</Badge>
-                      </div>
-                      <QrCode value={joinUrl} size={168} label={fmt(J.qr, { university: org.name })} className="ring-1 ring-ink-200" />
-                      {joinLink.link.expired
-                        ? <Alert tone="warning">{fmt(J.expired, { date: formatDate(locale, joinLink.link.expires_at, 'long') })}</Alert>
-                        : <p className="text-xs text-ink-500">{fmt(J.expires, { date: formatDate(locale, joinLink.link.expires_at, 'long') })}</p>}
-                    </>
-                  ) : <p className="text-sm text-ink-500">{J.none}</p>}
-                  <p className="text-xs text-ink-500">{fmt(J.joined, { n: joinLink.joined })}</p>
-                  {joinLink.can_manage
-                    ? <JoinLinkSettings organizationId={org.id} link={joinLink.link ? { auto_approve: joinLink.link.auto_approve } : null} />
-                    : <p className="text-xs text-ink-500">{J.staffOnly}</p>}
-                </div>
-              )}
-            </Card>
-          )}
-          {org.kind === 'university' && data.can_manage && Array.isArray(org.student_email_domains) && (
-            <Card title={O.domainsTitle}>
-              <UniversityDomainsForm organizationId={org.id} domains={org.student_email_domains} />
-            </Card>
-          )}
-          <Card title={O.members} action={data.my_role && (data.my_role !== 'owner' || data.members.filter((m) => m.member_role === 'owner').length > 1)
-            ? <LeaveOrganizationButton organizationId={org.id} organizationName={org.name} /> : undefined}>
-            <ul className="space-y-3">
-              {data.members.map((m) => (
-                <li key={m.user_id} className="flex items-start gap-3">
-                  <Avatar name={m.full_name} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{m.full_name}</p>
-                    <p className="truncate text-xs text-ink-500">{m.headline || t.roles[m.role as keyof typeof t.roles]}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                      <Badge tone="neutral">{t.enums.memberRole[m.member_role as keyof typeof t.enums.memberRole]}</Badge>
-                      {canChange(m) && roleOptions(m).length > 0 && <MemberRoleButton organizationId={org.id} member={m} roles={roleOptions(m)} />}
-                    </div>
-                  </div>
-                  {canChange(m) && (
-                    <ConfirmForm action={removeMember} values={{ organization_id: org.id, user_id: m.user_id }} notice={fmt(O.memberRemoved, { name: m.full_name, organization: org.name })}
-                      title={fmt(O.removeMemberTitle, { name: m.full_name })} text={fmt(O.removeMemberText, { organization: org.name })} confirm={O.removeMember}
-                      trigger={<X className="size-4" aria-hidden />} triggerLabel={fmt(O.removeMemberTitle, { name: m.full_name })} />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Card>
-          {data.can_manage && (
-            <Card title={O.invite}>
-              <InviteMemberForm organizationId={org.id} kind={org.kind} />
-              {data.invitations.length > 0 && (
-                <div className="mt-5 border-t border-ink-100 pt-4">
-                  <p className="mb-2 text-sm font-semibold">{O.pendingInvites}</p>
-                  <ul className="space-y-2">
-                    {data.invitations.map((i) => (
-                      <li key={i.id} className="flex items-center justify-between gap-2 text-sm">
-                        <span className="min-w-0 truncate">{i.email} <span className="text-xs text-ink-500">· {t.enums.memberRole[i.member_role as keyof typeof t.enums.memberRole]} · {formatRelative(locale, i.created_at)}</span></span>
-                        <QuickForm action={revokeInvitation} values={{ invitation_id: i.id }} notice={O.inviteRevoked}><SubmitButton className="btn-ghost btn-sm">{O.revoke}</SubmitButton></QuickForm>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </Card>
-          )}
         </div>
-      </div>
+      </SettingsSection>
     </>
   );
 }

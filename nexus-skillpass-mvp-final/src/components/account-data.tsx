@@ -45,11 +45,11 @@ export function AccountDataCard({ preview, needsPassword, captchaSiteKey = null 
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-ink-600">{A.downloadHelp}</p>
+        <p className="text-ink-700">{A.downloadHelp}</p>
         <Link href="/profile/data" className="btn-outline mt-3"><FileText className="size-4" aria-hidden /> {A.download}</Link>
       </div>
-      <div className="border-t border-ink-100 pt-4">
-        <p className="text-sm text-ink-600">{A.deleteHelp}</p>
+      <div className="border-t border-ink-200 pt-4">
+        <p className="text-ink-700">{A.deleteHelp}</p>
         <Dialog trigger={<><Trash2 className="size-4" aria-hidden /> {A.delete}</>} title={A.deleteTitle} triggerClassName="btn-danger mt-3">
           <div className="space-y-4">
             <p className="text-sm font-semibold text-ink-900">{A.deleteIntro}</p>

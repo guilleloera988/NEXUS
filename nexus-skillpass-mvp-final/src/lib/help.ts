@@ -22,13 +22,19 @@ export const HELP_FAQ: readonly { section: 'account' | 'skillpass' | 'privacy' |
     { id: 'confirmEmail', href: '/login' }, { id: 'linkExpired', href: '/login' }, { id: 'forgotPassword', href: '/forgot-password' },
     { id: 'secondFactor' }, { id: 'invitation', href: '/signup' },
   ] },
-  { section: 'skillpass', items: [{ id: 'vath' }, { id: 'verify', href: '/verify' }, { id: 'official' }, { id: 'share', href: '/my-skillpass' }] },
+  { section: 'skillpass', items: [{ id: 'cost' }, { id: 'paid', href: '/challenges' }, { id: 'owner' }, { id: 'vath' }, { id: 'verify', href: '/verify' }, { id: 'official' }, { id: 'share', href: '/my-skillpass' }] },
   { section: 'privacy', items: [{ id: 'whoSees', href: '/my-skillpass?tab=privacy' }, { id: 'myData', href: '/profile' }, { id: 'demo', href: '/demo' }] },
-  { section: 'organizations', items: [{ id: 'orgVerification', href: '/organization' }, { id: 'publish', href: '/challenges/new' }, { id: 'studentMissing', href: '/dashboard' }] },
+  { section: 'organizations', items: [
+    { id: 'orgVerification', href: '/organization' }, { id: 'mustPay' }, { id: 'result' }, { id: 'publish', href: '/challenges/new' }, { id: 'studentMissing', href: '/dashboard' },
+  ] },
 ];
 
-/** Questions from HELP_FAQ that a first-time visitor asks, shown on the landing page (texts in messages.help.faq[id]). */
-export const LANDING_FAQ = ['vath', 'official', 'verify', 'whoSees', 'demo'] as const;
+/** Questions from HELP_FAQ that each kind of first-time visitor asks, shown on the landing page (texts in messages.help.faq[id]). */
+export const LANDING_FAQ = {
+  student: ['cost', 'paid', 'owner', 'official', 'whoSees'],
+  company: ['cost', 'mustPay', 'result', 'orgVerification', 'verify'],
+  university: ['cost', 'whoSees', 'official', 'studentMissing', 'orgVerification'],
+} as const;
 
 /** Cookie that hides the dashboard's "getting started" card in this browser (set by RoleGuideCard, read by the dashboard). */
 export const ROLE_GUIDE_COOKIE = 'sp_role_guide';

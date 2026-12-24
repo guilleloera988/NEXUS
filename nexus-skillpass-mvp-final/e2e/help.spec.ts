@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { enterDemo, watchConsole } from './helpers';
 
-/* Improvement B7: the help center, the getting-started card and the ways to reach support. */
+/* Improvement B7: the help center and the ways to reach support. */
 
 test('anyone finds the role guides, the answers and how to write to support', async ({ page }) => {
   const errors = watchConsole(page);
@@ -32,7 +32,7 @@ test('a link to a guide or a question opens it', async ({ page }) => {
   await expect(page.locator('details#university')).toHaveAttribute('open', '');
   await expect(page.getByText('Vincula a tus estudiantes', { exact: true })).toBeVisible();
   await page.goto('/help#faq-vath');
-  await expect(page.getByText('Verified Applied Talent Hours: horas de trabajo aplicado')).toBeVisible();
+  await expect(page.getByText('Horas de trabajo ligadas a una actividad real', { exact: false })).toBeVisible();
 });
 
 test('sign-in, not-found and error pages point to help and support', async ({ page }) => {
@@ -45,20 +45,10 @@ test('sign-in, not-found and error pages point to help and support', async ({ pa
   await expect(page.getByRole('link', { name: 'Ver ayuda' })).toHaveAttribute('href', '/help');
 });
 
-test('a company sees its getting-started card until it hides it, and its own guide first', async ({ page }) => {
+test('Help opens on the guide of the role one has', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watchConsole(page);
   await enterDemo(page, 'company');
-  const card = page.getByRole('region', { name: 'Primeros pasos como Empresa' });
-  await expect(card).toBeVisible();
-  await expect(card.getByRole('link')).toHaveCount(4);
-  await expect(card.getByRole('link', { name: 'Ver la guía completa' })).toHaveAttribute('href', '/help#company');
-  await card.getByRole('button', { name: 'Ocultar' }).click();
-  await expect(card).toBeHidden();
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'Nova Manufacturing (DEMO)' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Primeros pasos como Empresa' })).toHaveCount(0);
-
   await page.getByRole('button', { name: 'Menú de usuario' }).click();
   await page.getByRole('menuitem', { name: 'Ayuda y soporte' }).click();
   await page.waitForURL('**/help');
@@ -66,16 +56,12 @@ test('a company sees its getting-started card until it hides it, and its own gui
   await expect(first).toHaveAttribute('id', 'company');
   await expect(first).toHaveAttribute('open', '');
   await expect(first).toContainText('Tu cuenta');
-  expect(errors).toEqual([]);
-});
 
-test('a student reaches the student guide from the dashboard', async ({ page }) => {
-  test.setTimeout(240_000);
-  await enterDemo(page, 'student');
   // The sidebar has Help too.
-  await expect(page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: 'Ayuda', exact: true })).toHaveAttribute('href', '/help');
-  await page.getByRole('link', { name: 'Guía para estudiantes', exact: true }).click();
-  await page.waitForURL('**/help#student');
+  await enterDemo(page, 'student');
+  await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link', { name: 'Ayuda', exact: true }).click();
+  await page.waitForURL('**/help');
+  await expect(page.locator('details').first()).toHaveAttribute('id', 'student');
   await expect(page.locator('details#student')).toHaveAttribute('open', '');
-  await expect(page.locator('details#student')).toContainText('Tu cuenta');
+  expect(errors).toEqual([]);
 });

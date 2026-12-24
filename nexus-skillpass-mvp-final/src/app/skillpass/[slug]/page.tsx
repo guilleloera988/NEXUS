@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Award, BadgeCheck, Clock, FlaskConical, ShieldCheck, UserRoundSearch, Users } from 'lucide-react';
-import { PublicDemoGuide } from '@/components/public-demo-guide';
+import { ArrowRight, BadgeCheck, FileText, ShieldCheck, UserRoundSearch } from 'lucide-react';
+import { CompetencyHive, type HiveCell } from '@/components/competency-hive';
+import { credentialStory } from '@/components/credential-card';
+import { DemoNotice, PublicDemoGuide } from '@/components/public-demo-guide';
 import { QrCode } from '@/components/qr-code';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
-import { BrandMark } from '@/components/ui/brand';
 import { CopyButton, PrintButton } from '@/components/ui/interactive';
-import { Avatar, Badge } from '@/components/ui/primitives';
-import { competencyName, formatDate, formatHours, formatPeriod } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { EmptyState } from '@/components/ui/primitives';
+import { DOT, competencyName, formatDate, formatHours, formatPeriod } from '@/lib/format';
+import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { publicRead } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
@@ -31,7 +32,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<'/ski
   if (!data) return { title: t.publicPages.skillpassNotFound, robots: { index: false } };
   return {
     title: `${data.profile.full_name} · SkillPass`,
-    description: `${data.profile.headline} · ${data.summary.verified_vath} VATH · ${data.summary.verified_projects} ${t.publicPages.verifiedProjects}`,
+    description: [data.profile.headline, plural(t.counts.hours, data.summary.verified_vath), plural(t.counts.projects, data.summary.verified_projects)].filter(Boolean).join(' · '),
     robots: { index: !data.profile.is_demo, follow: false },
   };
 }
@@ -51,113 +52,108 @@ export default async function PublicSkillPassPage({ params, searchParams }: Page
     return (
       <>
         <PublicHeader />
-        <main id="main" className="mx-auto grid min-h-[60vh] max-w-xl place-items-center px-4 py-16 text-center">
-          <div>
-            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-ink-100 text-ink-600"><UserRoundSearch className="size-7" aria-hidden /></span>
-            <h1 className="mt-4 text-2xl font-extrabold">{P.skillpassNotFound}</h1>
-            <p className="mt-2 text-ink-500">{P.skillpassNotFoundText}</p>
-            <Link href="/verify" className="btn-primary mt-6">{P.enterCode}</Link>
-          </div>
+        <main id="main" className="mx-auto w-full max-w-2xl px-4 py-16 sm:py-24">
+          <EmptyState page icon={<UserRoundSearch className="size-6" />} title={P.skillpassNotFound} text={P.skillpassNotFoundText} action={<Link href="/verify" className="btn-primary">{P.verifyTitle}</Link>} />
         </main>
         <PublicFooter />
       </>
     );
   }
   const p = data.profile;
+  const cells = [...data.competencies].sort((a, b) => b.level - a.level).slice(0, 11).map((k): HiveCell => ({ key: k.slug, label: competencyName(locale, k), level: k.level, state: 'verified' }));
+  const figures = [
+    { value: formatHours(locale, data.summary.verified_vath), label: t.skillpass.verifiedHours },
+    { value: data.summary.verified_projects, label: plural(t.nouns.projects, data.summary.verified_projects) },
+    { value: data.summary.validators, label: plural(t.nouns.validators, data.summary.validators) },
+  ];
   return (
     <>
       <PublicHeader />
+      <PublicDemoGuide />
       <main id="main">
-        {p.is_demo && <p className="flex items-center justify-center gap-2 bg-gold-50 px-4 py-2 text-sm font-semibold text-gold-800"><FlaskConical className="size-4" aria-hidden /> {P.demoNotice}</p>}
-        <section className="relative overflow-hidden bg-ink-950 text-white">
-          <div className="grid-bg absolute inset-0 opacity-50" aria-hidden />
-          <div className="absolute -right-32 -top-32 size-96 rounded-full bg-gold-500/20 blur-3xl" aria-hidden />
-          <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:py-14">
+        {p.is_demo && <DemoNotice text={P.demoNotice} />}
+        <section className="negra relative overflow-hidden bg-ink-950 text-white">
+          <div className="panal absolute inset-0" aria-hidden />
+          <div className="relative mx-auto grid max-w-[80rem] items-center gap-10 px-5 py-12 sm:px-10 md:py-16 lg:grid-cols-[minmax(0,1fr)_auto] print:grid-cols-[minmax(0,1fr)_auto] print:gap-6 print:py-7">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-300"><BrandMark size={28} /> {P.verifiedExperience}</div>
-              <div className="mt-5 flex items-center gap-4">
-                <Avatar name={p.full_name} size="xl" />
-                <div className="min-w-0">
-                  <h1 className="text-3xl font-extrabold text-white sm:text-4xl">{p.full_name}</h1>
-                  {p.headline && <p className="mt-1 text-ink-300">{p.headline}</p>}
-                  <p className="mt-1 text-sm text-ink-400">{[p.career, p.university].filter(Boolean).join(' · ')}</p>
-                </div>
-              </div>
-              <dl className="mt-8 grid max-w-xl grid-cols-3 gap-3">
-                <div className="rounded-2xl bg-white/5 p-4"><dt className="text-xs text-ink-400"><Clock className="mb-1 size-4 text-gold-300" aria-hidden />{t.skillpass.verifiedHours}</dt><dd className="text-2xl font-extrabold text-gold-300">{formatHours(locale, data.summary.verified_vath)}</dd></div>
-                <div className="rounded-2xl bg-white/5 p-4"><dt className="text-xs text-ink-400"><Award className="mb-1 size-4 text-gold-300" aria-hidden />{t.skillpass.verifiedProjects}</dt><dd className="text-2xl font-extrabold text-gold-300">{data.summary.verified_projects}</dd></div>
-                <div className="rounded-2xl bg-white/5 p-4"><dt className="text-xs text-ink-400"><Users className="mb-1 size-4 text-gold-300" aria-hidden />{t.skillpass.validators}</dt><dd className="text-2xl font-extrabold text-gold-300">{data.summary.validators}</dd></div>
+              <p className="inline-flex items-center gap-2 text-[15px] font-semibold text-gold-400"><ShieldCheck className="size-5" aria-hidden /> {P.verifiedExperience}</p>
+              <h1 className="mt-3 text-4xl font-extrabold leading-[1.05] text-white sm:text-6xl print:text-4xl">{p.full_name}</h1>
+              {p.headline && <p className="mt-3 max-w-xl text-lg text-ink-200">{p.headline}</p>}
+              <p className="mt-1 text-ink-300">{[p.career, p.university].filter(Boolean).join(DOT)}</p>
+              <dl className="mt-9 grid grid-cols-3 gap-4 sm:flex sm:gap-10">
+                {figures.map((f) => <div key={f.label} className="flex flex-col-reverse justify-end"><dt className="mt-1.5 max-w-[9rem] text-sm leading-snug text-ink-300 sm:text-[15px]">{f.label}</dt><dd className="figure text-5xl leading-none text-gold-400">{f.value}</dd></div>)}
               </dl>
             </div>
-            <div className="flex flex-col items-center gap-3">
-              <QrCode value={url} size={168} label={fmt(t.skillpass.qrAlt, { url })} />
-              <div className="no-print flex gap-2">
-                <CopyButton value={url} label={t.skillpass.copyLink} className="btn btn-sm border border-white/20 text-white hover:bg-white/10" />
-                <PrintButton label={t.skillpass.print} className="btn-primary btn-sm" />
+            {cells.length > 0 && (
+              <div className="max-sm:mx-auto">
+                <CompetencyHive cells={cells} label={P.verifiedCompetencies} levelLabel={t.rubric.level} dark />
+                <p className="mt-5 max-w-sm text-sm text-ink-300">{P.scale}</p>
               </div>
-            </div>
+            )}
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-10 sm:px-6 lg:grid-cols-3">
-          <section className="card card-pad lg:col-span-2" aria-labelledby="projects">
-            <h2 id="projects" className="text-lg font-bold">{P.verifiedProjects}</h2>
-            {data.credentials.length === 0 ? <p className="mt-3 text-sm text-ink-500">—</p> : (
-              <ul className="mt-4 space-y-4">
+        <div className="mx-auto grid max-w-[80rem] items-start gap-10 px-5 py-12 sm:px-10 print:block print:pb-0 print:pt-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+          <section aria-labelledby="projects">
+            <h2 id="projects" className="text-2xl font-bold">{P.verifiedProjects}</h2>
+            {data.credentials.length === 0 ? <p className="mt-3 text-ink-600">—</p> : (
+              <ul className="mt-5 space-y-5">
                 {data.credentials.map((c) => (
-                  <li key={c.code} className="rounded-2xl border border-ink-200 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                  <li key={c.code} className="card p-5 sm:p-7">
+                    <div className="flex items-start justify-between gap-5">
                       <div className="min-w-0">
-                        <p className="text-lg font-bold">{c.confidential ? t.skillpass.confidentialProject : c.challenge_title}</p>
-                        <p className="text-sm text-ink-500">{c.confidential ? '' : c.organization_name}{c.start_date ? ` · ${formatPeriod(locale, c.start_date, c.end_date)}` : ''}</p>
+                        <h3 className="text-xl font-bold leading-snug sm:text-2xl">{c.confidential ? t.skillpass.confidentialProject : c.challenge_title}</h3>
+                        <p className="mt-1 text-ink-600">{[c.confidential ? '' : c.organization_name, c.start_date ? formatPeriod(locale, c.start_date, c.end_date) : ''].filter(Boolean).join(DOT)}</p>
                       </div>
-                      <Badge tone="success"><ShieldCheck className="size-3.5" aria-hidden />{formatHours(locale, c.verified_hours)} VATH</Badge>
+                      <p className="shrink-0 text-right"><span className="figure block text-4xl leading-none">{formatHours(locale, c.verified_hours)}</span><span className="text-sm text-ink-600">{t.common.hours}</span></p>
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {c.competencies.map((k) => <Badge key={k.slug} tone="neutral"><BadgeCheck className="size-3 text-success-600" aria-hidden />{competencyName(locale, k)} · {k.level}</Badge>)}
+                    <p className="mt-3 max-w-2xl text-ink-800">{credentialStory(c, t, locale)}</p>
+                    <ul className="mt-4 flex flex-wrap gap-2">
+                      {c.competencies.map((k) => <li key={k.slug} className="inline-flex items-center gap-1.5 rounded-[4px] bg-ink-100 px-2.5 py-1 text-sm"><BadgeCheck className="size-4 text-gold-600" aria-hidden /><span className="font-semibold">{competencyName(locale, k)}</span> <span className="text-ink-600">{t.rubric.levels[k.level as 1 | 2 | 3 | 4 | 5]?.label ?? k.level}</span></li>)}
+                    </ul>
+                    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <Link href={`/verify/${c.code}${suffix}`} className="trazo">{P.checkCredential}</Link>
+                      <span className="font-mono text-[13px] text-ink-600">{c.code}</span>
+                      {c.public_evidence.map((e) => (
+                        <a key={e.id} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-ink-700 underline decoration-ink-300 underline-offset-4 hover:text-ink-950" target="_blank" rel="noopener noreferrer nofollow" href={e.has_file ? `/api/public/evidence/${e.id}${suffix}` : e.url ?? '#'}><FileText className="size-4" aria-hidden /> {e.title}</a>
+                      ))}
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-500">
-                      <span>{t.skillpass.validatedBy}: <span className="font-semibold text-ink-800">{c.supervisor_name ?? t.skillpass.confidentialValidator}</span>{c.supervisor_title ? ` · ${c.supervisor_title}` : ''}</span>
-                      <Link href={`/verify/${c.code}${suffix}`} className="link font-mono">{c.code} →</Link>
-                    </div>
-                    {c.public_evidence.length > 0 && (
-                      <ul className="mt-3 flex flex-wrap gap-2">
-                        {c.public_evidence.map((e) => (
-                          <li key={e.id}><a className="btn-outline btn-sm" target="_blank" rel="noopener noreferrer nofollow" href={e.has_file ? `/api/public/evidence/${e.id}${suffix}` : e.url ?? '#'}>{e.title}</a></li>
-                        ))}
-                      </ul>
-                    )}
                   </li>
                 ))}
               </ul>
             )}
           </section>
-          <div className="space-y-6">
-            <section className="card card-pad" aria-labelledby="competencies">
-              <h2 id="competencies" className="text-lg font-bold">{P.verifiedCompetencies}</h2>
-              <ul className="mt-3 space-y-2.5">
-                {data.competencies.map((k) => (
-                  <li key={k.slug}>
-                    <div className="flex items-center justify-between text-sm"><span className="font-semibold">{competencyName(locale, k)}</span><span className="text-xs text-ink-500">{t.rubric.level} {k.level}/5</span></div>
-                    <div className="mt-1 h-1.5 rounded-full bg-ink-100" aria-hidden><div className="h-full rounded-full bg-gold-500" style={{ width: `${(k.level / 5) * 100}%` }} /></div>
-                  </li>
-                ))}
-                {data.competencies.length === 0 && <li className="text-sm text-ink-500">—</li>}
-              </ul>
-              <p className="mt-3 text-xs text-ink-500">{t.rubric.verifiedRule}</p>
-            </section>
+          <aside className="space-y-8 print:mt-6 print:grid print:grid-cols-[minmax(0,1fr)_auto] print:gap-x-8 print:gap-y-5 print:space-y-0">
             {p.bio && (
-              <section className="card card-pad">
+              <section>
                 <h2 className="text-lg font-bold">{P.aboutSelfDeclared}</h2>
-                <p className="mt-2 whitespace-pre-line text-sm text-ink-700">{p.bio}</p>
+                <p className="mt-2 whitespace-pre-line text-ink-800">{p.bio}</p>
               </section>
             )}
-            <p className="text-xs text-ink-500">{fmt(P.member, { date: formatDate(locale, p.member_since) })}. {P.notOfficial}</p>
-          </div>
+            <section>
+              <h2 className="text-lg font-bold">{P.howVerified}</h2>
+              <p className="mt-2 text-[15px] text-ink-700">{P.howVerifiedText}</p>
+              <p className="mt-2 text-sm text-ink-600">{P.notOfficial}</p>
+            </section>
+            <section className="flex items-center gap-4 lg:flex-col lg:items-start print:col-start-2 print:row-span-3 print:row-start-1">
+              <QrCode value={url} size={132} label={fmt(t.skillpass.qrAlt, { url })} className="ring-1 ring-ink-200" />
+              <div className="no-print flex flex-col items-start gap-2">
+                <CopyButton value={url} label={t.skillpass.copyLink} />
+                <PrintButton label={t.skillpass.print} />
+              </div>
+            </section>
+            <p className="text-sm text-ink-600">{fmt(P.member, { date: formatDate(locale, p.member_since) })}</p>
+          </aside>
         </div>
+
+        <section className="no-print border-t border-ink-200 bg-white">
+          <div className="mx-auto flex max-w-[80rem] flex-col gap-4 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-10">
+            <div><h2 className="text-xl font-bold">{P.companyTitle}</h2><p className="mt-1 text-ink-600">{P.companyText}</p></div>
+            <Link href="/?soy=empresa" className="btn-dark shrink-0">{P.companyAction} <ArrowRight className="size-4" aria-hidden /></Link>
+          </div>
+        </section>
       </main>
       <PublicFooter />
-      <PublicDemoGuide />
     </>
   );
 }

@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { ErrorListener } from '@/components/error-listener';
 import { NoticeArea } from '@/components/ui/notices';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getMessages } from '@/lib/i18n/server';
 import './globals.css';
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-jakarta', display: 'swap' });
+// AINDEV's two typefaces, served from here (their licenses are next to them).
+const saira = localFont({ src: './fonts/saira.woff2', variable: '--font-saira', weight: '100 900', display: 'swap' });
+const golos = localFont({ src: './fonts/golos.woff2', variable: '--font-golos', weight: '400 900', display: 'swap' });
 
 function baseUrl() {
   try {
@@ -28,12 +30,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#08080a', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#070704', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getMessages();
   return (
-    <html lang={locale} className={jakarta.variable} data-scroll-behavior="smooth">
+    <html lang={locale} className={`${saira.variable} ${golos.variable}`} data-scroll-behavior="smooth">
       <body className="min-h-dvh font-sans">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-ink-950 focus:px-4 focus:py-2 focus:text-white">
           {t.common.skipToContent}

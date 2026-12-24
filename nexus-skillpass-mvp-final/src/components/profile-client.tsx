@@ -74,10 +74,13 @@ export function InviteMemberForm({ organizationId, kind }: { organizationId: str
   const roles = kind === 'company' ? (['supervisor', 'manager'] as const) : (['staff', 'manager'] as const);
   return (
     <ActionForm action={inviteMember} className="space-y-3" success={t.organization.invited} resetOnSuccess>
+      <h3 className="font-bold">{t.organization.invite}</h3>
       <input type="hidden" name="organization_id" value={organizationId} />
-      <Field label={t.organization.inviteEmail} name="email" type="email" required autoComplete="off" />
-      <Field as="select" label={t.organization.inviteRole} name="member_role" defaultValue={roles[0]} options={roles.map((r) => ({ value: r, label: t.enums.memberRole[r] }))} />
-      <SubmitButton className="btn-dark" pendingLabel={t.common.saving}>{t.organization.sendInvite}</SubmitButton>
+      <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+        <Field label={t.organization.inviteEmail} name="email" type="email" required autoComplete="off" />
+        <Field as="select" label={t.organization.inviteRole} name="member_role" defaultValue={roles[0]} options={roles.map((r) => ({ value: r, label: t.enums.memberRole[r] }))} />
+        <SubmitButton className="btn-dark" pendingLabel={t.common.saving}>{t.organization.sendInvite}</SubmitButton>
+      </div>
     </ActionForm>
   );
 }
@@ -98,13 +101,13 @@ export function ReportIncidentForm({ entityType, entityId }: { entityType: strin
   const { t } = useI18n();
   return (
     <ActionForm action={reportIncident} className="space-y-3" success={t.incidents.sent} resetOnSuccess>
-      <p className="text-xs text-ink-500">{t.incidents.text}</p>
+      <p className="text-[15px] text-ink-700">{t.incidents.text}</p>
       <input type="hidden" name="entity_type" value={entityType} />
       {entityId && <input type="hidden" name="entity_id" value={entityId} />}
       <Field as="select" label={t.dashboard.admin.cols.category} name="category" required defaultValue="incorrect_data"
         options={(['incorrect_data', 'misconduct', 'privacy', 'suspected_fraud', 'technical', 'other'] as const).map((c) => ({ value: c, label: t.enums.incidentCategory[c] }))} />
       <Field as="textarea" label={t.common.description} name="description" required minLength={10} maxLength={2000} rows={3} />
-      <SubmitButton className="btn-outline btn-sm">{t.common.submit}</SubmitButton>
+      <SubmitButton className="btn-dark">{t.common.submit}</SubmitButton>
     </ActionForm>
   );
 }

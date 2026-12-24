@@ -155,7 +155,7 @@ on conflict do nothing;
 insert into public.challenges (id, organization_id, title, summary, description, problem, objective, industry, tags, target_careers, modality, location,
   duration_weeks, start_date, end_date, max_participants, estimated_vath, supervisor_id, conditions, compensation_type, compensation_details,
   ip_policy, ip_details, confidentiality, publication_policy, status, published_at, created_by, is_demo, created_at) values
-  ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Commercial Process Automation',
+  ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Automatización del proceso comercial',
    'Reducir el tiempo de respuesta de cotizaciones automatizando el proceso comercial.',
    'El equipo comercial de Nova Manufacturing (DEMO) prepara cotizaciones con hojas de cálculo y aprobaciones por mensaje. El reto consiste en diagnosticar el proceso y construir un prototipo funcional de automatización.',
    'Una cotización tarda en promedio 3.5 días hábiles; la información se captura varias veces y no hay trazabilidad de versiones ni aprobaciones.',
@@ -166,8 +166,8 @@ insert into public.challenges (id, organization_id, title, summary, description,
    'stipend', 'Apoyo económico mensual definido en el convenio individual (dato ficticio de la demostración).',
    'shared', 'El prototipo se desarrolla con licencia de uso para la empresa; el estudiante conserva el derecho de mostrar el trabajo en su portafolio.',
    'public', 'public_allowed', 'active', now() - interval '60 days', '10000000-0000-4000-8000-000000000003', true, now() - interval '70 days'),
-  ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Inventory Dashboard for Production Line',
-   'Tablero de inventario para la línea de producción 2.',
+  ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Tablero de inventario para la línea de producción',
+   'Ver en una pantalla qué falta, qué sobra y qué se mueve en la línea 2.',
    'Construir un tablero de inventario conectado a los registros de almacén para reducir quiebres de stock.',
    'La línea 2 sufre quiebres de inventario porque los niveles se consultan manualmente.',
    'Entregar un tablero con indicadores de rotación, exactitud y quiebres, validado con el equipo de planta.',
@@ -175,7 +175,7 @@ insert into public.challenges (id, organization_id, title, summary, description,
    6, current_date - 130, current_date - 85, 2, 40, '10000000-0000-4000-8000-000000000002', 'Trabajo en planta dos días por semana.',
    'stipend', 'Apoyo económico durante el reto (dato ficticio).', 'company_license', 'Licencia de uso para la empresa; el estudiante puede mostrar capturas sin datos sensibles.',
    'public', 'public_allowed', 'completed', now() - interval '140 days', '10000000-0000-4000-8000-000000000003', true, now() - interval '150 days'),
-  ('40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001','Energy Consumption Monitoring Prototype',
+  ('40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000001','Prototipo para medir el consumo de energía',
    'Prototipo para monitorear el consumo eléctrico de prensas.',
    'Diseñar un prototipo de monitoreo de consumo eléctrico en dos prensas hidráulicas y proponer acciones de ahorro.',
    'No existe medición por equipo, por lo que no se pueden priorizar acciones de eficiencia energética.',
@@ -184,7 +184,7 @@ insert into public.challenges (id, organization_id, title, summary, description,
    8, current_date + 14, current_date + 70, 2, 64, '10000000-0000-4000-8000-000000000002', 'Uso de equipo de protección personal en planta.',
    'paid', 'Pago por proyecto definido en el contrato (dato ficticio).', 'shared', 'Propiedad compartida conforme a acuerdo específico.',
    'confidential', 'summary_only', 'recruiting', now() - interval '10 days', '10000000-0000-4000-8000-000000000003', true, now() - interval '12 days'),
-  ('40000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','Supplier Onboarding Analytics',
+  ('40000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000003','Análisis del alta de proveedores',
    'Analizar el alta de proveedores y proponer mejoras medibles.',
    'Analizar los tiempos del proceso de alta de proveedores y proponer un tablero de seguimiento.',
    'El alta de un proveedor tarda hasta seis semanas y no hay visibilidad de cuellos de botella.',
@@ -193,7 +193,7 @@ insert into public.challenges (id, organization_id, title, summary, description,
    6, current_date + 7, current_date + 49, 3, 48, '10000000-0000-4000-8000-000000000007', 'Reuniones semanales por videollamada.',
    'stipend', 'Apoyo económico durante el reto (dato ficticio).', 'student_owns', 'El estudiante conserva la propiedad; la empresa recibe licencia de uso interno.',
    'public', 'public_allowed', 'recruiting', now() - interval '6 days', '10000000-0000-4000-8000-000000000006', true, now() - interval '8 days'),
-  ('40000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000003','Last-Mile Route Optimization Study',
+  ('40000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000003','Mejores rutas de última milla',
    'Estudio de rutas de última milla para la zona metropolitana.',
    'Analizar entregas de última milla y proponer una reconfiguración de rutas.',
    'Los costos de última milla crecieron y hay rutas con baja ocupación.',
@@ -202,7 +202,7 @@ insert into public.challenges (id, organization_id, title, summary, description,
    6, current_date - 100, current_date - 50, 3, 60, '10000000-0000-4000-8000-000000000007', 'Recorridos de campo acompañados.',
    'paid', 'Pago por proyecto (dato ficticio).', 'company_license', 'Licencia de uso para la empresa.',
    'public', 'public_allowed', 'completed', now() - interval '110 days', '10000000-0000-4000-8000-000000000006', true, now() - interval '115 days'),
-  ('40000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000001','Customer Experience Survey Redesign',
+  ('40000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000001','Rediseño de la encuesta de satisfacción',
    'Rediseñar la encuesta de satisfacción de clientes B2B.',
    'Rediseñar la encuesta de satisfacción y proponer un tablero de seguimiento trimestral.',
    'La encuesta actual tiene baja respuesta y no genera información accionable.',
@@ -211,7 +211,7 @@ insert into public.challenges (id, organization_id, title, summary, description,
    4, current_date + 30, current_date + 58, 2, 30, '10000000-0000-4000-8000-000000000002', 'Trabajo remoto con dos sesiones de revisión.',
    'prize', 'Reconocimiento económico al mejor entregable (dato ficticio).', 'student_owns', 'El estudiante conserva la propiedad del instrumento.',
    'public', 'public_allowed', 'published', now() - interval '2 days', '10000000-0000-4000-8000-000000000003', true, now() - interval '3 days'),
-  ('40000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000001','Lean Kaizen Documentation Sprint',
+  ('40000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000001','Documentación de eventos kaizen',
    'Documentar eventos kaizen con estándares visuales.',
    'Borrador en preparación por la empresa.',
    'Los resultados de los eventos kaizen no se documentan de forma estándar.',
@@ -219,7 +219,7 @@ insert into public.challenges (id, organization_id, title, summary, description,
    'manufacturing', array['manufacturing','operations'], array['Industrial'], 'onsite', 'Aguascalientes, Ags.',
    4, null, null, 2, 32, null, '', 'none', '', 'to_be_agreed', '', 'public', 'public_allowed', 'draft', null,
    '10000000-0000-4000-8000-000000000003', true, now() - interval '1 days'),
-  ('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000003','Export Digital Marketing Plan',
+  ('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000003','Plan de marketing para exportación',
    'Plan de marketing digital para atraer clientes de exportación.',
    'Diseñar un plan de marketing digital para la nueva línea de servicios de exportación.',
    'La empresa no tiene presencia digital orientada a clientes de exportación.',
@@ -328,7 +328,7 @@ on conflict (id) do nothing;
 -- ---------------------------------------------------------------------------
 insert into public.evidence (id, challenge_id, assignment_id, student_id, deliverable_id, task_id, title, description, kind, url, storage_path, file_name, mime_type, size_bytes,
   status, is_public, submitted_at, reviewed_by, reviewed_at, review_comment, created_at) values
-  -- María · Commercial Process Automation
+  -- María · Automatización del proceso comercial
   ('60000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','41000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000002',
    'Mapa del proceso comercial (as-is)','Mapa del proceso con tiempos y hallazgos del diagnóstico.','pdf',null,
    '10000000-0000-4000-8000-000000000001/40000000-0000-4000-8000-000000000001/8f3a2c-mapa-proceso-comercial.pdf','mapa-proceso-comercial.pdf','application/pdf',95613,
@@ -339,12 +339,12 @@ insert into public.evidence (id, challenge_id, assignment_id, student_id, delive
   ('60000000-0000-4000-8000-000000000003','40000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','41000000-0000-4000-8000-000000000002','52000000-0000-4000-8000-000000000004',
    'Prototipo del cotizador — repositorio','Código del prototipo y guía de instalación (enlace ficticio de demostración).','repository','https://example.com/skillpass-demo/nova/cotizador',null,null,null,null,
    'draft', false, null, null, null, '', now() - interval '3 days'),
-  -- Diego · Commercial Process Automation (pending review)
+  -- Diego · Automatización del proceso comercial (pending review)
   ('60000000-0000-4000-8000-000000000004','40000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000011','41000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000001',
    'Bitácora de entrevistas','Registro de hallazgos de las entrevistas con ventas, almacén y gerencia.','pdf',null,
    '10000000-0000-4000-8000-000000000011/40000000-0000-4000-8000-000000000001/c52e71-bitacora-entrevistas.pdf','bitacora-entrevistas.pdf','application/pdf',88157,
    'submitted', false, now() - interval '5 days', null, null, '', now() - interval '6 days'),
-  -- María · Inventory Dashboard (completed)
+  -- María · Tablero de inventario (completed)
   ('60000000-0000-4000-8000-000000000005','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','41000000-0000-4000-8000-000000000005',null,
    'Tablero de inventario (captura)','Captura del tablero validado por el equipo de planta (datos ficticios).','image',null,
    '10000000-0000-4000-8000-000000000001/40000000-0000-4000-8000-000000000002/b71d09-dashboard-inventario.png','dashboard-inventario.png','image/png',46472,
@@ -355,7 +355,7 @@ insert into public.evidence (id, challenge_id, assignment_id, student_id, delive
   ('60000000-0000-4000-8000-000000000007','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000014','41000000-0000-4000-8000-000000000005',null,
    'Definición de indicadores','Documento de indicadores del tablero (enlace ficticio).','document','https://example.com/skillpass-demo/nova/indicadores',null,null,null,null,
    'approved', true, now() - interval '92 days', '10000000-0000-4000-8000-000000000002', now() - interval '82 days', '', now() - interval '93 days'),
-  -- Last-Mile Route Optimization (completed)
+  -- Mejores rutas de última milla (completed)
   ('60000000-0000-4000-8000-000000000008','40000000-0000-4000-8000-000000000005','51000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000015','41000000-0000-4000-8000-000000000011',null,
    'Análisis de costos por ruta','Hoja de cálculo con costos por ruta (enlace ficticio).','document','https://example.com/skillpass-demo/bajio/costos-ruta',null,null,null,null,
    'approved', false, now() - interval '55 days', '10000000-0000-4000-8000-000000000007', now() - interval '47 days', '', now() - interval '56 days'),
@@ -365,7 +365,7 @@ insert into public.evidence (id, challenge_id, assignment_id, student_id, delive
   ('60000000-0000-4000-8000-000000000010','40000000-0000-4000-8000-000000000005','51000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000017','41000000-0000-4000-8000-000000000011',null,
    'Propuesta de rediseño de rutas','Presentación final a dirección (enlace ficticio).','presentation','https://example.com/skillpass-demo/bajio/rediseno-rutas',null,null,null,null,
    'approved', true, now() - interval '52 days', '10000000-0000-4000-8000-000000000007', now() - interval '47 days', 'Propuesta sólida y bien argumentada.', now() - interval '53 days'),
-  -- Export Digital Marketing Plan (pending review)
+  -- Plan de marketing para exportación (pending review)
   ('60000000-0000-4000-8000-000000000011','40000000-0000-4000-8000-000000000008','51000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000012','41000000-0000-4000-8000-000000000014','52000000-0000-4000-8000-000000000007',
    'Benchmark de competidores','Tabla comparativa de cinco competidores (enlace ficticio).','document','https://example.com/skillpass-demo/bajio/benchmark',null,null,null,null,
    'submitted', false, now() - interval '4 days', null, null, '', now() - interval '5 days')
@@ -466,19 +466,19 @@ on conflict do nothing;
 insert into public.competency_assessments (request_id, challenge_id, assignment_id, student_id, competency_id, level, comment, assessor_id, created_at)
 select ('70000000-0000-4000-8000-00000000000' || r)::uuid, ch::uuid, asg::uuid, st::uuid, ('30000000-0000-4000-8000-0000000000' || c)::uuid, lvl, cm, ass::uuid, now() - (d || ' days')::interval
 from (values
-  -- María · Commercial Process Automation (in progress)
+  -- María · Automatización del proceso comercial (in progress)
   ('1','40000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','15',4,'Mapeo detallado y bien documentado.','10000000-0000-4000-8000-000000000002',20),
   ('1','40000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','18',3,'Comunica con claridad; puede sintetizar más.','10000000-0000-4000-8000-000000000002',20),
-  -- María · Inventory Dashboard
+  -- María · Tablero de inventario
   ('5','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','10',4,'','10000000-0000-4000-8000-000000000002',80),
   ('5','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','02',4,'','10000000-0000-4000-8000-000000000002',80),
   ('5','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','03',3,'','10000000-0000-4000-8000-000000000002',80),
   ('5','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','18',4,'','10000000-0000-4000-8000-000000000002',80),
-  -- Valeria · Inventory Dashboard
+  -- Valeria · Tablero de inventario
   ('6','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000014','10',3,'','10000000-0000-4000-8000-000000000002',80),
   ('6','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000014','02',3,'','10000000-0000-4000-8000-000000000002',80),
   ('6','40000000-0000-4000-8000-000000000002','51000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000014','18',2,'En desarrollo: practicar presentaciones ejecutivas.','10000000-0000-4000-8000-000000000002',80),
-  -- Last-Mile Route Optimization
+  -- Mejores rutas de última milla
   ('7','40000000-0000-4000-8000-000000000005','51000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000015','09',4,'','10000000-0000-4000-8000-000000000007',45),
   ('7','40000000-0000-4000-8000-000000000005','51000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000015','21',3,'','10000000-0000-4000-8000-000000000007',45),
   ('7','40000000-0000-4000-8000-000000000005','51000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000015','19',4,'','10000000-0000-4000-8000-000000000007',45),
@@ -532,16 +532,16 @@ from public.credentials c where not exists(select 1 from public.validation_decis
 -- Notifications and activity history
 -- ---------------------------------------------------------------------------
 insert into public.notifications (user_id, kind, params, link, read_at, created_at) values
-  ('10000000-0000-4000-8000-000000000001','challenge_assigned','{"challenge":"Commercial Process Automation"}','/workspace/40000000-0000-4000-8000-000000000001', now() - interval '47 days', now() - interval '48 days'),
-  ('10000000-0000-4000-8000-000000000001','validation_completed','{"challenge":"Commercial Process Automation","outcome":"approved","hours":5}','/workspace/40000000-0000-4000-8000-000000000001?tab=validation', null, now() - interval '8 days'),
-  ('10000000-0000-4000-8000-000000000002','validation_requested','{"student":"Diego Ramírez","challenge":"Commercial Process Automation","hours":8}','/validations/70000000-0000-4000-8000-000000000002', null, now() - interval '5 days'),
-  ('10000000-0000-4000-8000-000000000003','application_received','{"student":"Andrés Castillo","challenge":"Energy Consumption Monitoring Prototype"}','/challenges/40000000-0000-4000-8000-000000000003?tab=candidates', null, now() - interval '3 days'),
-  ('10000000-0000-4000-8000-000000000003','application_received','{"student":"Valeria Núñez","challenge":"Energy Consumption Monitoring Prototype"}','/challenges/40000000-0000-4000-8000-000000000003?tab=candidates', null, now() - interval '2 days'),
-  ('10000000-0000-4000-8000-000000000007','validation_requested','{"student":"Sofía Herrera","challenge":"Export Digital Marketing Plan","hours":6}','/validations/70000000-0000-4000-8000-000000000004', null, now() - interval '4 days'),
-  ('10000000-0000-4000-8000-000000000006','application_received','{"student":"Camila Ortiz","challenge":"Supplier Onboarding Analytics"}','/challenges/40000000-0000-4000-8000-000000000004?tab=candidates', now() - interval '1 days', now() - interval '4 days');
+  ('10000000-0000-4000-8000-000000000001','challenge_assigned','{"challenge":"Automatización del proceso comercial"}','/workspace/40000000-0000-4000-8000-000000000001', now() - interval '47 days', now() - interval '48 days'),
+  ('10000000-0000-4000-8000-000000000001','validation_completed','{"challenge":"Automatización del proceso comercial","outcome":"approved","hours":5}','/workspace/40000000-0000-4000-8000-000000000001?tab=validation', null, now() - interval '8 days'),
+  ('10000000-0000-4000-8000-000000000002','validation_requested','{"student":"Diego Ramírez","challenge":"Automatización del proceso comercial","hours":8}','/validations/70000000-0000-4000-8000-000000000002', null, now() - interval '5 days'),
+  ('10000000-0000-4000-8000-000000000003','application_received','{"student":"Andrés Castillo","challenge":"Prototipo para medir el consumo de energía"}','/challenges/40000000-0000-4000-8000-000000000003?tab=candidates', null, now() - interval '3 days'),
+  ('10000000-0000-4000-8000-000000000003','application_received','{"student":"Valeria Núñez","challenge":"Prototipo para medir el consumo de energía"}','/challenges/40000000-0000-4000-8000-000000000003?tab=candidates', null, now() - interval '2 days'),
+  ('10000000-0000-4000-8000-000000000007','validation_requested','{"student":"Sofía Herrera","challenge":"Plan de marketing para exportación","hours":6}','/validations/70000000-0000-4000-8000-000000000004', null, now() - interval '4 days'),
+  ('10000000-0000-4000-8000-000000000006','application_received','{"student":"Camila Ortiz","challenge":"Análisis del alta de proveedores"}','/challenges/40000000-0000-4000-8000-000000000004?tab=candidates', now() - interval '1 days', now() - interval '4 days');
 
 insert into public.audit_logs (actor_id, action, entity_type, entity_id, organization_id, challenge_id, subject_id, before, after, created_at) values
-  ('10000000-0000-4000-8000-000000000003','challenge_created','challenge','40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',null,'{}','{"title":"Commercial Process Automation","status":"draft"}', now() - interval '70 days'),
+  ('10000000-0000-4000-8000-000000000003','challenge_created','challenge','40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',null,'{}','{"title":"Automatización del proceso comercial","status":"draft"}', now() - interval '70 days'),
   ('10000000-0000-4000-8000-000000000003','challenge_status_changed','challenge','40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',null,'{"status":"draft"}','{"status":"recruiting"}', now() - interval '60 days'),
   ('10000000-0000-4000-8000-000000000001','application_submitted','application','50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','{}','{"match_score":86}', now() - interval '55 days'),
   ('10000000-0000-4000-8000-000000000003','application_decided','application','50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','{"status":"submitted"}','{"status":"accepted","note":"Perfil alineado con el reto."}', now() - interval '48 days'),

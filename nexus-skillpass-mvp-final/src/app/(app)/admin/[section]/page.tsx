@@ -3,18 +3,19 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ExternalLink, Info } from 'lucide-react';
-import { setOrganizationStatus, setUserRole } from '@/actions/admin';
+import { setUserRole } from '@/actions/admin';
 import { CompetencyDialog, IncidentForm, RevokeCredentialDialog, type AdminCompetency } from '@/components/admin-client';
+import { auditLabel } from '@/components/dashboards/admin-dashboard';
+import { OrganizationDecision } from '@/components/organization-decision';
 import { SubmitButton } from '@/components/ui/form';
 import { Alert, Badge, LinkTabs, PageHeader, ScrollArea, StatusBadge } from '@/components/ui/primitives';
 import { QuickForm } from '@/components/ui/quick-form';
-import { formatDate, formatDateTime, formatHours, formatNumber } from '@/lib/format';
+import { DOT, formatDate, formatDateTime, formatHours, formatNumber } from '@/lib/format';
 import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import type { Messages } from '@/lib/i18n';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
-import { ADMIN_SECTIONS } from '../sections';
 
 const SECTIONS = ['users', 'organizations', 'challenges', 'applications', 'evidence', 'vath', 'validations', 'competencies', 'credentials', 'incidents', 'audit'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<'/admin/[section]'>
   const { section } = await params;
   const { t } = await getMessages();
   const label = (t.dashboard.admin.sections as Record<string, string>)[section];
-  return { title: label ? `${label} · Talent OS` : 'Talent OS' };
+  return { title: label ?? t.dashboard.admin.title };
 }
 
 function filtersFor(section: Section, t: Messages): { value: string; label: string }[] {
@@ -47,10 +48,12 @@ function filtersFor(section: Section, t: Messages): { value: string; label: stri
   }
 }
 
-function changeText(before: Row | null, after: Row | null) {
-  const keys = Object.keys(after ?? {});
-  const show = (v: unknown) => (v === null || v === undefined ? '∅' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-  return keys.slice(0, 4).map((k) => (before && k in before ? `${k}: ${show(before[k])} → ${show(after?.[k])}` : `${k}: ${show(after?.[k])}`)).join(' · ');
+/** What a change did, in words: the names of the fields and, where a value is a state, its name too. */
+function changeText(before: Row | null, after: Row | null, t: Messages) {
+  const names = t.dashboard.admin.changes as Record<string, string>;
+  const states: Record<string, string> = Object.assign({}, t.enums.evidenceKind, t.dashboard.admin.kinds, t.roles, t.enums.memberRole, t.status.challenge, t.status.task, t.status.application, t.status.evidence, t.status.assignment, t.status.outcome, t.status.organization);
+  const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : v === true ? t.common.yes : v === false ? t.common.no : typeof v === 'object' ? JSON.stringify(v) : states[String(v)] ?? String(v));
+  return Object.keys(after ?? {}).slice(0, 4).map((k) => `${names[k] ?? k}: ${before && k in before ? `${show(before[k])} → ` : ''}${show(after?.[k])}`).join(DOT);
 }
 
 function Table({ head, children, empty, label }: { head: string[]; children: ReactNode; empty: string; label: string }) {
@@ -58,16 +61,18 @@ function Table({ head, children, empty, label }: { head: string[]; children: Rea
   return (
     <ScrollArea label={label} className="card">
       <table className="w-full min-w-[44rem] text-left text-sm">
-        <thead className="border-b border-ink-100 bg-ink-50/70 text-xs uppercase tracking-wide text-ink-500">
+        <thead className="border-b border-ink-200 text-[13px] text-ink-500">
           <tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-ink-100">{rows ? children : <tr><td colSpan={head.length} className="px-4 py-8 text-center text-ink-500">{empty}</td></tr>}</tbody>
+        <tbody className="divide-y divide-ink-200">{rows ? children : <tr><td colSpan={head.length} className="px-4 py-8 text-center text-ink-500">{empty}</td></tr>}</tbody>
       </table>
     </ScrollArea>
   );
 }
 
-const td = 'px-4 py-3 align-top';
+/** The trail of the work: applications, evidence, hours and validations. */
+const WORK_SECTIONS = ['applications', 'evidence', 'vath', 'validations'] as const;
+const td = 'px-4 py-3 align-middle';
 
 export default async function AdminSectionPage({ params, searchParams }: PageProps<'/admin/[section]'>) {
   const { section: raw } = await params;
@@ -96,7 +101,8 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
   };
   const filters = filtersFor(section, t);
   const dt = (v: string | null) => (v ? formatDate(locale, v) : '—');
-  const demo = (r: Row) => (r.is_demo ? <Badge tone="gold" className="ml-1.5">DEMO</Badge> : null);
+  // Most demo names already say DEMO.
+  const demo = (r: Row) => (r.is_demo && !/DEMO/.test(r.name ?? r.organization ?? '') ? <Badge tone="gold" className="ml-1.5">DEMO</Badge> : null);
 
   let body: ReactNode;
   switch (section) {
@@ -105,14 +111,14 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
         <Table label={sectionTitle} empty={A.noResults} head={[C.user, C.role, C.organization, C.onboarding, C.publicPass, t.common.created, A.changeRole]}>
           {items.map((r) => (
             <tr key={r.id}>
-              <td className={td}><p className="font-semibold">{r.full_name || '—'}{demo(r)}</p>{r.career && <p className="text-xs text-ink-500">{r.career}</p>}</td>
+              <td className={td}><p className="font-semibold">{r.full_name || '—'}{demo(r)}</p>{r.career && <p className="text-[13px] text-ink-600">{r.career}</p>}</td>
               <td className={td}><Badge tone={r.role === 'admin' ? 'dark' : 'neutral'}>{t.roles[r.role as keyof typeof t.roles]}</Badge></td>
               <td className={td}>{r.university ?? r.organizations ?? '—'}</td>
               <td className={td}>{r.onboarding_completed ? t.common.yes : t.common.no}</td>
               <td className={td}>{r.role === 'student' ? (r.skillpass_public ? t.common.yes : t.common.no) : '—'}</td>
               <td className={`${td} whitespace-nowrap`}>{dt(r.created_at)}</td>
               <td className={td}>
-                {r.role === 'admin' || r.id === me.profile.id ? <span className="text-xs text-ink-500">{A.protectedRole}</span> : (
+                {r.role === 'admin' || r.id === me.profile.id ? <span className="text-[13px] text-ink-600">{A.protectedRole}</span> : (
                   <QuickForm action={setUserRole} values={{ user_id: r.id }} notice={t.common.saved} className="flex items-center gap-1.5">
                     <label className="sr-only" htmlFor={`role-${r.id}`}>{A.changeRole}: {r.full_name}</label>
                     <select id={`role-${r.id}`} name="role" defaultValue={r.role} className="select h-9 w-36 py-1 text-xs">
@@ -132,7 +138,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
         <Table label={sectionTitle} empty={A.noResults} head={[C.organization, C.kind, t.common.status, C.members, t.dashboard.admin.challenges, C.students, t.common.actions]}>
           {items.map((r) => (
             <tr key={r.id}>
-              <td className={td}><p className="font-semibold">{r.name}{demo(r)}</p><p className="text-xs text-ink-500">{[r.industry && (t.enums.industries as Record<string, string>)[r.industry], r.location].filter(Boolean).join(' · ')}</p></td>
+              <td className={td}><p className="font-semibold">{r.name}{demo(r)}</p><p className="text-[13px] text-ink-600">{[r.industry && (t.enums.industries as Record<string, string>)[r.industry], r.location].filter(Boolean).join(DOT)}</p></td>
               <td className={td}>{(A.kinds as Record<string, string>)[r.kind]}</td>
               <td className={td}><StatusBadge status={r.verification_status} label={t.status.organization[r.verification_status as keyof typeof t.status.organization]} /></td>
               <td className={td}>{formatNumber(locale, r.members)}</td>
@@ -140,10 +146,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
               <td className={td}>{formatNumber(locale, r.students)}</td>
               <td className={td}>
                 {r.kind !== 'aindev' && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {r.verification_status !== 'verified' && <QuickForm action={setOrganizationStatus} values={{ organization_id: r.id, status: 'verified' }} notice={A.orgVerified}><SubmitButton className="btn-dark btn-sm">{A.verify}</SubmitButton></QuickForm>}
-                    {r.verification_status !== 'rejected' && <QuickForm action={setOrganizationStatus} values={{ organization_id: r.id, status: 'rejected' }} notice={A.orgRejected}><SubmitButton className="btn-ghost btn-sm text-danger-700">{A.reject}</SubmitButton></QuickForm>}
-                  </div>
+                  <OrganizationDecision id={r.id} name={r.name} status={r.verification_status} t={t} />
                 )}
               </td>
             </tr>
@@ -153,7 +156,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
       break;
     case 'challenges':
       body = (
-        <Table label={sectionTitle} empty={A.noResults} head={[C.challenge, C.organization, t.common.status, t.challenges.fields.compensationType, 'VATH', C.applications, C.participants]}>
+        <Table label={sectionTitle} empty={A.noResults} head={[C.challenge, C.organization, t.common.status, t.challenges.fields.compensationType, C.hours, C.applications, C.participants]}>
           {items.map((r) => (
             <tr key={r.id}>
               <td className={td}><Link href={`/challenges/${r.id}`} className="font-semibold hover:underline">{r.title}</Link>{demo(r)}</td>
@@ -176,7 +179,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
               <td className={td}>{r.student}</td><td className={td}>{r.challenge}</td>
               <td className={td}><StatusBadge status={r.status} label={t.status.application[r.status as keyof typeof t.status.application]} /></td>
               <td className={td}>{formatNumber(locale, r.match_score)}%</td><td className={`${td} whitespace-nowrap`}>{dt(r.created_at)}</td>
-              <td className={td}>{r.decided_by ? `${r.decided_by} · ${dt(r.decided_at)}` : '—'}</td>
+              <td className={td}>{r.decided_by ? `${r.decided_by}\u00a0· ${dt(r.decided_at)}` : '—'}</td>
             </tr>
           ))}
         </Table>
@@ -211,7 +214,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
               <td className={td}>{formatHours(locale, r.submitted_hours)}</td>
               <td className={td}>{r.verified_hours === null ? '—' : formatHours(locale, r.verified_hours)}</td>
               <td className={td}><StatusBadge status={r.status} label={t.status.vath[r.status as keyof typeof t.status.vath]} /></td>
-              <td className={td}>{r.validated_by ? `${r.validated_by} · ${dt(r.validated_at)}` : '—'}</td>
+              <td className={td}>{r.validated_by ? `${r.validated_by}\u00a0· ${dt(r.validated_at)}` : '—'}</td>
             </tr>
           ))}
         </Table>
@@ -226,7 +229,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
               <td className={td}><StatusBadge status={r.status} label={t.status.request[r.status as keyof typeof t.status.request]} /></td>
               <td className={td}>{r.outcome ? <StatusBadge status={r.outcome} label={t.status.outcome[r.outcome as keyof typeof t.status.outcome]} /> : '—'}</td>
               <td className={td}>{formatNumber(locale, r.decisions)}</td><td className={`${td} whitespace-nowrap`}>{dt(r.created_at)}</td>
-              <td className={td}>{r.completed_by ? `${r.completed_by} · ${dt(r.completed_at)}` : '—'}</td>
+              <td className={td}>{r.completed_by ? `${r.completed_by}\u00a0· ${dt(r.completed_at)}` : '—'}</td>
             </tr>
           ))}
         </Table>
@@ -237,11 +240,11 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
         <Table label={sectionTitle} empty={A.noResults} head={[t.common.name, C.slug, C.category, C.active, C.usage, t.common.actions]}>
           {items.map((r) => (
             <tr key={r.id}>
-              <td className={td}><p className="font-semibold">{locale === 'en' ? r.name_en : r.name_es}</p><p className="text-xs text-ink-500">{locale === 'en' ? r.name_es : r.name_en}</p></td>
+              <td className={td}><p className="font-semibold">{locale === 'en' ? r.name_en : r.name_es}</p><p className="text-[13px] text-ink-600">{locale === 'en' ? r.name_es : r.name_en}</p></td>
               <td className={`${td} font-mono text-xs`}>{r.slug}</td>
               <td className={td}>{t.enums.category[r.category as keyof typeof t.enums.category]}</td>
               <td className={td}>{r.is_active ? t.common.yes : t.common.no}</td>
-              <td className={td}>{plural(t.counts.assessments, r.assessments)} · {plural(t.counts.challenges, r.challenges)}</td>
+              <td className={td}>{plural(t.counts.assessments, r.assessments)}&nbsp;· {plural(t.counts.challenges, r.challenges)}</td>
               <td className={td}><CompetencyDialog competency={r as AdminCompetency} /></td>
             </tr>
           ))}
@@ -250,7 +253,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
       break;
     case 'credentials':
       body = (
-        <Table label={sectionTitle} empty={A.noResults} head={[C.code, C.student, C.challenge, 'VATH', t.common.status, A.publicStatus, C.issuedBy, t.common.actions]}>
+        <Table label={sectionTitle} empty={A.noResults} head={[C.code, C.student, C.challenge, C.hours, t.common.status, A.publicStatus, C.issuedBy, t.common.actions]}>
           {items.map((r) => (
             <tr key={r.id}>
               <td className={td}><Link href={`/verify/${r.code}`} className="font-mono text-xs font-semibold hover:underline">{r.code}</Link>{demo(r)}</td>
@@ -258,10 +261,10 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
               <td className={td}>{formatHours(locale, r.verified_hours)}</td>
               <td className={td}>
                 <StatusBadge status={r.status === 'active' ? 'verified' : 'rejected'} label={t.status.credential[r.status as keyof typeof t.status.credential]} />
-                {r.revoked_at && <p className="mt-1 max-w-[16rem] text-xs text-ink-500">{fmt(A.revokedOn, { date: dt(r.revoked_at), reason: r.revocation_reason })}</p>}
+                {r.revoked_at && <p className="mt-1 max-w-[16rem] text-[13px] text-ink-600">{fmt(A.revokedOn, { date: dt(r.revoked_at), reason: r.revocation_reason })}</p>}
               </td>
               <td className={td}>{r.verification_enabled ? A.publicOn : A.publicOff}</td>
-              <td className={td}>{r.issued_by ? `${r.issued_by} · ${dt(r.issued_at)}` : dt(r.issued_at)}</td>
+              <td className={td}>{r.issued_by ? `${r.issued_by}\u00a0· ${dt(r.issued_at)}` : dt(r.issued_at)}</td>
               <td className={td}>{r.status === 'active' && <RevokeCredentialDialog id={r.id} code={r.code} />}</td>
             </tr>
           ))}
@@ -275,13 +278,13 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
             <li key={r.id} className="card card-pad">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold">{t.enums.incidentCategory[r.category as keyof typeof t.enums.incidentCategory]} · <span className="text-ink-500">{r.entity_type}</span></p>
-                  <p className="text-xs text-ink-500">{C.reporter}: {r.reported_by_name ?? '—'} · {formatDateTime(locale, r.created_at)}</p>
+                  <p className="font-semibold">{t.enums.incidentCategory[r.category as keyof typeof t.enums.incidentCategory]}&nbsp;· <span className="text-ink-500">{t.enums.incidentAbout[r.entity_type as keyof typeof t.enums.incidentAbout] ?? r.entity_type}</span></p>
+                  <p className="text-[13px] text-ink-600">{C.reporter}: {r.reported_by_name ?? '—'}&nbsp;· {formatDateTime(locale, r.created_at)}</p>
                 </div>
                 <StatusBadge status={r.status === 'resolved' ? 'verified' : r.status === 'dismissed' ? 'archived' : 'pending'} label={t.status.incident[r.status as keyof typeof t.status.incident]} />
               </div>
               <p className="mt-3 whitespace-pre-line text-sm text-ink-700">{r.description}</p>
-              <div className="mt-4 border-t border-ink-100 pt-4"><IncidentForm id={r.id} status={r.status} resolution={r.resolution ?? ''} /></div>
+              <div className="mt-4 border-t border-ink-200 pt-4"><IncidentForm id={r.id} status={r.status} resolution={r.resolution ?? ''} /></div>
             </li>
           ))}
         </ul>
@@ -289,15 +292,14 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
       break;
     case 'audit':
       body = (
-        <Table label={sectionTitle} empty={A.noResults} head={[t.common.date, C.actor, C.action, C.entity, C.subject, C.change]}>
+        <Table label={sectionTitle} empty={A.noResults} head={[t.common.date, C.actor, C.action, C.subject, C.change]}>
           {items.map((r) => (
             <tr key={r.id}>
               <td className={`${td} whitespace-nowrap text-xs`}>{formatDateTime(locale, r.created_at)}</td>
-              <td className={td}>{r.actor_name ?? 'system'}</td>
-              <td className={`${td} font-mono text-xs`}>{r.action}</td>
-              <td className={`${td} text-xs`}>{r.entity_type}</td>
+              <td className={td}>{r.actor_name ?? 'SkillPass'}</td>
+              <td className={td}><span title={r.action}>{auditLabel(t, r.action)}</span></td>
               <td className={td}>{r.subject_name ?? '—'}</td>
-              <td className={`${td} max-w-sm break-words font-mono text-[11px] text-ink-600`}>{changeText(r.before, r.after) || '—'}</td>
+              <td className={`${td} max-w-sm break-words text-[13px] text-ink-600`}>{changeText(r.before, r.after, t) || '—'}</td>
             </tr>
           ))}
         </Table>
@@ -307,9 +309,12 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
 
   return (
     <>
-      <PageHeader kicker="Talent OS · AINDEV" title={sectionTitle} subtitle={plural(t.counts.records, total)}
+      <PageHeader title={sectionTitle} subtitle={plural(t.counts.records, total)}
         actions={section === 'competencies' ? <CompetencyDialog /> : undefined} />
-      <LinkTabs label="Talent OS" active={section} tabs={ADMIN_SECTIONS.map((s) => ({ key: s, label: (A.sections as Record<string, string>)[s], href: `/admin/${s}` }))} />
+      {/* The menu has every other section; these four are the trail of the students' work. */}
+      {(WORK_SECTIONS as readonly string[]).includes(section) && (
+        <LinkTabs label={A.title} active={section} tabs={WORK_SECTIONS.map((s) => ({ key: s, label: A.sections[s], href: `/admin/${s}` }))} />
+      )}
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <form method="get" role="search" className="flex w-full max-w-md gap-2">
           <label htmlFor="admin-q" className="sr-only">{t.common.search}</label>
@@ -323,7 +328,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
           </div>
         )}
       </div>
-      {(section === 'audit' || section === 'validations') && <Alert tone="info" className="mb-4"><span className="inline-flex items-center gap-1.5"><Info className="size-4" aria-hidden />{A.integrityNote}</span></Alert>}
+      {(section === 'audit' || section === 'validations') && <Alert tone="info" className="mb-4"><span className="flex gap-2"><Info className="mt-1 size-4 shrink-0" aria-hidden />{A.integrityNote}</span></Alert>}
       {body}
       {pages > 1 && (
         <nav aria-label={t.common.page} className="mt-4 flex items-center justify-between text-sm">

@@ -38,13 +38,12 @@ test('the university follows its pilot, sets an hours goal and exports the board
   const errors = watchConsole(page);
   await enterDemo(page, 'student');
   await switchTo(page, 'university');
-  await page.getByRole('link', { name: 'Avance del piloto' }).first().click();
+  await page.getByRole('link', { name: 'Avance del grupo' }).first().click();
   await page.waitForURL('**/pilot');
-  await expect(page.getByRole('heading', { name: 'Embudo del piloto' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Requiere atención' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hasta dónde han llegado' })).toBeVisible();
   await expect(page.getByText('Sin meta definida', { exact: false })).toBeVisible();
 
-  await page.getByLabel('Horas por estudiante').fill('40');
+  await page.getByRole('spinbutton', { name: 'Horas por estudiante' }).fill('40');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Meta guardada.')).toBeVisible();
   await expect(page.getByText('Alcanzaron la meta')).toBeVisible();
@@ -52,7 +51,7 @@ test('the university follows its pilot, sets an hours goal and exports the board
 
   const csv = await page.request.get('/api/university/pilot.csv');
   expect(csv.status()).toBe(200);
-  expect(csv.headers()['content-disposition']).toMatch(/filename="skillpass-piloto-\d{4}-\d{2}-\d{2}\.csv"/);
+  expect(csv.headers()['content-disposition']).toMatch(/filename="skillpass-avance-\d{4}-\d{2}-\d{2}\.csv"/);
   // In the reader's language, headers and values.
   const maria = parseCsv(await csv.text()).find((r) => r.Estudiante === 'María Torres');
   expect(maria).toMatchObject({ 'Meta de horas': '40', 'Datos de demostración': 'Sí' });
@@ -67,7 +66,7 @@ test('anonymous visitors cannot read the pilot board export', async ({ request }
 test('the verification form also takes certificate codes', async ({ page }) => {
   await page.goto('/verify');
   await expect(page.getByText('También verifica constancias de horas')).toBeVisible();
-  await page.getByLabel('Ingresa un ID de credencial').fill('cst-2026-0000-0000');
+  await page.getByLabel('Código de la credencial').fill('cst-2026-0000-0000');
   await page.getByRole('button', { name: 'Verificar' }).click();
   await page.waitForURL('**/verify/CST-2026-0000-0000');
   await expect(page.getByRole('heading', { name: 'Constancia no encontrada' })).toBeVisible();

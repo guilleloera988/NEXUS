@@ -179,6 +179,21 @@ export const vathSchema = z.object({
 
 export const submitSchema = z.object({ challenge_id: uuid, note: text(1000).default('') });
 
+/** What "Registrar avance" asks once; actions/workspace.ts turns it into a task, a piece of evidence and an hours entry. */
+export const progressSchema = z.object({
+  challenge_id: uuid,
+  task_id: z.union([z.literal('new'), requiredUuid]), // NEW_TASK (lib/progress.ts)
+  new_task: text(160).default(''),
+  description: text(2000, 10),
+  activity_date: date,
+  hours: z.coerce.number().min(0.25).max(16),
+  source: z.enum(['file', 'link', 'existing']),
+  deliverable_id: optionalUuid,
+  competency_ids: z.array(uuid).max(10).default([]),
+  is_public: z.boolean().default(false),
+  task_done: z.boolean().default(false),
+});
+
 export const validationSchema = z.object({
   request_id: uuid,
   vath: z.array(z.object({ id: uuid, decision: z.enum(['verify', 'adjust', 'reject']), verified_hours: z.coerce.number().min(0).max(16).optional(), comment: text(2000).default('') })).max(200),

@@ -21,6 +21,7 @@ test('student signs up, completes onboarding, signs out and signs back in', asyn
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.waitForURL(/\/onboarding/);
   await page.getByLabel('Carrera').fill('Ingeniería Industrial');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
   await page.getByRole('button', { name: 'Guardar y continuar' }).click();
   await page.waitForURL(/\/dashboard/);
   await expect(page.getByText('Estudiante E2E').first()).toBeVisible();
@@ -49,7 +50,7 @@ test('a new company stays pending verification and cannot publish', async ({ pag
   await page.waitForURL(/\/onboarding/);
   await page.getByLabel('Nombre de la empresa').fill(`Empresa de prueba E2E ${Date.now()}`);
   // Companies must give their website; the browser stops the form until it is filled.
-  const website = page.getByLabel('Sitio web (https)');
+  const website = page.getByLabel('Sitio web');
   await page.getByRole('button', { name: 'Guardar y continuar' }).click();
   expect(await website.evaluate((el) => el.matches(':invalid'))).toBe(true);
   await expect(page).toHaveURL(/\/onboarding/);
@@ -59,7 +60,7 @@ test('a new company stays pending verification and cannot publish', async ({ pag
   await page.goto('/organization');
   await expect(page.getByText('Pendiente de verificación').first()).toBeVisible();
   await page.goto('/challenges/new');
-  await expect(page.getByRole('button', { name: 'Publicar y abrir convocatoria' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toHaveCount(0);
 });
 
 test('wrong credentials show a generic error', async ({ page }) => {
