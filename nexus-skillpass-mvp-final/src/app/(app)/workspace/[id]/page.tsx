@@ -273,13 +273,13 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
       {tab === 'progress' && (
         <div className="space-y-6">
           {correction && (
-            <div className="flex flex-col gap-4 rounded-[8px] bg-gold-400 p-5 text-ink-950 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex flex-col gap-4 metal rounded-[8px] p-5 text-ink-950 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div><p className="font-display text-lg font-bold">{correction.title}</p><p>{correction.text}</p></div>
               {correct('btn-dark shrink-0', true)}
             </div>
           )}
           {unsent && (
-            <div className="flex flex-col gap-4 rounded-[8px] bg-gold-400 p-5 text-ink-950 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex flex-col gap-4 metal rounded-[8px] p-5 text-ink-950 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div><p className="font-display text-lg font-bold">{W.validation.unsentTitle}</p><p>{fmt(W.validation.unsentText, drafts)}</p></div>
               {send('btn-dark shrink-0')}
             </div>

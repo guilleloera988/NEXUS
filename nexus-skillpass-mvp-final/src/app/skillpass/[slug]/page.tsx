@@ -87,7 +87,7 @@ export default async function PublicSkillPassPage({ params, searchParams }: Page
               {p.headline && <p className="mt-3 max-w-xl text-lg text-ink-200">{p.headline}</p>}
               <p className="mt-1 text-ink-300">{[p.career, p.university].filter(Boolean).join(DOT)}</p>
               <dl className="mt-9 grid grid-cols-3 gap-4 sm:flex sm:gap-10">
-                {figures.map((f) => <div key={f.label} className="flex flex-col-reverse justify-end"><dt className="mt-1.5 max-w-[9rem] text-sm leading-snug text-ink-300 sm:text-[15px]">{f.label}</dt><dd className="figure text-5xl leading-none text-gold-400">{f.value}</dd></div>)}
+                {figures.map((f) => <div key={f.label} className="flex flex-col-reverse justify-end"><dt className="mt-1.5 max-w-[9rem] text-sm leading-snug text-ink-300 sm:text-[15px]">{f.label}</dt><dd className="figure gold-text text-5xl leading-none">{f.value}</dd></div>)}
               </dl>
             </div>
             {cells.length > 0 && (

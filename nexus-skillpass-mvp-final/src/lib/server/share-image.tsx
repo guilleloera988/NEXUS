@@ -17,10 +17,14 @@ export type ShareCell = { value?: string; label?: string; tone?: 'gold' | 'white
 
 const BLACK = '#070704';
 const GOLD = '#e3c84f';
+/** The metal of the site (globals.css), from side to side and on letters. */
+const METAL = 'linear-gradient(90deg, #8f5f0c, #d9b03a 14%, #f6e99c 34%, #e3c84f 52%, #cda334 68%, #f3de78 86%, #a67514)';
+const METAL_LETTERS = 'linear-gradient(172deg, #fbf3b4, #e3c84f 48%, #cc9f31)';
 const asset = (path: string) => readFile(join(process.cwd(), path));
-/** Read once per server: three weights of the site's typefaces (fixed-weight copies, see the folder) and the emblem. */
+/** Read once per server: three weights of the site's typefaces (fixed-weight copies, see the folder), the emblem and the golden cell. */
 const assets = Promise.all([
   asset('src/app/og/fonts/saira-800.ttf'), asset('src/app/og/fonts/golos-500.ttf'), asset('src/app/og/fonts/golos-700.ttf'), asset('public/brand/skillpass-mark-128.png'),
+  asset('public/brand/celda-oro.svg'),
 ]);
 assets.catch(() => undefined);
 
@@ -37,12 +41,12 @@ const labelSize = ({ value, label = '' }: ShareCell) => {
 };
 const hexagon = (fill: string, stroke = 'none') => svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 199"><path d="M86 1.5 170.5 50.5v98L86 197.5 1.5 148.5v-98Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/></svg>`);
 
-function Cell({ cell, at: [left, top] }: { cell?: ShareCell; at: readonly [number, number] }) {
+function Cell({ cell, at: [left, top], gold }: { cell?: ShareCell; at: readonly [number, number]; gold: string }) {
   const tone = cell?.tone ?? 'gold';
   return (
     <div style={{ position: 'absolute', left, top, ...CELL, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 16px', textAlign: 'center', color: BLACK }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img alt="" src={cell ? hexagon(tone === 'white' ? '#ffffff' : GOLD) : hexagon('#14130c', '#35322a')} width={CELL.width} height={CELL.height} style={{ position: 'absolute', left: 0, top: 0 }} />
+      <img alt="" src={!cell ? hexagon('#14130c', '#35322a') : tone === 'white' ? hexagon('#ffffff') : gold} width={CELL.width} height={CELL.height} style={{ position: 'absolute', left: 0, top: 0 }} />
       {cell?.value && <div style={{ fontFamily: 'Saira', fontSize: cell.label ? 62 : 74, lineHeight: 1 }}>{cell.value}</div>}
       {cell?.label && <div style={{ marginTop: cell.value ? 6 : 0, fontSize: labelSize(cell), fontWeight: 700, lineHeight: 1.12 }}>{cell.label}</div>}
     </div>
@@ -63,7 +67,9 @@ export interface ShareImage {
 }
 
 export async function shareImage({ label, title, accent, text, cells = [], footer }: ShareImage, cache: 'site' | 'none') {
-  const [saira, golos, golosBold, mark] = await assets;
+  const [saira, golos, golosBold, mark, cell] = await assets;
+  // The size goes in the drawing itself: the engine of these pictures scales what declares one.
+  const gold = svg(cell.toString('utf8').replace('<svg ', `<svg width="${CELL.width}" height="${CELL.height}" `));
   const host = new URL(appOrigin()).host;
   const size = title.length > 34 ? 56 : title.length > 26 ? 64 : 74;
   return new ImageResponse(
@@ -71,15 +77,16 @@ export async function shareImage({ label, title, accent, text, cells = [], foote
       <div style={{ width: '100%', height: '100%', display: 'flex', background: BLACK, color: '#ffffff', fontFamily: 'Golos', fontWeight: 500 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="" src={honeycomb} width={1200} height={630} style={{ position: 'absolute', left: 0, top: 0 }} />
-        <div style={{ position: 'absolute', left: 716, top: 60, width: 532, height: 511, display: 'flex' }}>
-          {PLACES.map((at, i) => <Cell key={i} at={at} cell={i < 6 ? cells[i] : undefined} />)}
+        <div style={{ position: 'absolute', left: 0, bottom: 0, width: 1200, height: 12, backgroundImage: METAL }} />
+        <div style={{ position: 'absolute', left: 716, top: 54, width: 532, height: 511, display: 'flex' }}>
+          {PLACES.map((at, i) => <Cell key={i} at={at} cell={i < 6 ? cells[i] : undefined} gold={gold} />)}
         </div>
         <div style={{ width: 716, height: '100%', padding: '56px 44px 52px 64px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img alt="" src={`data:image/png;base64,${mark.toString('base64')}`} width={68} height={68} />
             <div style={{ marginLeft: 16, display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', fontFamily: 'Saira', fontSize: 36, letterSpacing: 2, lineHeight: 1 }}>SKILL<span style={{ color: GOLD }}>PASS</span></div>
+              <div style={{ display: 'flex', fontFamily: 'Saira', fontSize: 36, letterSpacing: 2, lineHeight: 1 }}>SKILL<span style={{ backgroundImage: METAL_LETTERS, backgroundClip: 'text', color: 'transparent' }}>PASS</span></div>
               <div style={{ marginTop: 7, fontSize: 14, fontWeight: 700, letterSpacing: 3.6, color: '#cbc6b6' }}>BY AINDEV NEXUS</div>
             </div>
           </div>

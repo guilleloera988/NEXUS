@@ -64,7 +64,7 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 
 ## Revisión a fondo de diciembre de 2026: los primeros días y los enlaces
 
-**Lista el 25 dic, sin publicar** (falta el visto bueno). Se recorrió cada rol con cuentas nuevas sobre una base vacía, algo que la demo no deja ver porque sus personajes ya van a la mitad. Hallazgos y arreglos:
+**Publicada el 25 dic** en producción y en la demo, con el visto bueno del responsable de producto ([DEPLOYMENT §9](DEPLOYMENT.md#9-despliegue-actual--producción)). Se recorrió cada rol con cuentas nuevas sobre una base vacía, algo que la demo no deja ver porque sus personajes ya van a la mitad. Hallazgos y arreglos:
 
 | Qué pasaba | Ahora |
 |---|---|
@@ -77,8 +77,11 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 | Una empresa podía registrarse sin industria ni ciudad y no podía publicar su primer reto. | Se piden al registrarse. |
 | Empresas y universidades no tenían a quién escribirle desde la portada. | «Hablar con una persona» (`SALES_CONTACT_URL`; sin ella, correo a soporte). |
 | Los correos de confirmar cuenta y de contraseña seguían con el diseño anterior. | Todos los correos comparten el mismo marco. |
+| Al entrar a la plataforma, la pantalla quedaba vacía unos 300 ms (más en una red lenta) mientras llegaba el menú. | Aparece de inmediato la forma de la pantalla: columna negra, emblema y bloques. |
 
-Para publicarla hace falta, además del despliegue: aplicar `20261225000001_public_challenge.sql` (una función de lectura; sin ella la app sigue como antes) y las dos plantillas de correo de `supabase/templates/`.
+El rediseño había dejado el dorado liso. Por petición del responsable de producto (25 dic) vuelve a ser **metal**, tomado del logo: satinado, con la luz desde la izquierda y filo biselado. Lo llevan las celdas del panal, el botón principal, las bandas, las cifras grandes sobre negro, las imágenes para compartir y el filo de la credencial, que una luz cruza una vez al aparecer. Las líneas, las marcas, las gráficas y el texto pequeño siguen lisos para leerse bien ([ARCHITECTURE §6](ARCHITECTURE.md#6-ui-accesibilidad-e-i18n)).
+
+Al publicar apareció un fallo que en local no se podía ver: las imágenes de cada credencial, página, reto e invitación respondían 500, porque una función publicada sólo lleva los archivos que su compilación anotó y faltaban las tipografías y el emblema. Corregido el mismo día (`36b4a15`); `e2e/shared-links.spec.ts` revisa ahora lo que lleva cada una.
 
 ## Rediseño de diciembre de 2026
 

@@ -14,7 +14,7 @@ export function Wordmark({ tone = 'dark', compact = false, responsive = false }:
   return (
     <span aria-hidden className={`${responsive ? 'hidden min-[420px]:flex' : 'flex'} flex-col leading-none`}>
       <span className={`text-[1.15rem] font-extrabold tracking-[0.06em] ${tone === 'light' ? 'text-white' : 'text-ink-950'}`}>
-        SKILL<span className={tone === 'light' ? 'text-gold-400' : 'text-gold-600'}>PASS</span>
+        SKILL<span className={tone === 'light' ? 'gold-text' : 'text-gold-600'}>PASS</span>
       </span>
       {!compact && (
         <span className={`mt-1 text-[9px] font-semibold tracking-[0.22em] ${responsive ? 'hidden sm:block' : ''} ${tone === 'light' ? 'text-ink-300' : 'text-ink-500'}`}>BY AINDEV NEXUS</span>

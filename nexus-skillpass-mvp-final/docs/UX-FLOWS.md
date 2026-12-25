@@ -11,7 +11,7 @@ Qué ve y qué hace cada persona, en qué ruta, y qué revisa la base de datos. 
 5. **Lo que no se deshace fácil, se pregunta**, y se dice qué pasará.
 6. **Primero el teléfono.** Barra inferior con cuatro destinos y «Menú», botones de al menos 44 px y compartir por WhatsApp.
 
-La imagen sigue la del sitio de AINDEV: negro, blanco y oro, títulos en Saira, textos en Golos, panal y hexágonos, y movimientos cortos que se apagan si el dispositivo pide menos movimiento. Está en `src/app/globals.css` y `src/components/ui/`.
+La imagen sigue la del sitio de AINDEV: negro, blanco y oro (metálico, como el logo de SkillPass, en lo comprobado y en la acción principal), títulos en Saira, textos en Golos, panal y hexágonos, y movimientos cortos que se apagan si el dispositivo pide menos movimiento. Está en `src/app/globals.css` y `src/components/ui/`.
 
 ## Mapa de pantallas por rol
 

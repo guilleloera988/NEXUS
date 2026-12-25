@@ -44,6 +44,7 @@ export async function HoursCertificate({ data, certificate: c, url, t, locale }:
       <VerificationBanner box={banner.box} tone={banner.tone} text={banner.text} Icon={banner.Icon} title={banner.title} body={banner.body} checked={fmt(t.publicPages.checkedAt, { date: formatDateTime(locale, data.verification.checked_at) })} />
 
       <article className="card overflow-hidden" aria-labelledby="certificate-title">
+        <div className="metal h-1.5" aria-hidden />
         <header className="flex flex-col gap-4 border-b border-ink-200 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
           <div>
             <FullLogo width={150} />

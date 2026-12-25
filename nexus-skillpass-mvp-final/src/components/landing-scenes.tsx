@@ -9,7 +9,7 @@ import { HexIcon } from './ui/primitives';
  * What each visitor gets, shown instead of told: pieces of the real screens with the demo's people. They are pictures
  * (aria-hidden): the text next to them says the same.
  */
-const FRAME = 'relative rounded-[10px] border border-gold-500/60 bg-ink-900 p-5 text-white shadow-[0_30px_80px_-40px_rgb(227_200_79/0.55)] sm:p-7';
+const FRAME = 'canto relative rounded-[10px] p-5 text-white shadow-[0_30px_80px_-40px_rgb(227_200_79/0.55)] sm:p-7';
 const n = (i: number) => ({ '--n': i }) as CSSProperties;
 
 function Credential({ t }: { t: Messages }) {
@@ -24,7 +24,7 @@ function Credential({ t }: { t: Messages }) {
       <p className="mt-6 font-display text-3xl font-bold leading-none">María Torres</p>
       <p className="mt-2 text-ink-300">{S.project}</p>
       <div className="mt-6 flex items-center gap-4 border-y border-ink-700 py-4">
-        <span className="figure text-5xl leading-none text-gold-400">34</span>
+        <span className="figure gold-text text-5xl leading-none">34</span>
         <span className="text-[15px] leading-snug">{S.hours}</span>
       </div>
       <CompetencyHive dark cells={t.landing.sample.competencies.map((c) => ({ key: c, label: c, state: 'verified' }))} className="mx-auto mt-6 sm:[--lado:6.25rem] [&>li[data-state=empty]]:bg-ink-800" />

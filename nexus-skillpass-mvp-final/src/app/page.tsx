@@ -48,7 +48,7 @@ export default async function Landing({ searchParams }: PageProps<'/'>) {
                 {(Object.keys(AUDIENCES) as Audience[]).map((v) => (
                   <li key={v}>
                     <Link href={v === 'estudiante' ? '/' : `/?soy=${v}`} scroll={false} transitionTypes={['navegar']} aria-current={v === visitor ? 'true' : undefined}
-                      className={`flex min-h-10 items-center rounded-[3px] px-3 font-bold transition-colors sm:px-4 ${v === visitor ? 'bg-gold-400 text-ink-950' : 'text-ink-300 hover:text-white'}`}>
+                      className={`flex min-h-10 items-center rounded-[3px] px-3 font-bold transition-colors sm:px-4 ${v === visitor ? 'metal text-ink-950' : 'text-ink-300 hover:text-white'}`}>
                       {L.roles[AUDIENCES[v]].tab}
                     </Link>
                   </li>
@@ -90,7 +90,7 @@ export default async function Landing({ searchParams }: PageProps<'/'>) {
           </div>
         </section>
 
-        <section className="corte remate relative bg-gold-400 text-ink-950">
+        <section className="corte remate metal relative text-ink-950">
           <div className="mx-auto max-w-[80rem] px-5 pb-28 pt-24 sm:px-10 sm:pb-36 sm:pt-32">
             <h2 className="max-w-3xl text-3xl font-extrabold leading-tight sm:text-5xl">{L.gap.title}</h2>
             <dl className="mt-10 grid gap-8 sm:mt-14 sm:grid-cols-2 sm:gap-12">
@@ -150,7 +150,7 @@ export default async function Landing({ searchParams }: PageProps<'/'>) {
           </div>
         </section>
 
-        <section className="bg-gold-400 text-ink-950">
+        <section className="metal text-ink-950">
           <div className="mx-auto flex max-w-[80rem] flex-col gap-7 px-5 py-14 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:py-16">
             <div>
               <h2 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">{R.finalTitle}</h2>

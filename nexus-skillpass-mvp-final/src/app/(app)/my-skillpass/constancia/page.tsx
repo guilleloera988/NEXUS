@@ -61,7 +61,7 @@ export default async function CertificatePage() {
           <div className="negra relative flex flex-col items-start justify-center gap-5 bg-ink-950 p-6 text-white sm:p-7">
             <div className="panal absolute inset-0" aria-hidden />
             <div className="relative">
-              <p className="figure text-6xl leading-none text-gold-400">{formatHours(locale, p.total_hours)}</p>
+              <p className="figure gold-text text-6xl leading-none">{formatHours(locale, p.total_hours)}</p>
               <p className="mt-2 text-ink-200">{C.totalHours}</p>
               {p.hours_goal ? <p className="mt-1 text-sm text-ink-300">{fmt(C.goalShort, { goal: formatHours(locale, p.hours_goal) })}</p> : null}
             </div>

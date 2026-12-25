@@ -57,8 +57,8 @@ export default async function TalentProfilePage({ params }: PageProps<'/talent/[
             {p.headline && <p className="mt-2 text-lg text-ink-200">{p.headline}</p>}
             {facts && <p className="mt-1 text-ink-300">{facts}</p>}
             <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-4">
-              <div className="flex flex-col-reverse justify-end"><dt className="text-[15px] text-ink-300">{t.skillpass.verifiedHours}</dt><dd className="figure text-4xl leading-none text-gold-400">{formatHours(locale, totalVath)}</dd></div>
-              <div className="flex flex-col-reverse justify-end"><dt className="text-[15px] text-ink-300">{plural(t.nouns.projects, data.credentials.length)}</dt><dd className="figure text-4xl leading-none text-gold-400">{data.credentials.length}</dd></div>
+              <div className="flex flex-col-reverse justify-end"><dt className="text-[15px] text-ink-300">{t.skillpass.verifiedHours}</dt><dd className="figure gold-text text-4xl leading-none">{formatHours(locale, totalVath)}</dd></div>
+              <div className="flex flex-col-reverse justify-end"><dt className="text-[15px] text-ink-300">{plural(t.nouns.projects, data.credentials.length)}</dt><dd className="figure gold-text text-4xl leading-none">{data.credentials.length}</dd></div>
             </dl>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {data.can_invite && data.invitable_challenges.length > 0 && (

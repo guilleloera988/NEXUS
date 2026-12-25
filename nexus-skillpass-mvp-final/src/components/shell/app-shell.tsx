@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ViewTransition, type ReactNode } from 'react';
 import { Bell } from 'lucide-react';
 import { exitDemo, switchPersona } from '@/actions/demo';
-import { BrandLink } from '@/components/ui/brand';
+import { BrandLink, BrandMark, Wordmark } from '@/components/ui/brand';
 import { Strip } from '@/components/ui/interactive';
 import { QuickForm } from '@/components/ui/quick-form';
 import { DEMO_PERSONA_KEYS, personaForUser } from '@/lib/demo-personas';
@@ -13,6 +13,18 @@ import { GuidedDemoLoader } from './guided-demo-loader';
 import { navFor } from './nav';
 import { BottomNav, Sidebar, UserMenu } from './shell-client';
 import { DOT } from '@/lib/format';
+
+/** The shape of the platform while its menu arrives: whoever signs in never looks at an empty screen. */
+export function ShellPlaceholder({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-dvh">
+      <div className="fixed inset-y-0 left-0 hidden w-60 bg-ink-950 lg:block"><div className="flex h-18 items-center gap-2.5 px-5"><BrandMark size={38} /><Wordmark tone="light" /></div></div>
+      <div className="sticky top-0 z-20 flex h-15 items-center gap-2.5 bg-ink-950 pl-4 lg:hidden"><BrandMark size={32} /><Wordmark tone="light" compact /></div>
+      <div className="lg:pl-60"><div className="mx-auto max-w-[80rem] px-4 pb-28 pt-6 sm:px-8 sm:pt-9 lg:pb-16">{children}</div></div>
+      <div className="fixed inset-x-0 bottom-0 h-15 bg-ink-950 lg:hidden" />
+    </div>
+  );
+}
 
 export async function AppShell({ me, children, legal = false }: { me: Me; children: ReactNode; legal?: boolean }) {
   const { t } = await getMessages();
@@ -44,7 +56,7 @@ export async function AppShell({ me, children, legal = false }: { me: Me; childr
       </header>
       <div className="lg:pl-60">
         {isDemo && (
-          <section aria-label={t.demo.badge} className="no-print bg-gold-400 text-ink-950">
+          <section aria-label={t.demo.badge} className="no-print metal text-ink-950">
             {/* One row that scrolls sideways on phones, so the demo bar stays a single line. */}
             <Strip active={persona ?? ''} className="mx-auto flex max-w-[80rem] items-center gap-x-1 px-4 text-sm sm:px-8">
               <span className="shrink-0 whitespace-nowrap font-semibold">{t.demo.switchPersona}:</span>

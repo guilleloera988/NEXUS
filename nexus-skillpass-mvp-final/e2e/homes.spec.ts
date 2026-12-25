@@ -105,3 +105,22 @@ test('AINDEV verifies an organization only after confirming it', async ({ page }
   await expect(entry).toContainText('Pendiente de verificación → Verificada');
   expect(errors).toEqual([]);
 });
+
+test('whoever signs in never looks at an empty screen', async ({ page }) => {
+  await page.goto('/demo', { waitUntil: 'networkidle' });
+  type Watched = typeof window & { emptyFrames?: number };
+  await page.evaluate(() => {
+    const w = window as Watched;
+    w.emptyFrames = 0;
+    const look = () => {
+      // A page, or its shape while it arrives.
+      if (!document.querySelector('main, [aria-busy=true]')) w.emptyFrames!++;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.getByRole('button', { name: 'Entrar como María' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hola, María' })).toBeVisible();
+  // `undefined` would mean that the browser loaded another document and nobody was watching.
+  expect(await page.evaluate(() => (window as Watched).emptyFrames)).toBe(0);
+});

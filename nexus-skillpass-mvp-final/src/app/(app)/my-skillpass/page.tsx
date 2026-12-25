@@ -74,7 +74,7 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
             <h2 className="mt-2 text-3xl font-extrabold leading-tight text-white sm:text-4xl">{p.full_name}</h2>
             {subtitle && <p className="mt-1 text-ink-300">{subtitle}</p>}
             <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-4">
-              {totals.map((text) => { const [n, ...words] = text.split(' '); return <div key={text} className="flex flex-col-reverse justify-end"><dt className="text-[15px] text-ink-300">{words.join(' ')}</dt><dd className="figure text-4xl leading-none text-gold-400">{n}</dd></div>; })}
+              {totals.map((text) => { const [n, ...words] = text.split(' '); return <div key={text} className="flex flex-col-reverse justify-end"><dt className="text-[15px] text-ink-300">{words.join(' ')}</dt><dd className="figure gold-text text-4xl leading-none">{n}</dd></div>; })}
             </dl>
             <div className="mt-7 flex flex-wrap gap-2.5">
               {p.skillpass_public ? (

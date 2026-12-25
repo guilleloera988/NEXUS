@@ -71,9 +71,9 @@ test('search engines stay out of credentials and preview robots may read them', 
   expect(linkedIn).toContain('Disallow: /dashboard');
 });
 
-test('the pictures carry their typefaces and the emblem to the published site', () => {
+test('the pictures carry their typefaces and drawings to the published site', () => {
   // Here every file of the project is at hand; a published function only has the ones its build wrote down.
-  const needed = [...readdirSync('src/app/og/fonts').filter((f) => f.endsWith('.ttf')).map((f) => `src/app/og/fonts/${f}`), 'public/brand/skillpass-mark-128.png'].map((f) => resolve(f));
+  const needed = [...readdirSync('src/app/og/fonts').filter((f) => f.endsWith('.ttf')).map((f) => `src/app/og/fonts/${f}`), 'public/brand/skillpass-mark-128.png', 'public/brand/celda-oro.svg'].map((f) => resolve(f));
   expect(needed.length).toBeGreaterThan(3);
   for (const route of ['retos/[id]', 'verify/[code]', 'skillpass/[slug]', 'join/[token]']) {
     const trace = `.next/server/app/og/${route}/route.js.nft.json`;

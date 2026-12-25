@@ -8,7 +8,7 @@ import { BrandMark } from './ui/brand';
 
 type Level = 1 | 2 | 3 | 4 | 5;
 
-/** The verifiable credential: black and gold, like a card one keeps. It says who, what, for whom and who confirmed it. */
+/** The verifiable credential: black with a golden edge, like a card one keeps. It says who, what, for whom and who confirmed it. */
 export async function CredentialCard({ credential, holder, subtitle, verifyUrl, t, locale, actions }: {
   credential: PublicCredential; holder: string; subtitle?: string | null; verifyUrl: string; t: Messages; locale: Locale; actions?: ReactNode;
 }) {
@@ -22,12 +22,12 @@ export async function CredentialCard({ credential, holder, subtitle, verifyUrl, 
     { label: S.validatedBy, value: <>{credential.supervisor_name ?? S.confidentialValidator}{credential.supervisor_title && <span className="block text-sm font-normal text-ink-300">{credential.supervisor_title}</span>}</> },
   ];
   return (
-    <article className={`negra relative overflow-hidden rounded-[10px] bg-ink-950 p-5 text-white sm:p-8 print:p-6 ${revoked ? 'ring-1 ring-ink-600' : 'gold-ring'}`}>
+    <article className={`negra relative overflow-hidden rounded-[10px] p-5 text-white sm:p-8 print:p-6 ${revoked ? 'bg-ink-950 ring-1 ring-ink-600' : 'canto gold-ring destello'}`}>
       <div className="panal pointer-events-none absolute inset-0" aria-hidden />
       <div className="relative">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-center gap-2.5 font-display text-xl font-bold"><BrandMark size={38} /> <span className="tracking-wide">SKILL<span className="gold-text">PASS</span></span></p>
-          <span className={`inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[13px] font-bold ${revoked ? 'bg-danger-700 text-white' : 'bg-gold-400 text-ink-950'}`}>
+          <span className={`inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[13px] font-bold ${revoked ? 'bg-danger-700 text-white' : 'metal text-ink-950'}`}>
             {revoked ? <ShieldAlert className="size-4" aria-hidden /> : <ShieldCheck className="size-4" aria-hidden />}
             {revoked ? t.status.credential.revoked : t.publicPages.valid}
           </span>
@@ -39,7 +39,7 @@ export async function CredentialCard({ credential, holder, subtitle, verifyUrl, 
             {subtitle && <p className="mt-1 text-ink-300">{subtitle}</p>}
             <p className="mt-6 font-display text-xl font-bold leading-snug text-gold-400 sm:text-2xl">{credential.confidential ? S.confidentialProject : credential.challenge_title}</p>
             {where && <p className="mt-0.5 text-ink-300">{where}</p>}
-            <p className="mt-5 flex items-baseline gap-2.5"><span className="figure text-5xl leading-none">{formatHours(locale, credential.verified_hours)}</span> <span className="text-lg">{S.verifiedHours.toLowerCase()}</span></p>
+            <p className="mt-5 flex items-baseline gap-2.5"><span className={`figure text-5xl leading-none ${revoked ? '' : 'gold-text'}`}>{formatHours(locale, credential.verified_hours)}</span> <span className="text-lg">{S.verifiedHours.toLowerCase()}</span></p>
           </div>
           <div className="flex items-center gap-4 md:flex-col md:gap-2.5">
             <QrCode value={verifyUrl} size={156} label={fmt(S.qrAlt, { url: verifyUrl })} className="max-sm:!size-28" />
@@ -58,7 +58,8 @@ export async function CredentialCard({ credential, holder, subtitle, verifyUrl, 
           </ul>
         )}
 
-        <dl className="mt-7 grid gap-4 border-t border-gold-700 pt-5 sm:grid-cols-3">
+        <div className="filo mt-7" aria-hidden />
+        <dl className="grid gap-4 pt-5 sm:grid-cols-3">
           {facts.map((f) => <div key={f.label}><dt className="text-sm text-ink-300">{f.label}</dt><dd className="mt-0.5 font-semibold leading-snug">{f.value}</dd></div>)}
         </dl>
         <p className="mt-4 text-[13px] text-ink-300">{[`${S.issuer}: ${credential.issuer}`, credential.is_demo ? t.demo.badge : '', revoked && credential.revoked_at ? fmt(S.revokedOn, { date: formatDate(locale, credential.revoked_at) }) : ''].filter(Boolean).join(DOT)}</p>
