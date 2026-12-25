@@ -136,6 +136,7 @@ const en: Messages = {
           { title: 'Keep the result', text: 'You get the deliverables and know people you have already seen solve problems.' },
         ],
         finalTitle: 'That pending task nobody has been able to take could be a good challenge',
+        talk: { text: 'Would you rather talk first? Tell us what you need solved and we turn it into a challenge with you.', cta: 'Talk to a person', subject: 'I want to publish a challenge on SkillPass', body: 'Hello:\n\nWe are interested in SkillPass for our company.\n\nName:\nCompany:\nPhone:\nWhat we want solved:\n' },
       },
       university: {
         tab: 'University', title: 'Your students’ experience, verified.',
@@ -148,6 +149,7 @@ const en: Messages = {
           { title: 'Download the evidence', text: 'Certificates with a code and a file for Excel with each student, their program and their hours.' },
         ],
         finalTitle: 'Start with one group and one link',
+        talk: { text: 'Would you like to see it with your team first? We show it to you and set up your first group together.', cta: 'Talk to a person', subject: 'I want to know SkillPass for my university', body: 'Hello:\n\nWe are interested in SkillPass for our institution.\n\nName:\nInstitution:\nPhone:\nPrograms and number of students:\n' },
       },
     },
     /** The pictures of the hero: pieces of the real screens, with the demo's people. */

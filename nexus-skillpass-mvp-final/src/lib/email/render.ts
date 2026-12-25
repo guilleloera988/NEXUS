@@ -71,8 +71,11 @@ export function renderEmail(batch: EmailBatch, origin: string, { privacy = false
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(subject)}</title></head>
 <body style="margin:0;padding:0;background:#f9f8f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#14130c;">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px;">
-  <p style="margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:.08em;color:#765a08;">SKILLPASS <span style="color:#625c4b;font-weight:600;">BY AINDEV NEXUS</span></p>
-  <div style="background:#ffffff;border:1px solid #e5e1d5;border-top:4px solid #e3c84f;border-radius:8px;padding:24px;">
+  <div style="background:#070704;border-bottom:4px solid #e3c84f;border-radius:8px 8px 0 0;padding:18px 24px;">
+    <p style="margin:0;font-size:20px;line-height:1;font-weight:800;letter-spacing:.06em;color:#ffffff;">SKILL<span style="color:#e3c84f;">PASS</span></p>
+    <p style="margin:6px 0 0;font-size:10px;line-height:1;font-weight:600;letter-spacing:.22em;color:#cbc6b6;">BY AINDEV NEXUS</p>
+  </div>
+  <div style="background:#ffffff;border:1px solid #e5e1d5;border-top:0;border-radius:0 0 8px 8px;padding:28px 24px;">
     <p style="margin:0 0 12px;font-size:16px;">${escapeHtml(greeting)}</p>
     ${body.map((line) => `<p style="margin:0 0 12px;font-size:16px;line-height:1.5;">${escapeHtml(line)}</p>`).join('\n    ')}
     ${list.length ? `<ul style="margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.5;">${list.map((line) => `<li style="margin:0 0 6px;">${escapeHtml(line)}</li>`).join('')}</ul>` : ''}

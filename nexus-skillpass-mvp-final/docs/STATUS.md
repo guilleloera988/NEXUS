@@ -62,6 +62,24 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 | Sin botones principales muertos | ✔ recorridos E2E y revisión visual |
 | README actualizado | ✔ |
 
+## Revisión a fondo de diciembre de 2026: los primeros días y los enlaces
+
+**Lista el 25 dic, sin publicar** (falta el visto bueno). Se recorrió cada rol con cuentas nuevas sobre una base vacía, algo que la demo no deja ver porque sus personajes ya van a la mitad. Hallazgos y arreglos:
+
+| Qué pasaba | Ahora |
+|---|---|
+| Quien no escribía una biografía, que es opcional, leía «Completa tu perfil» para siempre: aceptado en un reto, nunca veía «Registrar avance». | El perfil está completo con carrera y tres habilidades, y el trabajo en curso va primero. |
+| Cuando el supervisor pedía cambios, el inicio del estudiante no lo decía: volvía a pedirle horas. | Es su siguiente paso, con el comentario y «Corregir y enviar» en un solo formulario. |
+| Un reto compartido por WhatsApp llevaba a iniciar sesión, sin decir de qué se trataba. | Página pública del reto (`/retos/<id>`) y registro que termina en «Postularme». |
+| Cualquier enlace compartido mostraba la misma imagen, en inglés y con el diseño anterior. LinkedIn, además, no podía leer las credenciales (`robots.txt`). | Cada credencial, página, reto, invitación y portada tiene su propia imagen y texto en español. |
+| Aceptado antes de la fecha de inicio, el formulario rechazaba cualquier fecha. | Dice cuándo empieza y desde cuándo cuentan las horas; la empresa puede adelantar la fecha desde ahí. |
+| Una universidad recién registrada veía una pantalla casi vacía; una empresa con su borrador guardado leía «Todo al día». | Las dos tienen un siguiente paso en cada momento, hasta cerrar el reto, y sus primeros pasos ya dados aparecen marcados. |
+| Una empresa podía registrarse sin industria ni ciudad y no podía publicar su primer reto. | Se piden al registrarse. |
+| Empresas y universidades no tenían a quién escribirle desde la portada. | «Hablar con una persona» (`SALES_CONTACT_URL`; sin ella, correo a soporte). |
+| Los correos de confirmar cuenta y de contraseña seguían con el diseño anterior. | Todos los correos comparten el mismo marco. |
+
+Para publicarla hace falta, además del despliegue: aplicar `20261225000001_public_challenge.sql` (una función de lectura; sin ella la app sigue como antes) y las dos plantillas de correo de `supabase/templates/`.
+
 ## Rediseño de diciembre de 2026
 
 **Publicado el 24 dic** en producción y en la demo. A petición del responsable de producto: revisar todo el sitio (flujo, diseño, transiciones, textos, simetría y congruencia), acercarlo al sitio de AINDEV y hacerlo más simple para estudiantes, empresas y universidades. Cómo quedó cada pantalla: [UX-FLOWS](UX-FLOWS.md).

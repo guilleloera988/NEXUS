@@ -38,6 +38,21 @@ export function publicDemoUrl() {
 }
 
 /**
+ * Where companies and universities talk to somebody at AINDEV (front page): SALES_CONTACT_URL, an https address such as a
+ * WhatsApp link (https://wa.me/52…) or a calendar. Without it, or if it is anything else, the page offers the support mailbox.
+ */
+export function salesContact() {
+  const raw = process.env.SALES_CONTACT_URL?.trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Cloudflare Turnstile site key: a public value (the secret key lives only in Supabase Auth). While it is set, the
  * forms that reach Supabase Auth show the check and send its token; Supabase verifies the token once its own
  * CAPTCHA protection is on (docs/DEPLOYMENT.md §3.4). Read on each request, not baked into the build (on Vercel a

@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ViewTransition, type CSSProperties } from 'react';
-import { ArrowRight, Check, ChevronDown } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, MessageCircle } from 'lucide-react';
 import { HeroScene } from '@/components/landing-scenes';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { HexIcon } from '@/components/ui/primitives';
 import { LANDING_FAQ } from '@/lib/help';
 import { getMessages } from '@/lib/i18n/server';
+import { salesContact } from '@/lib/server/env';
 import { AUDIENCES, homeImagePath, isAudience, shareMeta, type Audience } from '@/lib/server/share-image';
+import { supportMailto } from '@/lib/support';
 
 const STUDY = 'https://blog.manpowergroup.com.mx/manpowergroup/talento-joven-y-empresas-m%C3%A9xico-2026';
 
@@ -31,6 +33,7 @@ export default async function Landing({ searchParams }: PageProps<'/'>) {
   const L = t.landing;
   const R = L.roles[role];
   const signup = `/signup?type=${role}`;
+  const contact = salesContact();
 
   return (
     <>
@@ -149,10 +152,16 @@ export default async function Landing({ searchParams }: PageProps<'/'>) {
 
         <section className="bg-gold-400 text-ink-950">
           <div className="mx-auto flex max-w-[80rem] flex-col gap-7 px-5 py-14 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:py-16">
-            <h2 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">{R.finalTitle}</h2>
+            <div>
+              <h2 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">{R.finalTitle}</h2>
+              {'talk' in R && <p className="mt-3 max-w-xl text-lg">{R.talk.text}</p>}
+            </div>
             <div className="flex shrink-0 flex-wrap gap-3">
               <Link href={signup} className="btn-dark btn-lg [--barrido:var(--color-white)] max-sm:w-full">{R.cta} <ArrowRight className="size-5" aria-hidden /></Link>
-              <Link href="/demo" className="btn-outline btn-lg border-ink-950 bg-transparent [--barrido:var(--color-gold-200)] max-sm:w-full">{L.ctaSecondary}</Link>
+              {'talk' in R
+                // Institutions buy after talking to somebody: they get a person, not only a form.
+                ? <a href={contact ?? supportMailto(R.talk.subject, R.talk.body)} {...(contact ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="btn-outline btn-lg border-ink-950 bg-transparent [--barrido:var(--color-gold-200)] max-sm:w-full"><MessageCircle className="size-5" aria-hidden /> {R.talk.cta}</a>
+                : <Link href="/demo" className="btn-outline btn-lg border-ink-950 bg-transparent [--barrido:var(--color-gold-200)] max-sm:w-full">{L.ctaSecondary}</Link>}
             </div>
           </div>
         </section>

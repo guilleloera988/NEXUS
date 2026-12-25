@@ -148,9 +148,9 @@ El modo Supabase crea las 16 cuentas ficticias con la Admin API, ejecuta `supaba
 |---|---|---|
 | `npm run lint` | ESLint (Next + React hooks) | 0 errores, 0 warnings |
 | `npm run typecheck` | `next typegen` + `tsc --noEmit` estricto | OK |
-| `npm test` | Unitarias y de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage, regresiones de la revisión de seguridad y la limpieza del ensayo general) en PGlite | 477/477 (24 dic) |
-| `npm run test:pg` | Las pruebas de base de datos, de Storage, de la limpieza del ensayo general y del reinicio de la demo sobre **PostgreSQL real** (levanta un cluster temporal o usa `TEST_DATABASE_URL`) | 167/167 en PG 16 (24 dic; la corrida previa en PG 17.11, imagen de Supabase, fue con 39 pruebas) |
-| `npm run test:e2e` | Playwright: FLOW 01–10 por la UI real (incl. decodificación del QR), seguridad, incidentes, demo guiada de 7 pasos, impresión y móvil; con `E2E_SUPABASE=1` además registro/login reales | 81/81 en DEMO local (24 dic; +3 que requieren Supabase) · 17/17 contra Supabase local (2 oct) · contra la demo en la nube ver [QA-REPORT](docs/QA-REPORT.md) |
+| `npm test` | Unitarias y de base de datos (RLS, grants, FLOW 01–10, aislamiento, integridad, Storage, regresiones de la revisión de seguridad y la limpieza del ensayo general) en PGlite | 490/490 (25 dic) |
+| `npm run test:pg` | Las pruebas de base de datos, de Storage, de la limpieza del ensayo general y del reinicio de la demo sobre **PostgreSQL real** (levanta un cluster temporal o usa `TEST_DATABASE_URL`) | 170/170 en PG 16 (25 dic; la corrida previa en PG 17.11, imagen de Supabase, fue con 39 pruebas) |
+| `npm run test:e2e` | Playwright: FLOW 01–10 por la UI real (incl. decodificación del QR), seguridad, incidentes, demo guiada de 7 pasos, impresión y móvil; enlaces compartidos; y los primeros días de cada rol con cuentas reales sobre un sustituto local de Supabase (`e2e/support/supabase-local.mjs`) | 89/89, ninguna omitida (25 dic) · 17/17 contra Supabase local (2 oct) · contra la demo en la nube ver [QA-REPORT](docs/QA-REPORT.md) |
 
 CI: [`.github/workflows/skillpass-quality.yml`](../.github/workflows/skillpass-quality.yml) (raíz del repositorio) corre todo lo anterior con un servicio PostgreSQL 16.
 

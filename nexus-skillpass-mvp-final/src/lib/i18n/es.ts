@@ -136,6 +136,7 @@ const es = {
           { title: 'Quédate con el resultado', text: 'Recibes los entregables y conoces a personas que ya viste resolver.' },
         ],
         finalTitle: 'Ese pendiente que nadie ha podido tomar puede ser un buen reto',
+        talk: { text: '¿Prefieres platicarlo primero? Cuéntanos qué necesitas resolver y lo convertimos en un reto contigo.', cta: 'Hablar con una persona', subject: 'Quiero publicar un reto en SkillPass', body: 'Hola:\n\nNos interesa SkillPass para nuestra empresa.\n\nNombre:\nEmpresa:\nTeléfono:\nLo que queremos resolver:\n' },
       },
       university: {
         tab: 'Universidad', title: 'La experiencia de tus estudiantes, comprobada.',
@@ -148,6 +149,7 @@ const es = {
           { title: 'Descarga la evidencia', text: 'Constancias con código y un archivo para Excel con cada estudiante, su carrera y sus horas.' },
         ],
         finalTitle: 'Empieza con un grupo y un enlace',
+        talk: { text: '¿Quieres verlo con tu equipo antes de empezar? Te lo mostramos y armamos juntos tu primer grupo.', cta: 'Hablar con una persona', subject: 'Quiero conocer SkillPass para mi universidad', body: 'Hola:\n\nNos interesa SkillPass para nuestra institución.\n\nNombre:\nInstitución:\nTeléfono:\nCarreras y número de estudiantes:\n' },
       },
     },
     /** The pictures of the hero: pieces of the real screens, with the demo's people. */

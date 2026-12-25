@@ -88,7 +88,7 @@ test('the "Subir nueva versión" dialog has a single scrollbar on a laptop scree
   await page.goto(`/workspace/${SEEDED_CHALLENGE}?tab=progress`);
   await page.getByRole('button', { name: 'Subir nueva versión' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Subir nueva versión' });
-  await expect(dialog.getByRole('button', { name: 'Guardar' })).toBeAttached();
+  await expect(dialog.getByRole('button', { name: 'Guardar y enviar' })).toBeAttached();
   const overflow = () => dialog.evaluate((d) => {
     const inner = d.firstElementChild as HTMLElement;
     return { dialog: d.scrollHeight - d.clientHeight, inner: inner.scrollHeight - inner.clientHeight };
@@ -102,7 +102,7 @@ test('the "Subir nueva versión" dialog has a single scrollbar on a laptop scree
   o = await overflow();
   expect(o.dialog).toBeLessThanOrEqual(0);
   await dialog.getByLabel('Título').fill('');
-  await dialog.getByRole('button', { name: 'Guardar' }).click();
+  await dialog.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(dialog).toBeVisible();
   o = await overflow();
   expect(o.inner).toBeGreaterThan(0);

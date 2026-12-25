@@ -47,6 +47,7 @@ La DEMO `local` **no** funciona en funciones serverless (no hay disco persistent
    | `NEXUS_DEMO_MODE` | `off` (producción) · `supabase` (proyecto de demo) |
    | `NEXUS_DEMO_PASSWORD` | sólo en el proyecto de demo |
    | `DEMO_URL` | sólo en producción (`NEXUS_DEMO_MODE=off`): origen https de la demo pública; `/demo` redirige ahí |
+   | `SALES_CONTACT_URL` | Opcional. A dónde lleva «Hablar con una persona» en la portada de empresas y universidades: una dirección https, como un enlace de WhatsApp (`https://wa.me/52…`) o una agenda. Sin ella abre un correo a soporte con los datos por llenar. |
    | `MAX_UPLOAD_MB` | `4` |
    | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_JURISDICTION` | Razón social, domicilio, buzón de privacidad y jurisdicción. Con las cuatro se publican el Aviso de privacidad y los Términos (páginas, casilla en el registro, aceptación al entrar); sin alguna no existen. Sólo tras la revisión legal ([LEGAL](LEGAL.md)). |
    | `SCANNER_URL`, `SCANNER_TOKEN`, `SCAN_GATE_SECRET` | Escáner antivirus (`scanner/`, desplegado en Fly.io según `scanner/README.md`), el token que comparte con la app y la llave de la compuerta (sólo en Vercel); ≥ 32 caracteres, sólo Production. `/api/health` informa `antivirus`: `off` (sin escáner), `ok`, `unauthorized` (token distinto) o `unavailable`. Después, `SCAN_GATE_SECRET=… node scripts/scan-gate.mjs` imprime el SQL que guarda la compuerta y enciende `scan_required`. Sin `SCANNER_URL`/`SCANNER_TOKEN` los archivos se guardan sin revisar. |
@@ -235,7 +236,7 @@ Cada escenario ocupa ~42 MB de disco; `NEXUS_DEMO_MAX_SESSIONS × 42 MB` debe ca
 - [ ] Subida de evidencia (PDF, con su tarea y su entregable; sin tarea no se guarda) visible para el supervisor y **no** para una cuenta ajena (`/api/evidence/<id>/file` → 404).
 - [ ] Validación con emisión de credencial; `/verify/<código>` abre en una ventana privada; el QR apunta a `https://skillpass.aindev.com.mx/verify/<código>`.
 - [ ] Cabeceras: `curl -sI https://skillpass.aindev.com.mx | grep -i -E "content-security|strict-transport|x-content-type"`.
-- [ ] Repetir los E2E contra el despliegue: `E2E_BASE_URL=https://… E2E_SUPABASE=1 npx playwright test e2e/auth-supabase.spec.ts` (en un entorno de staging, no en producción).
+- [ ] Los primeros días de cada rol, con cuentas reales, los prueba CI contra un sustituto local de Supabase que corre las migraciones de verdad (`e2e/first-days.spec.ts`). Aquí basta con repetir el registro y el inicio de sesión a mano, por el CAPTCHA.
 - [ ] Revisar *Advisors* de seguridad y rendimiento en el panel de Supabase.
 
 Antes de abrir el piloto, el recorrido completo con cuentas y correos reales, rol por rol, y su limpieza: [ENSAYO-GENERAL](ENSAYO-GENERAL.md).

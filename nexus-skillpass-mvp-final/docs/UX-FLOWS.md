@@ -25,11 +25,13 @@ La imagen sigue la del sitio de AINDEV: negro, blanco y oro, títulos en Saira, 
 
 «Notificaciones» y «Ayuda» van aparte, al pie del menú. El menú de usuario lleva a la cuenta, la ayuda, el idioma y «Cerrar sesión».
 
-Público: `/` (portada), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`, `/competencies`, `/help`.
+Público: `/` (portada), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[código]`, `/skillpass/[slug]`, `/retos/[id]`, `/join/[código]`, `/competencies`, `/help`.
 
 ## Portada
 
 `/` habla con quien llega: arriba, «Soy: Estudiante · Empresa · Universidad» cambia el título, el ejemplo, los pasos, las preguntas y el botón principal (`/?soy=empresa`, `/?soy=universidad`; cada una es un enlace que se puede compartir). Sigue con cuatro pasos, por qué importa (56 % de los jóvenes que buscan trabajo dice que lo que más le falta es experiencia y 20 % de las empresas contrataría sin ella; la fuente está enlazada), qué ve quien recibe una credencial, un campo para **comprobar un código** y las preguntas de ese rol.
+
+Al final, empresas y universidades tienen **«Hablar con una persona»**: abre la dirección de `SALES_CONTACT_URL` (WhatsApp o una agenda) o, si no hay, un correo a soporte con los datos por llenar.
 
 ## Registro y acceso
 
@@ -41,8 +43,9 @@ Público: `/` (portada), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[cód
 ## Primeros datos (`/onboarding`)
 
 - **Estudiante, dos pasos**: «Sobre ti» (universidad, carrera, semestre) y «Lo que sabes y lo que te interesa» (habilidades e intereses, hasta 6). Biografía, titular, ciudad, disponibilidad y Talento verificado están en «Agregar más (opcional)». Si algo falta, el formulario regresa al paso donde está.
-- **Empresa y universidad**: la organización queda «Pendiente de verificación» hasta que AINDEV la revise. La empresa indica su **sitio web** completo, con `https://` y sin `@`; la universidad puede omitirlo.
-- **Personal invitado**: nombre y puesto.
+- **Empresa y universidad**: la organización queda «Pendiente de verificación» hasta que AINDEV la revise. La empresa indica su **sitio web** completo, con `https://` y sin `@`, su **ciudad** y su **industria**, que es lo que le pediría su primer reto para publicarse; la universidad puede omitirlos.
+- **Personal invitado**: ve su invitación y nada más; registrar otra organización queda plegado. Al aceptarla, nombre y puesto.
+- **Quien llegó por un reto compartido** (`/retos/[id]`): al terminar su perfil regresa a ese reto para postularse.
 
 ## Estudiante
 
@@ -50,9 +53,11 @@ Público: `/` (portada), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[cód
 
 | Situación | Lo que dice «Tu siguiente paso» |
 |---|---|
-| Perfil incompleto | Completa tu perfil |
+| Sin carrera o con menos de tres habilidades (la biografía es opcional) | Completa tu perfil |
 | Sin postulaciones | Elige tu primer reto |
 | Postulación abierta | La empresa está revisando tu postulación |
+| El supervisor pidió cambios | {Supervisor} te pidió un cambio, con su comentario y «Corregir y enviar» |
+| En un reto que aún no empieza | Tu reto empieza el…, y desde cuándo puede registrar horas |
 | En un reto, sin nada por enviar | Registra lo que hiciste |
 | Con avances guardados | Envía tus avances |
 | Con avances enviados | Tu supervisor está revisando tus avances |
@@ -61,7 +66,7 @@ Público: `/` (portada), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[cód
 
 **Explorar retos** (`/challenges`): tarjetas ordenadas por compatibilidad (de 0 a 100, en un hexágono), con duración, horas, modalidad y compensación. Buscar y filtrar está plegado y aparece cuando hay suficientes retos.
 
-**El reto** (`/challenges/[id]`): problema, objetivo, entregables con sus fechas, competencias y condiciones (compensación, propiedad intelectual, confidencialidad, publicación). A un lado, qué tan compatible es y por qué: son reglas fijas, no inteligencia artificial. «Postularme» pide un texto de 20 a 2,000 caracteres. «Compartir por WhatsApp» manda el enlace.
+**El reto** (`/challenges/[id]`): problema, objetivo, entregables con sus fechas, competencias y condiciones (compensación, propiedad intelectual, confidencialidad, publicación). A un lado, qué tan compatible es y por qué: son reglas fijas, no inteligencia artificial. «Postularme» pide un texto de 20 a 2,000 caracteres. «Compartir por WhatsApp» manda su página pública, `/retos/[id]`; un reto confidencial no se comparte.
 
 **El espacio del reto** (`/workspace/[id]`), cuatro pestañas:
 
@@ -71,6 +76,8 @@ Público: `/` (portada), `/demo`, `/login`, `/signup`, `/verify`, `/verify/[cód
 - **Resultados**: lo que respondió la empresa y las competencias evaluadas.
 
 **Registrar avance** es un solo formulario: en qué trabajó (una tarea o «Otra tarea…»), qué hizo, horas, fecha y qué lo respalda (foto o archivo, enlace, o «Ya lo subí»). En «Más detalles»: entregable, competencias, permitir mostrarla en su página y terminar la tarea. **Guardar y enviar** lo manda al supervisor; **Guardar borrador** lo deja para juntarlo con otros. Si un paso falla, los anteriores se deshacen para no dejar registros a medias (`logProgress`, en `src/actions/workspace.ts`).
+
+**Corregir**: cuando el supervisor pide cambios, el inicio, el Resumen y Avances lo dicen primero, con su comentario. «Corregir y enviar» abre la nueva versión con lo que ya había escrito y la manda en el mismo paso.
 
 Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni duplicados, desde 14 días antes del inicio del reto. De los archivos: PDF, imágenes, Office, CSV, TXT o ZIP, revisados por su contenido; una foto de más de 4 MB se reduce sola en el dispositivo.
 
@@ -86,7 +93,7 @@ Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni dup
 
 ## Empresa
 
-**Inicio**: «Lo que sigue» (avances por revisar, candidatos, primer reto o «Todo al día»), cuatro cifras, sus retos, quién la está esperando y quién ya trabajó con ella. Una empresa que empieza ve además «Primeros pasos» hasta crear su primer reto.
+**Inicio**: «Lo que sigue», cuatro cifras, sus retos, quién la está esperando y quién ya trabajó con ella. «Lo que sigue» la lleva de principio a fin: empresa en verificación (y su borrador guardado) → publicar el reto → candidatos → ya hay equipo → avances por revisar → todos terminaron, cerrar el reto → todo al día. Una empresa que empieza ve además «Primeros pasos», con los que ya dio marcados, y ninguna fila de ceros hasta publicar.
 
 **Crear un reto** (`/challenges/new`), en tres pasos: **El reto → El trabajo → Fechas y condiciones**. Puede empezar con uno de seis ejemplos completos (tablero de ventas, mejorar un proceso, escuchar a los clientes, redes y contenido, ordenar el inventario, automatizar una tarea; `src/lib/challenge-templates.ts`), que llenan qué hará el estudiante, competencias, entregables y horas.
 
@@ -95,7 +102,7 @@ Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni dup
 - Publicar exige: qué va a hacer el estudiante, industria, ubicación (salvo los remotos), forma de trabajo, al menos una competencia y un entregable, supervisor y fechas. Si el resumen queda vacío se usa el objetivo. La base de datos aplica la misma regla ([DATABASE](DATABASE.md#reglas-para-publicar-un-reto)).
 - Trabajo justo: sin compensación, 60 horas como máximo.
 
-**La página del reto** tiene Resumen, Candidatos, Equipo e Historial de decisiones. **Estado del reto** dice en qué va y ofrece lo que se puede hacer después con verbos: «Abrir la convocatoria», «Empezar el trabajo», «Pasar a evaluación final», «Terminar el reto», «Archivar». En un borrador, «Para publicarlo falta:» lista lo pendiente. En **Candidatos**, cada quien llega con su compatibilidad explicada: «Preseleccionar», «Aceptar y asignar» o «No seleccionar».
+**La página del reto** tiene Resumen, Candidatos, Equipo e Historial de decisiones. **Estado del reto** dice en qué va y ofrece lo que se puede hacer después con verbos: «Abrir la convocatoria», «Empezar el trabajo», «Pasar a evaluación final», «Terminar el reto», «Archivar». Si está planeado para más adelante, dice desde cuándo se pueden registrar horas y lleva a cambiar la fecha. Con la convocatoria publicada, **Comparte tu reto** da el enlace de su página pública (WhatsApp, copiar, «Ver cómo se ve»). En un borrador, «Para publicarlo falta:» lista lo pendiente. En **Candidatos**, cada quien llega con su compatibilidad explicada: «Preseleccionar», «Aceptar y asignar» o «No seleccionar».
 
 **Talento verificado** (`/talent`): estudiantes que aceptaron aparecer, en orden alfabético, separando lo comprobado por una empresa de lo que declaran. Sólo para empresas verificadas. Sin puntajes ni datos sensibles. Desde un perfil se le invita a un reto.
 
@@ -110,9 +117,11 @@ Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni dup
 3. **Sus competencias**: del 1 al 5, sólo lo que vio. Desde el 3 quedan verificadas.
 4. **Para terminar**: un comentario y «¿Ya terminó el reto?». Con «Todavía no» confirma el avance; con «Sí: terminar y emitir su credencial» la emite (requiere horas confirmadas y al menos una competencia evaluada).
 
-Cada decisión queda en una bitácora que no se edita.
+Una evidencia corregida llega sin horas: la revisión pasa entonces de su trabajo a sus competencias. Cada decisión queda en una bitácora que no se edita.
 
 ## Universidad
+
+**Los primeros días**: mientras AINDEV la verifica, su inicio dice qué puede ir haciendo (correos institucionales, equipo), qué verá ahí y ofrece un ejemplo con datos en la demo. Los reportes aparecen cuando el primer estudiante entra a un reto: antes serían cuatro cuadros vacíos.
 
 **Inicio**: «Lo que sigue» (solicitudes por aprobar, invitar al grupo, quién dejó de registrar horas, qué espera a la empresa), cuatro cifras, a qué conviene darle seguimiento, solicitudes de estudiantes y reportes (horas por carrera, competencias, tendencia, empresas). «Descargar para Excel» baja el detalle.
 
@@ -130,11 +139,14 @@ Todo se calcula con registros reales y sólo con estudiantes de vinculación ver
 
 ## Páginas públicas
 
+- **Reto** (`/retos/[id]`): lo que lee quien recibe el enlace sin tener cuenta, de una convocatoria publicada por una empresa verificada con información pública: el problema, los entregables, las condiciones y quién es la empresa; nunca quién lo supervisa ni quién participa. «Crear mi cuenta y postularme» conserva el reto hasta el final del registro, aunque el correo se confirme en otro dispositivo. Un estudiante con cuenta va directo al reto; cuando la convocatoria cierra, la página lo dice. Borradores, archivados y confidenciales piden iniciar sesión.
 - **Credencial** (`/verify/[código]`): primero el veredicto (válida, revocada o no encontrada), luego la credencial y una frase que cuenta qué se hizo y quién lo confirmó. En las confidenciales no salen empresa, fechas ni supervisor.
 - **SkillPass** (`/skillpass/[slug]`, sólo si la persona lo publica): su panal, sus cifras y sus proyectos.
 - **Constancia** (`/verify/CST-…`): vigente, desactualizada o revocada, con cada credencial que la respalda.
 
 Las tres se imprimen o se guardan como PDF en una hoja, con su fondo, su QR y sin movimiento a medias; con varios proyectos, ninguno se corta entre hojas.
+
+**Al compartirlas** por WhatsApp, LinkedIn o Slack, cada una (y la portada de cada público, y la invitación de una universidad) muestra su propia imagen y su propio texto: de quién es la credencial, cuántas horas, qué reto busca estudiantes. Siempre en español. Las dibuja `src/lib/server/share-image.tsx` en `/og/…`; las de una persona no se guardan en ninguna caché y dejan de salir cuando ella oculta su página.
 
 ## Ayuda y soporte
 
