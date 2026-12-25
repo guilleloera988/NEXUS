@@ -11,6 +11,7 @@ import { isJoinToken } from '@/lib/join-link';
 import { getMe, publicRead, read } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
 import { legalPending } from '@/lib/server/legal';
+import { shareMeta } from '@/lib/server/share-image';
 import type { MyUniversity, PublicJoinLink } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -24,11 +25,15 @@ async function load(token: string, demo: string | null) {
 const demoOf = (value: unknown) => (typeof value === 'string' && isUuid(value) ? value : null);
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/join/[token]'>): Promise<Metadata> {
-  const { t } = await getMessages();
-  const info = await load((await params).token, demoOf((await searchParams).demo));
+  const { t, locale } = await getMessages();
+  const { token } = await params;
+  const demo = demoOf((await searchParams).demo);
+  const info = await load(token, demo);
+  const title = info ? fmt(t.joinLink.pageTitle, { university: info.university.name }) : t.joinLink.invalidTitle;
   return {
-    title: info ? fmt(t.joinLink.pageTitle, { university: info.university.name }) : t.joinLink.invalidTitle,
+    title,
     robots: { index: false, follow: false },
+    ...(info && shareMeta(locale, { title, description: t.joinLink.pageIntro, image: `/og/join/${token}${demo ? `?demo=${demo}` : ''}` })),
   };
 }
 

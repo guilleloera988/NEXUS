@@ -5,7 +5,7 @@ import { DEMO_PERSONAS } from '@/lib/demo-personas';
 import type { Me } from '@/lib/types';
 import { isJoinToken } from '@/lib/join-link';
 import { demoRpc } from './demo-db';
-import { DEMO_COOKIE, verifyDemoSession, type DemoSession } from './demo-session';
+import { DEMO_COOKIE, isUuid, verifyDemoSession, type DemoSession } from './demo-session';
 import { demoMode, supabaseConfig } from './env';
 import { AppError, fromDatabaseError } from './errors';
 import { reportError } from './error-log';
@@ -26,7 +26,7 @@ const WRITE_RPCS = [
   'sp_set_credential_verification', 'sp_revoke_credential', 'sp_admin_set_org_status', 'sp_admin_set_user_role',
   'sp_admin_set_member', 'sp_admin_save_competency', 'sp_report_incident', 'sp_admin_update_incident', 'sp_admin_resolve_app_error', 'sp_mark_notifications_read',
 ] as const;
-const PUBLIC_RPCS = ['sp_public_skillpass', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_competencies', 'sp_public_join_link', 'sp_public_hour_certificate'] as const;
+const PUBLIC_RPCS = ['sp_public_challenge', 'sp_public_skillpass', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_competencies', 'sp_public_join_link', 'sp_public_hour_certificate'] as const;
 
 export type ReadRpc = (typeof READ_RPCS)[number];
 export type WriteRpc = (typeof WRITE_RPCS)[number];
@@ -35,8 +35,8 @@ const ALLOWED = new Set<string>([...READ_RPCS, ...WRITE_RPCS]);
 
 export type Session =
   | { mode: 'demo'; userId: string; email: string; demo: DemoSession }
-  /** `joinToken`: the university sign-up link the account was created from, if any. */
-  | { mode: 'supabase'; userId: string; email: string | null; joinToken?: string | null };
+  /** `joinToken` and `challengeId`: the university sign-up link or the shared challenge the account was created from, if any. */
+  | { mode: 'supabase'; userId: string; email: string | null; joinToken?: string | null; challengeId?: string | null };
 
 /** Resolves the visitor: a signed local demo session, or a Supabase Auth user. Cached per request. */
 export const getSession = cache(async (): Promise<Session | null> => {
@@ -49,7 +49,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return null;
   const joinToken: unknown = data.user.user_metadata?.join_token;
-  return { mode: 'supabase', userId: data.user.id, email: data.user.email ?? null, joinToken: isJoinToken(joinToken) ? joinToken : null };
+  const challengeId: unknown = data.user.user_metadata?.challenge_id;
+  return { mode: 'supabase', userId: data.user.id, email: data.user.email ?? null, joinToken: isJoinToken(joinToken) ? joinToken : null, challengeId: isUuid(challengeId) ? challengeId : null };
 });
 
 async function call<T>(session: Session, fn: string, payload: unknown): Promise<T> {

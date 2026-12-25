@@ -275,7 +275,7 @@ const es = {
     },
     company: {
       intro: 'AINDEV revisa cada empresa antes de que publique. Mientras tanto puedes ir preparando tu primer reto.',
-      ownInstead: 'No, quiero registrar otra empresa', orgName: 'Nombre de la empresa', industry: 'Industria', size: 'Tamaño', location: 'Ubicación', website: 'Sitio web',
+      ownInstead: 'No, quiero registrar otra empresa', orgName: 'Nombre de la empresa', industry: 'Industria', size: 'Tamaño', location: 'Ubicación', locationPlaceholder: 'Ciudad, estado', website: 'Sitio web',
       websiteHelp: 'Completo, con https:// al inicio (sin @).',
       description: 'Descripción breve', needs: '¿Qué necesidades quieres resolver con retos?', contactTitle: 'Tu puesto',
     },
@@ -686,6 +686,7 @@ const es = {
       matchWhy: 'Por qué esta compatibilidad', matchHow: 'Cómo se calcula', matchRules: 'Son reglas fijas, no inteligencia artificial. Una competencia verificada cuenta completa; una declarada, 60 %.',
       fitHigh: 'Eres muy compatible', fitMedium: 'Eres compatible', fitLow: 'Te faltan algunas competencias', fitOutOf: 'Compatibilidad, de 0 a 100',
       share: 'Compartir por WhatsApp', shareText: 'Mira este reto en SkillPass: {title}\n{url}',
+      shareTitle: 'Comparte tu reto', shareHelp: 'Quien abra el enlace lo lee sin cuenta y, si le interesa, se registra y se postula.', copyLink: 'Copiar enlace', seePublic: 'Ver cómo se ve',
       skillsPts: 'Competencias', interestsPts: 'Intereses', careerPts: 'Carrera', availabilityPts: 'Disponibilidad', weekly: '{hours} h/semana estimadas',
       source: { verified: 'verificada', declared: 'declarada', missing: 'no está en el perfil' }, historyEmpty: 'Sin decisiones registradas.',
       participantsEmpty: 'Aún no hay participantes asignados.', leave: 'Dejar el reto', remove: 'Terminar su participación', leaveReason: 'Motivo',
@@ -803,6 +804,22 @@ const es = {
     pageIsPrivate: 'Tu página es privada: solo tú la ves', pageIsPublic: 'Tu página es pública', qrAlt: 'Código QR que abre {url}',
     revokedOn: 'Revocada el {date}', publicEvidence: 'Evidencia pública', makeEvidencePublicHint: 'Puedes mostrar en tu credencial las evidencias que la empresa aprobó: márcalas como públicas en «Avances», dentro del reto.',
     totals: { verified: 'Horas verificadas' },
+  },
+  /** /retos/<id>: a challenge for whoever gets its link, with or without an account. */
+  publicChallenge: {
+    open: 'Reto abierto', soon: 'La convocatoria abre pronto', apply: 'Crear mi cuenta y postularme', getReady: 'Crear mi cuenta', finishProfile: 'Terminar mi perfil',
+    applyNote: 'Es gratis para estudiantes. Creas tu cuenta, llenas tu perfil en dos pasos y regresas aquí para postularte.',
+    soonNote: 'Crea tu cuenta desde hoy: con tu perfil listo te postulas en cuanto abra.',
+    placesLeft: { one: 'Queda {n} lugar', other: 'Quedan {n} lugares' }, verified: 'AINDEV verificó a esta empresa.',
+    preview: 'Así ve tu reto quien recibe el enlace sin tener cuenta.',
+    howTitle: 'Cómo funciona',
+    how: [
+      { title: 'Te postulas', text: 'Cuentas en unas líneas por qué quieres participar. La empresa ve tu perfil y elige.' },
+      { title: 'Trabajas en el reto', text: 'Registras tus horas y subes lo que hiciste; un supervisor de la empresa lo revisa.' },
+      { title: 'Te llevas tu credencial', text: 'Con tus horas, tus habilidades y quién las confirmó. Cualquiera la comprueba con un QR.' },
+    ],
+    closedTitle: 'Esta convocatoria ya cerró', closedText: '«{title}», de {company}, ya no recibe postulaciones.', closedAction: 'Crear mi cuenta y ver otros retos',
+    signupBanner: 'Crea tu cuenta para postularte a «{title}», de {company}.', onboardingNote: 'Al terminar regresas a «{title}» para postularte.',
   },
   publicPages: {
     verifiedExperience: 'Experiencia comprobada por empresas', aboutSelfDeclared: 'En sus palabras',
@@ -1071,6 +1088,21 @@ const es = {
     catalogTitle: 'Catálogo', inactive: 'Ya no se asigna a retos nuevos', unavailable: 'El catálogo no está disponible en este momento.',
     openBadgesTitle: 'Credenciales Open Badges 3.0',
     openBadgesText: 'Las credenciales de SkillPass se pueden descargar firmadas en el estándar Open Badges 3.0 de 1EdTech (W3C Verifiable Credentials). La firma se comprueba con la identidad pública del emisor:',
+  },
+  /** What a shared link says of itself on WhatsApp, LinkedIn… (lib/server/share-image.tsx draws the pictures, in Spanish). */
+  sharePreview: {
+    check: 'Compruébala en', see: 'Míralo en', signUp: 'Regístrate en', start: 'Conócelo en',
+    credential: { label: 'Credencial SkillPass', title: '{name} completó «{challenge}»', by: 'Confirmada por {organization}', text: '{hours} confirmadas por {organization}. Abre el enlace para comprobar la credencial.', textConfidential: '{hours} confirmadas por una empresa verificada. Abre el enlace para comprobar la credencial.' },
+    certificate: { title: 'Constancia de horas de {name}', text: '{hours} de experiencia verificada en {projects}. Abre el enlace para comprobarla.' },
+    pass: { label: 'Experiencia comprobada', title: '{name} en SkillPass', text: '{hours} en {projects}, con quién las confirmó. Míralo en su SkillPass.' },
+    challenge: { label: 'Reto abierto', soon: 'Muy pronto', title: 'Reto: {title}', text: '{company} busca estudiantes: {weeks}, {modality}. Lee el reto y postúlate.', by: 'Con {company}', hours: 'horas de proyecto', footer: 'Postúlate en' },
+    join: { label: 'Invitación para estudiantes', title: 'Únete a {university}', text: 'Haz proyectos reales con empresas mientras estudias y llévate la prueba.' },
+    hoursCell: { one: 'hora verificada', other: 'horas verificadas' },
+    home: {
+      student: { label: 'Para estudiantes', text: 'Haz un proyecto real con una empresa y llévate la prueba: tus horas y tus habilidades.', center: 'Tu SkillPass', cells: ['Análisis de datos', 'Comunicación', 'Mapeo de procesos', 'Trabajo en equipo', 'Diseño'] },
+      company: { label: 'Para empresas', text: 'Publica un proyecto corto y mira cómo lo resuelve cada estudiante antes de pensar en contratar.', center: 'Tu reto', cells: ['Tablero de ventas', 'Mejorar un proceso', 'Escuchar a clientes', 'Ordenar inventario', 'Redes y contenido'] },
+      university: { label: 'Para universidades', text: 'Un enlace para tu grupo y datos reales: quién participa, cuántas horas lleva y qué demostró.', center: 'Tu grupo', cells: ['Horas confirmadas', 'Evidencia', 'Competencias', 'Constancias', 'Reportes'] },
+    },
   },
   joinLink: {
     title: 'Invita a tus estudiantes',

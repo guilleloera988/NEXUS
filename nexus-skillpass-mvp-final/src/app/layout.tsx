@@ -4,6 +4,7 @@ import { ErrorListener } from '@/components/error-listener';
 import { NoticeArea } from '@/components/ui/notices';
 import { I18nProvider } from '@/lib/i18n/client';
 import { getMessages } from '@/lib/i18n/server';
+import { homeImagePath, shareMeta } from '@/lib/server/share-image';
 import './globals.css';
 
 // AINDEV's two typefaces, served from here (their licenses are next to them).
@@ -25,8 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${t.meta.title} · ${t.landing.heroTitle}`, template: `%s · SkillPass` },
     description: t.meta.description,
     applicationName: 'SkillPass',
-    openGraph: { title: t.meta.title, description: t.landing.heroSubtitle, type: 'website', locale: locale === 'es' ? 'es_MX' : 'en_US', siteName: 'SkillPass' },
-    twitter: { card: 'summary_large_image', title: t.meta.title, description: t.landing.heroSubtitle },
+    ...shareMeta(locale, { title: `${t.meta.title} · ${t.landing.heroTitle}`, description: t.landing.heroSubtitle, image: homeImagePath() }),
   };
 }
 

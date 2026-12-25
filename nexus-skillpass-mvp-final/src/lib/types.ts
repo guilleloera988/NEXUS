@@ -477,6 +477,17 @@ export interface UniversityJoinLink {
   link: { token: string; auto_approve: boolean; expires_at: string; expired: boolean; created_at: string; updated_at: string } | null;
 }
 
+/** What anybody with the link reads of a call (sp_public_challenge): once it closed, only its title and its company. */
+export type PublicChallenge = Pick<Challenge, 'id' | 'title' | 'is_demo'> & { open: boolean } & (
+  | { closed: true; organization: { name: string } }
+  | ({
+    closed: false; places_left: number; competencies: Competency[];
+    organization: { name: string; industry: string; location: string; website: string; description: string };
+    deliverables: { title: string; description: string; due_date: string | null }[];
+  } & Pick<Challenge, 'summary' | 'description' | 'problem' | 'objective' | 'industry' | 'modality' | 'location' | 'duration_weeks' | 'start_date' | 'end_date'
+    | 'estimated_vath' | 'conditions' | 'compensation_type' | 'compensation_details' | 'ip_policy' | 'publication_policy'>)
+);
+
 /** What the public join page may show about a valid link (sp_public_join_link). */
 export interface PublicJoinLink {
   university: { id: string; name: string; campus: string | null; is_demo: boolean };

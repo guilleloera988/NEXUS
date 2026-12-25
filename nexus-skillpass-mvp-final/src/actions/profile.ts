@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import type { ActionState } from '@/lib/action-state';
 import { JOIN_COOKIE, isJoinToken } from '@/lib/join-link';
 import { fdAll, fdBool, fdString, runAction } from '@/lib/server/action';
-import { getMe, publicRead, write } from '@/lib/server/backend';
+import { getMe, getSession, publicRead, write } from '@/lib/server/backend';
 import { AppError } from '@/lib/server/errors';
 import {
   incidentSchema, inviteSchema, memberRoleSchema, organizationOnboardingSchema, organizationSchema, privacySchema, staffProfileSchema, studentProfileSchema,
@@ -62,8 +62,10 @@ export async function completeOnboarding(_prev: ActionState, fd: FormData): Prom
       await write('sp_complete_onboarding', staffProfileSchema.parse({ full_name: fdString(fd, 'full_name'), headline: fdString(fd, 'headline') }));
     }
   });
-  if (result.ok) redirect('/dashboard');
-  return result;
+  if (!result.ok) return result;
+  // Whoever came for a challenge goes back to it to apply; everybody else starts at home.
+  const session = await getSession();
+  redirect(session?.mode === 'supabase' && session.challengeId ? `/challenges/${session.challengeId}` : '/dashboard');
 }
 
 export async function updateProfile(_prev: ActionState, fd: FormData): Promise<ActionState> {

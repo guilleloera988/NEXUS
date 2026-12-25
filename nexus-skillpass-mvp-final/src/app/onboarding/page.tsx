@@ -4,11 +4,13 @@ import { ChevronDown } from 'lucide-react';
 import { BrandLink } from '@/components/ui/brand';
 import { LocaleSwitch } from '@/components/shell/locale-switch';
 import { getMessages } from '@/lib/i18n/server';
-import { getMe, read } from '@/lib/server/backend';
+import { Alert } from '@/components/ui/primitives';
+import { fmt } from '@/lib/i18n';
+import { getMe, getSession, publicRead, read } from '@/lib/server/backend';
 import { legalPending } from '@/lib/server/legal';
 import { signupLink } from '@/lib/server/signup-link';
 import { InvitationsPanel } from '@/components/invitations';
-import type { Lookups, MyUniversity, PendingInvitation, SkillPassMe } from '@/lib/types';
+import type { Lookups, MyUniversity, PendingInvitation, PublicChallenge, SkillPassMe } from '@/lib/types';
 import { OnboardingForm } from './onboarding-form';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +30,10 @@ export default async function OnboardingPage() {
   // Databases without migration 20261103000001 have no membership verification.
   const membership = me.profile.role === 'student' ? await read<MyUniversity>('sp_my_university').catch(() => null) : null;
   const join = await signupLink(me, membership);
+  // Whoever signed up from a shared challenge goes back to it when they finish (actions/profile.ts).
+  const session = await getSession();
+  const wanted = me.profile.role === 'student' && session?.mode === 'supabase' && session.challengeId
+    ? await publicRead<PublicChallenge>('sp_public_challenge', { id: session.challengeId }).catch(() => null) : null;
   // Databases without migration 20261203000002 attach invitations on their own and have no answer to give.
   const invitations = me.profile.role !== 'student' && me.profile.role !== 'admin'
     ? await read<PendingInvitation[]>('sp_my_invitations').catch(() => [])
@@ -48,6 +54,7 @@ export default async function OnboardingPage() {
       <main id="main" className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
         <h1 className="text-[2rem] font-extrabold leading-tight sm:text-4xl">{t.onboarding.title}</h1>
         <p className="mt-1.5 text-lg text-ink-600">{t.onboarding.subtitle}</p>
+        {wanted && !wanted.closed && <Alert tone="gold" className="mt-6">{fmt(t.publicChallenge.onboardingNote, { title: wanted.title })}</Alert>}
         <div className="mt-7">{invitations.length > 0 && <InvitationsPanel invitations={invitations} context="onboarding" />}</div>
         {invitations.length > 0 && needsOrganization ? (
           // Whoever was invited has one thing to answer; registering an organization of their own is the exception.

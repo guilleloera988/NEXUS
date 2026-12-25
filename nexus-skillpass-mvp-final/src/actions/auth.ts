@@ -7,7 +7,7 @@ import { getLocale } from '@/lib/i18n/server';
 import { JOIN_COOKIE, isJoinToken } from '@/lib/join-link';
 import { LEGAL_VERSION, legalEntity } from '@/lib/legal/config';
 import { fdBool, fdString, runAction } from '@/lib/server/action';
-import { DEMO_COOKIE } from '@/lib/server/demo-session';
+import { DEMO_COOKIE, isUuid } from '@/lib/server/demo-session';
 import { SIGNUP_EMAIL_COOKIE } from '@/lib/server/auth-cookies';
 import { read, requireSession, write } from '@/lib/server/backend';
 import { appOrigin, supabaseConfig } from '@/lib/server/env';
@@ -94,6 +94,8 @@ export async function signup(_prev: ActionState, fd: FormData): Promise<ActionSt
     const consent = legalEntity() ? { legal_version: LEGAL_VERSION, legal_locale: await getLocale() } : null;
     // Signing up from a university link (/join/<token>): after confirming, the account comes back to the link.
     const joinToken = isJoinToken(fdString(fd, 'join')) ? fdString(fd, 'join') : null;
+    // Signing up from a shared challenge (/retos/<id>): the first profile ends there, to apply.
+    const challengeId = isUuid(fdString(fd, 'challenge')) ? fdString(fd, 'challenge') : null;
     if (consent && !fdBool(fd, 'legal')) throw new AppError('legal_required', 400, 'legal');
     await limitAttempts([
       { rule: LIMITS.signupNetwork, id: await clientNetwork() },
@@ -107,10 +109,11 @@ export async function signup(_prev: ActionState, fd: FormData): Promise<ActionSt
       password: input.password,
       options: {
         // `locale` is the language this person reads: e-mail notices use it until they choose another.
-        // `join_token` keeps the university link: the e-mail leads to onboarding, often on another device (no cookie there).
+        // `join_token` and `challenge_id` keep where they came from: the e-mail leads to onboarding, often on another device (no cookie there).
         data: {
           full_name: input.full_name, account_type: input.account_type, locale: await getLocale(),
-          ...(joinToken && input.account_type === 'student' ? { join_token: joinToken } : {}), ...consent,
+          ...(joinToken && input.account_type === 'student' ? { join_token: joinToken } : {}),
+          ...(challengeId && input.account_type === 'student' ? { challenge_id: challengeId } : {}), ...consent,
         },
         emailRedirectTo: new URL(`/auth/callback?next=${encodeURIComponent(afterConfirmation(joinToken))}`, await origin()).toString(),
         captchaToken: captcha,

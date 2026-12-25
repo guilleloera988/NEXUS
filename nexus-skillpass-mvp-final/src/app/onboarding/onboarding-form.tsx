@@ -50,11 +50,12 @@ export function OnboardingForm({ profile, lookups, declared, needsOrganization, 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={T.orgName} name="organization_name" required minLength={2} maxLength={160} className="sm:col-span-2" />
             <Field label={O.company.website} name="website" type="url" placeholder="https://" maxLength={300} required={company} pattern={WEBSITE_PATTERN} help={O.company.websiteHelp} />
-            <Field label={O.company.location} name="location" maxLength={120} />
+            {/* A company's city and industry are what its first challenge needs to be published: asked here, once. */}
+            <Field label={O.company.location} name="location" maxLength={120} required={company} placeholder={O.company.locationPlaceholder} />
             <Field label={t.auth.fullName} name="full_name" defaultValue={profile.full_name} required maxLength={160} />
             <Field label={T.contactTitle} name="headline" defaultValue={profile.headline} maxLength={160} />
             {company
-              ? <Field as="select" label={O.company.industry} name="industry" placeholder={t.common.select} options={INDUSTRIES.map((i) => ({ value: i, label: t.enums.industries[i] }))} />
+              ? <Field as="select" label={O.company.industry} name="industry" required placeholder={t.common.select} options={INDUSTRIES.map((i) => ({ value: i, label: t.enums.industries[i] }))} />
               : <Field label={O.university.campus} name="campus" maxLength={120} />}
           </div>
           <details className="group">

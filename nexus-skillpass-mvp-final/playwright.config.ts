@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 import { secretKeyMultibase } from './src/lib/credentials/multikey';
-import { CAPTCHA_SERVER, E2E_PORT as port, TURNSTILE_TEST_SITE_KEY } from './e2e/support/servers';
+import { ACCOUNT_SERVER, CAPTCHA_SERVER, E2E_PORT as port, TURNSTILE_TEST_SITE_KEY } from './e2e/support/servers';
 
 const baseURL = process.env.E2E_BASE_URL || `http://127.0.0.1:${port}`;
 // Use a preinstalled Chromium when present (CI images, sandboxes); otherwise Playwright's own.
@@ -51,6 +51,23 @@ export default defineConfig({
     env: {
       NEXUS_DEMO_MODE: 'off', NEXT_PUBLIC_APP_URL: CAPTCHA_SERVER.app, TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
       NEXT_PUBLIC_SUPABASE_URL: CAPTCHA_SERVER.auth, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'e2e-anon-key',
+    },
+  }] : []), ...(ACCOUNT_SERVER ? [{
+    // e2e/first-days.spec.ts: an empty platform with the real migrations…
+    command: 'node e2e/support/supabase-local.mjs',
+    url: `${ACCOUNT_SERVER.supabase}/__ready`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    env: { SUPABASE_LOCAL_PORT: String(ACCOUNT_SERVER.supabasePort) },
+  }, {
+    // …and the same build with real accounts on it.
+    command: `npx next start --hostname 127.0.0.1 --port ${ACCOUNT_SERVER.appPort}`,
+    url: `${ACCOUNT_SERVER.app}/api/health`,
+    reuseExistingServer: false,
+    timeout: 240_000,
+    env: {
+      NEXUS_DEMO_MODE: 'off', NEXT_PUBLIC_APP_URL: ACCOUNT_SERVER.app, DEMO_URL: 'https://demo.example',
+      NEXT_PUBLIC_SUPABASE_URL: ACCOUNT_SERVER.supabase, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'e2e-anon-key',
     },
   }] : [])],
 });

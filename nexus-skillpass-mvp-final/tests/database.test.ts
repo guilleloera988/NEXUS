@@ -80,7 +80,7 @@ describe('schema, grants and RLS baseline', () => {
     await expect(sql(db, null, 'select * from public.unrelated_app')).resolves.toEqual([]);
     const fns = await db.query<{ proname: string }>(
       "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'sp\\_%' and has_function_privilege('anon', p.oid, 'execute') order by 1");
-    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_health', 'sp_is_public_evidence_object', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_hour_certificate', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit', 'sp_report_app_error']);
+    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_health', 'sp_is_public_evidence_object', 'sp_public_challenge', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_hour_certificate', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit', 'sp_report_app_error']);
   });
 
   it('blocks anonymous table reads and private RPCs', async () => {
@@ -2723,5 +2723,52 @@ describe('general rehearsal findings (December 2026)', () => {
     // Joined after the planned end, or a project without dates: up to their last verified hours, never before the start.
     expect(await period({ start: -60, end: -30, joined: -7, hours: [-6, -2] })).toEqual([-7, -2]);
     expect(await period({ start: null, end: null, joined: -7, hours: [-6, -2] })).toEqual([-7, -2]);
+  });
+});
+
+describe('the public page of a challenge (deep review, December 2026)', () => {
+  const page = (id: string, actor: string | null = null) => rpc<Json | null>(db, actor, 'sp_public_challenge', { id });
+  const setStatus = (id: string, status: string) => rpc<Json>(db, USERS.laura, 'sp_set_challenge_status', { challenge_id: id, status });
+  let id: string;
+
+  beforeAll(async () => { id = (await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title: 'Reto que se comparte' }))).id; });
+
+  it('shows an open call to anybody with the link, without anyone inside it', async () => {
+    expect(await page(id)).toBeNull(); // a draft
+    await setStatus(id, 'recruiting');
+    const data = (await page(id))!;
+    expect(data).toMatchObject({
+      id, title: 'Reto que se comparte', open: true, closed: false, places_left: 2, modality: 'hybrid', duration_weeks: 4, compensation_type: 'stipend',
+      organization: { name: 'Nova Manufacturing (DEMO)' }, deliverables: [{ title: 'Prototipo de checklist', due_date: '2026-11-30' }],
+    });
+    expect(data.competencies.map((c: Json) => c.id)).toEqual(expect.arrayContaining([COMP(5), COMP(20)]));
+    // Who supervises it, who created it and the ids of the company stay inside.
+    const text = JSON.stringify(data);
+    for (const hidden of [USERS.carlos, USERS.laura, ORGS.nova, 'supervisor', 'created_by', 'Carlos']) expect(text).not.toContain(hidden);
+    expect(await page(id, USERS.maria)).toEqual(data);
+  });
+
+  it('counts the places that are left', async () => {
+    const { application_id: application } = await db.query<Row>('select 1').then(async () => {
+      await rpc(db, USERS.maria, 'sp_apply', { challenge_id: id, motivation: 'Quiero participar en este reto de prueba.' });
+      return { application_id: (await db.query<Row>('select id from public.applications where challenge_id = $1 and student_id = $2', [id, USERS.maria])).rows[0].id };
+    });
+    expect((await page(id))!.places_left).toBe(2);
+    await rpc(db, USERS.laura, 'sp_decide_application', { application_id: application, decision: 'accept' });
+    expect((await page(id))!.places_left).toBe(1);
+  });
+
+  it('answers nothing for confidential, archived or unverified ones, and only the title once the call closed', async () => {
+    await db.query("update public.challenges set confidentiality = 'confidential' where id = $1", [id]);
+    expect(await page(id)).toBeNull();
+    await db.query("update public.challenges set confidentiality = 'public' where id = $1", [id]);
+    await db.query("update public.organizations set verification_status = 'pending' where id = $1", [ORGS.nova]);
+    expect(await page(id)).toBeNull();
+    await db.query("update public.organizations set verification_status = 'verified' where id = $1", [ORGS.nova]);
+    await setStatus(id, 'active');
+    expect(await page(id)).toEqual({ id, title: 'Reto que se comparte', is_demo: true, open: false, closed: true, organization: { name: 'Nova Manufacturing (DEMO)' } });
+    await db.query("update public.challenges set status = 'archived' where id = $1", [id]);
+    expect(await page(id)).toBeNull();
+    expect(await page('00000000-0000-4000-8000-000000000000')).toBeNull();
   });
 });

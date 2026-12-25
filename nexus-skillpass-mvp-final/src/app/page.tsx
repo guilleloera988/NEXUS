@@ -7,26 +7,27 @@ import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { HexIcon } from '@/components/ui/primitives';
 import { LANDING_FAQ } from '@/lib/help';
 import { getMessages } from '@/lib/i18n/server';
+import { AUDIENCES, homeImagePath, isAudience, shareMeta, type Audience } from '@/lib/server/share-image';
 
-/** Each visitor reads their own page: /?soy=empresa can be sent to a company as it is. */
-const VISITORS = { estudiante: 'student', empresa: 'company', universidad: 'university' } as const;
-type Visitor = keyof typeof VISITORS;
-const isVisitor = (v: unknown): v is Visitor => typeof v === 'string' && v in VISITORS;
 const STUDY = 'https://blog.manpowergroup.com.mx/manpowergroup/talento-joven-y-empresas-m%C3%A9xico-2026';
 
 export async function generateMetadata({ searchParams }: PageProps<'/'>): Promise<Metadata> {
   const { soy } = await searchParams;
-  const { t } = await getMessages();
-  if (!isVisitor(soy)) return { alternates: { canonical: '/' } };
-  const R = t.landing.roles[VISITORS[soy]];
-  return { title: `${R.tab} · SkillPass`, description: R.text, alternates: { canonical: '/' } };
+  const { t, locale } = await getMessages();
+  if (!isAudience(soy)) return { alternates: { canonical: '/' } };
+  const R = t.landing.roles[AUDIENCES[soy]];
+  return {
+    title: `${R.tab} · SkillPass`, description: R.text, alternates: { canonical: '/' },
+    ...shareMeta(locale, { title: `${R.title.replace(/\.$/, '')} · SkillPass`, description: R.text, image: homeImagePath(soy) }),
+  };
 }
 
 export default async function Landing({ searchParams }: PageProps<'/'>) {
   const { soy } = await searchParams;
   const { t } = await getMessages();
-  const visitor: Visitor = isVisitor(soy) ? soy : 'estudiante';
-  const role = VISITORS[visitor];
+  // Each visitor reads their own page: /?soy=empresa can be sent to a company as it is.
+  const visitor: Audience = isAudience(soy) ? soy : 'estudiante';
+  const role = AUDIENCES[visitor];
   const L = t.landing;
   const R = L.roles[role];
   const signup = `/signup?type=${role}`;
@@ -41,11 +42,11 @@ export default async function Landing({ searchParams }: PageProps<'/'>) {
             <nav aria-label={L.iAm} className="flex items-center gap-3 text-[15px]">
               <span className="text-ink-300">{L.iAm}</span>
               <ul className="flex gap-1 rounded-[4px] bg-ink-900 p-1">
-                {(Object.keys(VISITORS) as Visitor[]).map((v) => (
+                {(Object.keys(AUDIENCES) as Audience[]).map((v) => (
                   <li key={v}>
                     <Link href={v === 'estudiante' ? '/' : `/?soy=${v}`} scroll={false} transitionTypes={['navegar']} aria-current={v === visitor ? 'true' : undefined}
                       className={`flex min-h-10 items-center rounded-[3px] px-3 font-bold transition-colors sm:px-4 ${v === visitor ? 'bg-gold-400 text-ink-950' : 'text-ink-300 hover:text-white'}`}>
-                      {L.roles[VISITORS[v]].tab}
+                      {L.roles[AUDIENCES[v]].tab}
                     </Link>
                   </li>
                 ))}

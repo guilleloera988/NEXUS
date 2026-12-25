@@ -275,7 +275,7 @@ const en: Messages = {
     },
     company: {
       intro: 'AINDEV reviews every company before it publishes. Meanwhile you can prepare your first challenge.',
-      ownInstead: 'No, I want to register another company', orgName: 'Company name', industry: 'Industry', size: 'Size', location: 'Location', website: 'Website',
+      ownInstead: 'No, I want to register another company', orgName: 'Company name', industry: 'Industry', size: 'Size', location: 'Location', locationPlaceholder: 'City, state', website: 'Website',
       websiteHelp: 'In full, starting with https:// (no @).',
       description: 'Short description', needs: 'Which needs do you want to solve with challenges?', contactTitle: 'Your job title',
     },
@@ -686,6 +686,7 @@ const en: Messages = {
       matchWhy: 'Why this compatibility', matchHow: 'How it is worked out', matchRules: 'These are fixed rules, not artificial intelligence. A verified competency counts in full; a declared one, 60%.',
       fitHigh: 'You are a very good match', fitMedium: 'You are a good match', fitLow: 'You are missing some competencies', fitOutOf: 'Compatibility, from 0 to 100',
       share: 'Share on WhatsApp', shareText: 'Look at this challenge on SkillPass: {title}\n{url}',
+      shareTitle: 'Share your challenge', shareHelp: 'Whoever opens the link reads it without an account and, if interested, signs up and applies.', copyLink: 'Copy link', seePublic: 'See how it looks',
       skillsPts: 'Competencies', interestsPts: 'Interests', careerPts: 'Program', availabilityPts: 'Availability', weekly: '{hours} h/week estimated',
       source: { verified: 'verified', declared: 'declared', missing: 'not on the profile' }, historyEmpty: 'No decisions recorded.',
       participantsEmpty: 'No participants assigned yet.', leave: 'Leave challenge', remove: 'End their participation', leaveReason: 'Reason',
@@ -803,6 +804,22 @@ const en: Messages = {
     pageIsPrivate: 'Your page is private: only you see it', pageIsPublic: 'Your page is public', qrAlt: 'QR code that opens {url}',
     revokedOn: 'Revoked on {date}', publicEvidence: 'Public evidence', makeEvidencePublicHint: 'You can show on your credential the evidence the company approved: mark it as public under “Progress”, inside the challenge.',
     totals: { verified: 'Verified hours' },
+  },
+  /** /retos/<id>: a challenge for whoever gets its link, with or without an account. */
+  publicChallenge: {
+    open: 'Open challenge', soon: 'The call opens soon', apply: 'Create my account and apply', getReady: 'Create my account', finishProfile: 'Finish my profile',
+    applyNote: 'It is free for students. You create your account, fill in your profile in two steps and come back here to apply.',
+    soonNote: 'Create your account today: with your profile ready you can apply as soon as it opens.',
+    placesLeft: { one: '{n} place left', other: '{n} places left' }, verified: 'AINDEV verified this company.',
+    preview: 'This is how somebody without an account sees your challenge.',
+    howTitle: 'How it works',
+    how: [
+      { title: 'You apply', text: 'You say in a few lines why you want to take part. The company sees your profile and chooses.' },
+      { title: 'You work on the challenge', text: 'You log your hours and upload what you did; a supervisor from the company reviews it.' },
+      { title: 'You keep your credential', text: 'With your hours, your skills and who confirmed them. Anyone can check it with a QR code.' },
+    ],
+    closedTitle: 'This call is closed', closedText: '“{title}”, by {company}, no longer takes applications.', closedAction: 'Create my account and see other challenges',
+    signupBanner: 'Create your account to apply to “{title}”, by {company}.', onboardingNote: 'When you finish you go back to “{title}” to apply.',
   },
   publicPages: {
     verifiedExperience: 'Experience checked by companies', aboutSelfDeclared: 'In their own words',
@@ -1071,6 +1088,21 @@ const en: Messages = {
     catalogTitle: 'Catalog', inactive: 'No longer assigned to new challenges', unavailable: 'The catalog is not available right now.',
     openBadgesTitle: 'Open Badges 3.0 credentials',
     openBadgesText: 'SkillPass credentials can be downloaded signed in the 1EdTech Open Badges 3.0 standard (W3C Verifiable Credentials). The signature is checked against the issuer public identity:',
+  },
+  /** What a shared link says of itself on WhatsApp, LinkedIn… (lib/server/share-image.tsx draws the pictures, in Spanish). */
+  sharePreview: {
+    check: 'Check it at', see: 'See it at', signUp: 'Sign up at', start: 'Find out at',
+    credential: { label: 'SkillPass credential', title: '{name} completed “{challenge}”', by: 'Confirmed by {organization}', text: '{hours} confirmed by {organization}. Open the link to check the credential.', textConfidential: '{hours} confirmed by a verified company. Open the link to check the credential.' },
+    certificate: { title: 'Hours certificate of {name}', text: '{hours} of verified experience in {projects}. Open the link to check it.' },
+    pass: { label: 'Proven experience', title: '{name} on SkillPass', text: '{hours} in {projects}, with who confirmed them. See their SkillPass.' },
+    challenge: { label: 'Open challenge', soon: 'Coming soon', title: 'Challenge: {title}', text: '{company} is looking for students: {weeks}, {modality}. Read the challenge and apply.', by: 'With {company}', hours: 'project hours', footer: 'Apply at' },
+    join: { label: 'Invitation for students', title: 'Join {university}', text: 'Do real projects with companies while you study and keep the proof.' },
+    hoursCell: { one: 'verified hour', other: 'verified hours' },
+    home: {
+      student: { label: 'For students', text: 'Do a real project with a company and keep the proof: your hours and your skills.', center: 'Your SkillPass', cells: ['Data analysis', 'Communication', 'Process mapping', 'Teamwork', 'Design'] },
+      company: { label: 'For companies', text: 'Publish a short project and see how each student solves it before thinking of hiring.', center: 'Your challenge', cells: ['Sales dashboard', 'Improve a process', 'Listen to customers', 'Sort the inventory', 'Social media'] },
+      university: { label: 'For universities', text: 'One link for your group and real data: who takes part, their hours and what they proved.', center: 'Your group', cells: ['Confirmed hours', 'Evidence', 'Competencies', 'Certificates', 'Reports'] },
+    },
   },
   joinLink: {
     title: 'Invite your students',

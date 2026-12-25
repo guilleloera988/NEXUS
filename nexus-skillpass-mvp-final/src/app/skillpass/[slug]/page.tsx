@@ -14,6 +14,7 @@ import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { publicRead } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
+import { shareMeta } from '@/lib/server/share-image';
 import { publicUrl } from '@/lib/server/urls';
 import type { PublicSkillPass } from '@/lib/types';
 
@@ -25,15 +26,20 @@ async function load(slug: string, demo: string | null) {
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/skillpass/[slug]'>): Promise<Metadata> {
-  const { t } = await getMessages();
+  const { t, locale } = await getMessages();
   const { slug } = await params;
-  const demo = (await searchParams).demo;
-  const data = await load(slug, typeof demo === 'string' && isUuid(demo) ? demo : null).catch(() => null);
+  const { demo: param } = await searchParams;
+  const demo = typeof param === 'string' && isUuid(param) ? param : null;
+  const data = await load(slug, demo).catch(() => null);
   if (!data) return { title: t.publicPages.skillpassNotFound, robots: { index: false } };
   return {
     title: `${data.profile.full_name} · SkillPass`,
     description: [data.profile.headline, plural(t.counts.hours, data.summary.verified_vath), plural(t.counts.projects, data.summary.verified_projects)].filter(Boolean).join(' · '),
     robots: { index: !data.profile.is_demo, follow: false },
+    ...shareMeta(locale, {
+      title: fmt(t.sharePreview.pass.title, { name: data.profile.full_name }), image: `/og/skillpass/${slug}${demo ? `?demo=${demo}` : ''}`,
+      description: fmt(t.sharePreview.pass.text, { hours: plural(t.counts.hoursVerified, formatHours(locale, data.summary.verified_vath)), projects: plural(t.counts.projects, data.summary.verified_projects) }),
+    }),
   };
 }
 

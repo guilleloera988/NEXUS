@@ -13,6 +13,7 @@ import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { publicRead } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
+import { hoursText, shareMeta } from '@/lib/server/share-image';
 import { publicUrl } from '@/lib/server/urls';
 import type { PublicCertificate, PublicVerification } from '@/lib/types';
 
@@ -32,22 +33,31 @@ async function load(code: string, demo: string | null) {
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps<'/verify/[code]'>): Promise<Metadata> {
-  const { t } = await getMessages();
+  const { t, locale } = await getMessages();
+  const S = t.sharePreview;
   const code = decodeURIComponent((await params).code).toUpperCase();
-  const demo = (await searchParams).demo;
+  const { demo: param } = await searchParams;
+  const demo = typeof param === 'string' && isUuid(param) ? param : null;
+  const image = `/og/verify/${code}${demo ? `?demo=${demo}` : ''}`;
   if (CERTIFICATE.test(code)) {
-    const cert = await loadCertificate(code, typeof demo === 'string' && isUuid(demo) ? demo : null);
+    const cert = await loadCertificate(code, demo);
+    const shown = cert?.status === 'active' ? cert.certificate : null;
     return {
       title: `${t.certificate.title} · ${code}`,
       description: cert?.certificate ? `${cert.certificate.student_name} · ${cert.certificate.total_hours} h` : cert ? t.certificate.revoked : t.certificate.notFound,
       robots: { index: false, follow: false },
+      ...(shown && shareMeta(locale, { image, title: fmt(S.certificate.title, { name: shown.student_name }),
+        description: fmt(S.certificate.text, { hours: hoursText(locale, shown.total_hours), projects: plural(t.counts.projects, shown.credentials.length) }) })),
     };
   }
-  const data = await load(code, typeof demo === 'string' && isUuid(demo) ? demo : null).catch(() => null);
+  const data = await load(code, demo).catch(() => null);
+  const c = data?.verification.status === 'valid' ? data.credential : null;
   return {
     title: `${t.publicPages.verifyTitle} · ${code}`,
     description: data ? `${data.holder.full_name} · ${data.credential.challenge_title ?? t.skillpass.confidentialProject}` : t.publicPages.notFound,
     robots: { index: false, follow: false },
+    ...(data && c && shareMeta(locale, { image, title: fmt(S.credential.title, { name: data.holder.full_name, challenge: c.challenge_title ?? t.skillpass.confidentialProject }),
+      description: fmt(c.organization_name ? S.credential.text : S.credential.textConfidential, { hours: hoursText(locale, c.verified_hours), organization: c.organization_name ?? '' }) })),
   };
 }
 
