@@ -7,8 +7,9 @@ const config: NextConfig = {
   // PGlite (local DEMO database) ships WASM + data files; keep it out of the server bundle.
   // jsonld (Open Badges signing) is CommonJS with an optional network loader that need not be bundled.
   serverExternalPackages: ['@electric-sql/pglite', 'jsonld'],
-  // SQL migrations, seed and demo files are read at runtime by the local DEMO.
-  outputFileTracingIncludes: { '/**/*': ['./supabase/**/*'] },
+  // Files read at runtime: SQL migrations, seed and demo files (local DEMO), and the typefaces and the emblem of the
+  // pictures of shared links. A published function only carries what is listed here.
+  outputFileTracingIncludes: { '/**/*': ['./supabase/**/*'], '/og/**/*': ['./src/app/og/fonts/*.ttf', './public/brand/skillpass-mark-128.png'] },
   experimental: {
     serverActions: {
       // Evidence uploads go through a Server Action; the app enforces MAX_UPLOAD_MB (default 4 MB)
