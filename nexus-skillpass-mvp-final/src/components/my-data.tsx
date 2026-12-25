@@ -26,6 +26,7 @@ const wordsFor = (t: Messages): Record<string, Labels> => {
     'profile.role': t.roles, 'audit_log.role': V.auditRole, 'audit_log.action': t.myData.actions, 'organizations.kind': t.dashboard.admin.kinds, 'evidence.kind': t.enums.evidenceKind,
     'incidents_reported.category': t.enums.incidentCategory, 'competencies.category': t.enums.category,
     'university_requests.status': V.universityRequest, 'invitations_received.status': V.invitation, 'applications.status': t.status.application, 'participations.status': t.status.assignment,
+    'challenge_outcomes.useful': t.outcome.usefulOptions, 'challenge_outcomes.would_hire': t.outcome.scale, 'challenge_outcomes.would_repeat': t.outcome.scale,
     'tasks.status': t.status.task, 'evidence.status': t.status.evidence, 'hours.status': t.status.vath, 'validations.status': t.status.request, 'credentials.status': t.status.credential,
     'hour_certificates.status': t.certificate.status, 'challenges_created.status': t.status.challenge, 'incidents_reported.status': t.status.incident,
   };

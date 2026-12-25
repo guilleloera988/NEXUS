@@ -448,6 +448,9 @@ const es = {
       } },
       hour_certificates: { title: 'Constancias de horas', fields: { code: 'Código', status: 'Estado', issued_at: 'Emitida', revoked_at: 'Revocada', certificate: 'Lo que dice' } },
       challenges_created: { title: 'Retos que creaste', fields: { title: 'Reto', status: 'Estado', created_at: 'Creado' } },
+      challenge_outcomes: { title: 'Lo que dijiste de retos terminados', fields: {
+        challenge: 'Reto', useful: 'Te sirvió', would_hire: 'Contratarías a alguien del equipo', would_repeat: 'Harías otro reto', change_note: 'Lo que escribiste', quotable: 'AINDEV puede citarte', answered_at: 'Respondida', updated_at: 'Último cambio',
+      } },
       reviews_done: { title: 'Revisiones que hiciste', fields: { validation_decisions: 'Decisiones de validación', competency_assessments: 'Competencias que evaluaste', credentials_issued: 'Credenciales que emitiste' } },
       notifications: { title: 'Avisos', fields: { kind: 'Aviso', created_at: 'Fecha', read_at: 'Leído' } },
       email_settings: { title: 'Avisos por correo', fields: { enabled: 'Recibir avisos por correo', locale: 'Idioma', updated_at: 'Último cambio' } },
@@ -1016,7 +1019,7 @@ const es = {
       hire: { yes: 'Contratarías a alguien del equipo', maybe: 'Tal vez contratarías a alguien del equipo', no: 'Por ahora no contratarías' },
       repeat: { yes: 'Harías otro reto', maybe: 'Tal vez harías otro reto', no: 'No harías otro reto' },
     },
-    answeredBy: 'Respondió {name} el {date}.', mayQuote: 'AINDEV puede citar tu frase.', mayNotQuote: 'AINDEV no citará tu frase.', change: 'Cambiar mi respuesta', another: 'Crear otro reto', team: 'Quién participó',
+    answeredBy: 'Respondió {name} el {date}.', mayQuote: 'AINDEV puede citar esta frase.', mayNotQuote: 'AINDEV no citará esta frase.', change: 'Cambiar la respuesta', another: 'Crear otro reto', team: 'Quién participó',
     good: { title: '{organization} dice que el resultado le sirvió', text: 'Cuéntalo en tu próxima entrevista: es la mejor referencia de tu trabajo.' },
     admin: {
       title: 'Resultados', subtitle: 'Lo que dicen las empresas al terminar un reto. De aquí salen los casos para la siguiente venta.',

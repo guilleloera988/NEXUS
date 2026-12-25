@@ -448,6 +448,9 @@ const en: Messages = {
       } },
       hour_certificates: { title: 'Hours certificates', fields: { code: 'Code', status: 'Status', issued_at: 'Issued', revoked_at: 'Revoked', certificate: 'What it says' } },
       challenges_created: { title: 'Challenges you created', fields: { title: 'Challenge', status: 'Status', created_at: 'Created' } },
+      challenge_outcomes: { title: 'What you said about finished challenges', fields: {
+        challenge: 'Challenge', useful: 'It was useful', would_hire: 'You would hire somebody from the team', would_repeat: 'You would do another challenge', change_note: 'What you wrote', quotable: 'AINDEV may quote you', answered_at: 'Answered', updated_at: 'Last change',
+      } },
       reviews_done: { title: 'Reviews you did', fields: { validation_decisions: 'Validation decisions', competency_assessments: 'Competencies you assessed', credentials_issued: 'Credentials you issued' } },
       notifications: { title: 'Notifications', fields: { kind: 'Notification', created_at: 'Date', read_at: 'Read' } },
       email_settings: { title: 'E-mail notifications', fields: { enabled: 'Receive notifications by e-mail', locale: 'Language', updated_at: 'Last change' } },
@@ -1016,7 +1019,7 @@ const en: Messages = {
       hire: { yes: 'You would hire somebody from the team', maybe: 'You might hire somebody from the team', no: 'You would not hire for now' },
       repeat: { yes: 'You would do another challenge', maybe: 'You might do another challenge', no: 'You would not do another challenge' },
     },
-    answeredBy: '{name} answered on {date}.', mayQuote: 'AINDEV may quote your sentence.', mayNotQuote: 'AINDEV will not quote your sentence.', change: 'Change my answer', another: 'Create another challenge', team: 'Who took part',
+    answeredBy: '{name} answered on {date}.', mayQuote: 'AINDEV may quote this sentence.', mayNotQuote: 'AINDEV will not quote this sentence.', change: 'Change the answer', another: 'Create another challenge', team: 'Who took part',
     good: { title: '{organization} says the result was useful', text: 'Mention it in your next interview: no reference says more about your work.' },
     admin: {
       title: 'Outcomes', subtitle: 'What companies say when they finish a challenge. The cases for the next sale come from here.',

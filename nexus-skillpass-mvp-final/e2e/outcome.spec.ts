@@ -40,16 +40,28 @@ test('finishing a challenge warns who has no credential, asks how it went and te
   await expect(page.getByText('Reto terminado. Gracias por contarnos cómo te fue.')).toBeVisible();
 
   const said = page.locator('#resultado');
-  for (const text of ['Te sirvió el resultado', 'Contratarías a alguien del equipo', 'Tal vez harías otro reto', '«Cotizar nos toma un día; antes eran tres.»', 'AINDEV puede citar tu frase.']) await expect(said.getByText(text)).toBeVisible();
+  for (const text of ['Te sirvió el resultado', 'Contratarías a alguien del equipo', 'Tal vez harías otro reto', '«Cotizar nos toma un día; antes eran tres.»', 'AINDEV puede citar esta frase.']) await expect(said.getByText(text)).toBeVisible();
   await expect(said.getByRole('link', { name: /María Torres/ })).toHaveAttribute('href', /^\/talent\//);
   await expect(page.getByRole('button', { name: 'Terminar el reto' })).toHaveCount(0);
 
-  // Corrected: the form keeps what was said, and what is no longer a yes stops being quoted.
-  await said.getByRole('button', { name: 'Cambiar mi respuesta' }).click();
+  // Its supervisor may correct it, but the permission was to quote Laura by name: they are asked for their own.
+  await switchTo(page, 'supervisor');
+  await page.goto(`/challenges/${CHALLENGE}`);
+  await said.getByRole('button', { name: 'Cambiar la respuesta' }).click();
+  await expect(said.getByLabel('¿Qué cambió en tu empresa?')).toHaveValue('Cotizar nos toma un día; antes eran tres.');
+  await expect(said.getByLabel(/AINDEV puede citar/)).not.toBeChecked();
+
+  // Corrected by Laura: the form keeps what she said, and she takes the permission back.
+  await switchTo(page, 'company');
+  await page.goto('/profile/data');
+  await expect(page.getByRole('region', { name: 'Lo que dijiste de retos terminados' })).toContainText('AINDEV puede citarte: Sí');
+  await page.goto(`/challenges/${CHALLENGE}`);
+  await said.getByRole('button', { name: 'Cambiar la respuesta' }).click();
+  await expect(said.getByLabel(/AINDEV puede citar/)).toBeChecked();
   await expect(said.getByLabel('¿Qué cambió en tu empresa?')).toHaveValue('Cotizar nos toma un día; antes eran tres.');
   await said.getByLabel(/AINDEV puede citar/).uncheck();
   await said.getByRole('button', { name: 'Enviar respuesta' }).click();
-  await expect(said.getByText('AINDEV no citará tu frase.')).toBeVisible();
+  await expect(said.getByText('AINDEV no citará esta frase.')).toBeVisible();
 
   // María: the good news, without the sentence that may not be quoted, and nothing about hiring. Her home moves on.
   await switchTo(page, 'student');

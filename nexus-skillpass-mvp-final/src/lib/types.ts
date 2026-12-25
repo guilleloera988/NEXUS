@@ -240,7 +240,8 @@ export interface ChallengeOutcome {
   /** Whether whoever asks answers for the company: AINDEV reads and never answers. */
   company: boolean;
   closed: boolean; team: number; can_answer: boolean; pending_validations: number; without_credential: string[]; quote_allowed: boolean;
-  answer: (OutcomeAnswer & { answered_at: string; updated_at: string; answered_by: string | null }) | null;
+  /** `mine`: whoever asks gave it. Correcting somebody else's puts one's own name to it. */
+  answer: (OutcomeAnswer & { answered_at: string; updated_at: string; answered_by: string | null; mine: boolean }) | null;
 }
 /** What reaches who took part: only that it was useful. */
 export interface GoodOutcome { useful: true; quote: string | null }

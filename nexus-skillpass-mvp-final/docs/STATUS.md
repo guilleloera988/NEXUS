@@ -30,7 +30,7 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 | — | Incidentes (reporte y gestión) | **PARTIAL** | Reporte desde la app y gestión en admin; sin notificaciones por correo ni SLA. |
 | — | Seed (`npm run seed`) local y Supabase | **COMPLETE** | Supabase probado contra el stack local oficial. |
 | — | Pruebas (lint, tipos, unitarias, BD, E2E) y CI | **COMPLETE** | CI en `.github/workflows/skillpass-quality.yml`. |
-| — | Deployment Vercel + Supabase | **COMPLETE** | Producción en https://skillpass.aindev.com.mx (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, 29 migraciones (la 29.ª, `20261223000002`, aplicada el 23 dic; detalle en DEPLOYMENT §9), sin datos demo). Demo en https://skillpass-demo.vercel.app. Ver DEPLOYMENT §8–9. Ambos en planes gratuitos: pasar a Pro antes de abrir a usuarios reales. |
+| — | Deployment Vercel + Supabase | **COMPLETE** | Producción en https://skillpass.aindev.com.mx (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, 32 migraciones (la 32.ª, `20261225000003`, aplicada el 25 dic; detalle en DEPLOYMENT §9), sin datos demo). Demo en https://skillpass-demo.vercel.app. Ver DEPLOYMENT §8–9. Ambos en planes gratuitos: pasar a Pro antes de abrir a usuarios reales. |
 | — | Dominio `skillpass.aindev.com.mx` + SSL | **COMPLETE** | CNAME a Vercel (HostGator); certificado de Vercel con renovación automática; asignado al proyecto de producción el 8 oct; Auth de producción con *Site URL* y *Redirect URL* del dominio. |
 | — | Correo transaccional propio (SMTP) | **COMPLETE** | Resend con dominio `aindev.com.mx` verificado (DKIM/SPF en HostGator), remitente `noreply@aindev.com.mx`; envío real probado el 8 oct. Plan gratuito: 100 correos/día. |
 | — | Aviso de privacidad, términos, acuerdos de IP | **BLOCKED** | Decisión legal de AINDEV. |
@@ -85,7 +85,7 @@ Al publicar apareció un fallo que en local no se podía ver: las imágenes de c
 
 ## Cierre con resultado (25 dic 2026)
 
-**Listo, sin publicar** (falta el visto bueno). Es la primera innovación de la propuesta de negocio: al terminar un reto, la empresa dice en tres toques si le sirvió, si contrataría a alguien del equipo y si haría otro. De ahí salen los casos para vender el siguiente. Cómo funciona y quién lee qué: [UX-FLOWS](UX-FLOWS.md#empresa).
+**Publicado el 25 dic** en producción y en la demo, con el visto bueno del responsable de producto ([DEPLOYMENT §9](DEPLOYMENT.md#9-despliegue-actual--producción)). Es la primera innovación de la propuesta de negocio: al terminar un reto, la empresa dice en tres toques si le sirvió, si contrataría a alguien del equipo y si haría otro. De ahí salen los casos para vender el siguiente. Cómo funciona y quién lee qué: [UX-FLOWS](UX-FLOWS.md#empresa).
 
 Al construirlo aparecieron cuatro fallas anteriores, ya corregidas:
 
@@ -96,7 +96,7 @@ Al construirlo aparecieron cuatro fallas anteriores, ya corregidas:
 | Su universidad lo veía detenido («sin horas nuevas en 14 días») para siempre. | Cuenta como quien ya terminó un reto. |
 | «Mi SkillPass» decía que la credencial salía cuando la empresa cerraba el reto. | Dice lo que pasa: la emite el supervisor al revisar la última entrega. |
 
-Para publicarlo hace falta, además del despliegue: aplicar `20261225000002_challenge_outcome.sql` y, en la demo, la función de reinicio con los datos nuevos (`node scripts/demo-restart.mjs`), en la misma transacción: sin ella el reinicio de la demo fallaría.
+Antes de publicar, la última revisión encontró dos huecos de privacidad: la respuesta, que lleva el nombre de quien la dio, no salía en «Ver y descargar mis datos», y el permiso para citarla seguía vigente después de eliminar la cuenta. Los dos están corregidos (`20261225000003`). Queda para el abogado cómo decirlo en el aviso ([LEGAL](LEGAL.md), punto 13).
 
 ## Rediseño de diciembre de 2026
 

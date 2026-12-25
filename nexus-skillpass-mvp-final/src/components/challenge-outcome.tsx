@@ -13,7 +13,7 @@ import { Dialog } from './ui/interactive';
 import { Alert, Avatar, Card } from './ui/primitives';
 
 /** Three taps and, for whoever wants, a sentence. The rest of the questions wait for the first answer. */
-function OutcomeFields({ answer, quoteAllowed, wide = false }: { answer?: OutcomeAnswer | null; quoteAllowed: boolean; wide?: boolean }) {
+function OutcomeFields({ answer, quoteAllowed, wide = false }: { answer?: ChallengeOutcome['answer']; quoteAllowed: boolean; wide?: boolean }) {
   const { t } = useI18n();
   const O = t.outcome;
   const [useful, setUseful] = useState<OutcomeAnswer['useful'] | null>(answer?.useful ?? null);
@@ -31,7 +31,8 @@ function OutcomeFields({ answer, quoteAllowed, wide = false }: { answer?: Outcom
           </div>
           <Field as="textarea" name="change_note" label={useful === 'yes' ? O.changed : O.lacking} placeholder={useful === 'yes' ? O.changedPlaceholder : O.lackingPlaceholder}
             defaultValue={answer?.change_note} maxLength={400} rows={2} />
-          {useful !== 'no' && (quoteAllowed ? <Checkbox name="quotable" label={O.quotable} defaultChecked={answer?.quotable} /> : <p className="help">{O.confidential}</p>)}
+          {/* «With my name»: nobody gives that permission for somebody else. */}
+          {useful !== 'no' && (quoteAllowed ? <Checkbox name="quotable" label={O.quotable} defaultChecked={answer?.mine && answer.quotable} /> : <p className="help">{O.confidential}</p>)}
         </div>
       )}
       <p className="text-sm text-ink-600">{O.who}</p>

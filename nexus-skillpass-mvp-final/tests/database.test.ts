@@ -2869,6 +2869,28 @@ describe('how a challenge turned out (December 2026)', () => {
     await db.query("update public.challenges set confidentiality = 'public' where id = $1", [id]);
   });
 
+  it('is personal data of whoever gave it, and nobody is quoted once their account is gone', async () => {
+    const given = { useful: 'yes', would_hire: 'maybe', would_repeat: 'yes', change_note: 'Ahora lo revisamos cada lunes.', quotable: true };
+    const exported = async (user: string) => (await rpc<Json>(db, user, 'sp_export_my_data')).challenge_outcomes as Json[];
+    await answer(USERS.laura, id, given);
+    expect((await ask(USERS.laura, id))!.answer).toMatchObject({ answered_by: 'Laura Ríos', mine: true });
+
+    // A colleague corrects it, and from then on it is their name.
+    const colleague = '10000000-0000-4000-8000-000000001225';
+    await db.query('insert into auth.users(id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)', [colleague, 'cierre@test.invalid', JSON.stringify({ full_name: 'Gestora Cierre', account_type: 'company' })]);
+    await db.query("insert into public.organization_members(organization_id, user_id, member_role) values ($1, $2, 'manager')", [ORGS.nova, colleague]);
+    expect((await ask(colleague, id))!.answer).toMatchObject({ answered_by: 'Laura Ríos', mine: false });
+    await answer(colleague, id, given);
+    expect((await ask(USERS.laura, id))!.answer).toMatchObject({ answered_by: 'Gestora Cierre', mine: false, quotable: true });
+    expect(await exported(colleague)).toEqual([{ challenge: 'Reto que se cierra', ...given, answered_at: expect.any(String), updated_at: expect.any(String) }]);
+    expect((await exported(USERS.laura)).map((x) => x.challenge)).not.toContain('Reto que se cierra');
+    expect(await exported(USERS.jorge)).toEqual([]);
+
+    await rpc(db, colleague, 'sp_delete_my_account', { confirm: 'delete' });
+    expect((await ask(USERS.laura, id))!.answer).toMatchObject({ useful: 'yes', change_note: given.change_note, answered_by: 'Cuenta eliminada', quotable: false });
+    expect(await ask(USERS.jorge, id)).toEqual({ useful: true, quote: null });
+  });
+
   it('asks nothing about a challenge that nobody took part in, nor after a month', async () => {
     const empty = (await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title: 'Reto sin equipo' }))).id;
     for (const status of ['recruiting', 'active', 'completed']) await setStatus(empty, status);

@@ -88,6 +88,12 @@ Todas las cuentas aceptan la versión nueva la siguiente vez que entren; las ace
     y los datos del reto que ya muestra la verificación pública. Confirmar que el aviso lo cubre.
 12. **Convenios aparte:** estos textos no sustituyen el convenio con cada universidad ni los acuerdos de
     confidencialidad o propiedad intelectual entre empresa y estudiante.
+13. **Lo que responde una empresa al terminar un reto** (aviso, secciones 2, 3 y 4; desde el 25 dic): si el
+    resultado le sirvió, si contrataría a alguien del equipo, si haría otro reto y una frase. Dos decisiones:
+    - AINDEV puede citar la frase con el nombre de quien respondió y el de la empresa, sólo si marcó esa casilla.
+      Confirmar que la casilla basta como permiso y añadir esa finalidad al aviso.
+    - Cuando en el reto participó una sola persona, «¿Contratarías a alguien del equipo?» es una opinión sobre
+      ella. SkillPass no se la muestra. Decidir si se le entrega cuando pida acceso a sus datos, y decirlo en el aviso.
 
 ## Pruebas
 
