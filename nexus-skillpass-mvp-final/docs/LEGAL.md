@@ -94,7 +94,7 @@ Todas las cuentas aceptan la versión nueva la siguiente vez que entren; las ace
       Confirmar que la casilla basta como permiso y añadir esa finalidad al aviso.
     - Cuando en el reto participó una sola persona, «¿Contratarías a alguien del equipo?» es una opinión sobre
       ella. SkillPass no se la muestra. Decidir si se le entrega cuando pida acceso a sus datos, y decirlo en el aviso.
-14. **Entrevistas** (aviso, secciones 3 y 4; términos, sección 3; construido el 25 dic, **sin publicar**): una
+14. **Entrevistas** (aviso, secciones 3 y 4; términos, sección 3; desde el 25 dic): una
     empresa verificada pide una entrevista desde una credencial; si el estudiante acepta, cada quien recibe el
     correo del otro. Tres decisiones:
     - **¿Es una agencia de colocación?** La Ley Federal del Trabajo (arts. 537 a 539-F) y el Reglamento de Agencias
@@ -102,7 +102,7 @@ Todas las cuentas aceptan la versión nueva la siguiente vez que entren; las ace
       las búsquedas del 25 dic, el reglamento habla de quien tiene como **objeto principal** reclutar y colocar; no
       se pudo abrir el texto oficial. SkillPass no publica vacantes ni cobra por entrevista o contratación.
       Confirmarlo antes de la primera credencial real y de sumar empresas (el 25 dic no hay ninguna credencial; el
-      botón sólo aparecería en Talento verificado, a las 3 empresas y con los 3 estudiantes que ya están ahí), y no
+      botón sólo aparece en Talento verificado, a las 3 empresas y con los 3 estudiantes que ya están ahí), y no
       cobrar por esto sin preguntarlo.
     - Añadir al aviso la finalidad (recibir solicitudes de entrevista) y que, al aceptar, se comparte el correo con esa empresa.
     - Decir en los términos que la entrevista y lo que siga es entre la empresa y la persona, y que nadie puede cobrarle.

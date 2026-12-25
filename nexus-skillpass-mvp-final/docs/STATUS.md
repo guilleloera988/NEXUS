@@ -30,7 +30,7 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 | — | Incidentes (reporte y gestión) | **PARTIAL** | Reporte desde la app y gestión en admin; sin notificaciones por correo ni SLA. |
 | — | Seed (`npm run seed`) local y Supabase | **COMPLETE** | Supabase probado contra el stack local oficial. |
 | — | Pruebas (lint, tipos, unitarias, BD, E2E) y CI | **COMPLETE** | CI en `.github/workflows/skillpass-quality.yml`. |
-| — | Deployment Vercel + Supabase | **COMPLETE** | Producción en https://skillpass.aindev.com.mx (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, 32 migraciones (la 32.ª, `20261225000003`, aplicada el 25 dic; detalle en DEPLOYMENT §9), sin datos demo). Demo en https://skillpass-demo.vercel.app. Ver DEPLOYMENT §8–9. Ambos en planes gratuitos: pasar a Pro antes de abrir a usuarios reales. |
+| — | Deployment Vercel + Supabase | **COMPLETE** | Producción en https://skillpass.aindev.com.mx (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, 33 migraciones (la 33.ª, `20261225000004`, aplicada el 25 dic; detalle en DEPLOYMENT §9), sin datos demo). Demo en https://skillpass-demo.vercel.app. Ver DEPLOYMENT §8–9. Ambos en planes gratuitos: pasar a Pro antes de abrir a usuarios reales. |
 | — | Dominio `skillpass.aindev.com.mx` + SSL | **COMPLETE** | CNAME a Vercel (HostGator); certificado de Vercel con renovación automática; asignado al proyecto de producción el 8 oct; Auth de producción con *Site URL* y *Redirect URL* del dominio. |
 | — | Correo transaccional propio (SMTP) | **COMPLETE** | Resend con dominio `aindev.com.mx` verificado (DKIM/SPF en HostGator), remitente `noreply@aindev.com.mx`; envío real probado el 8 oct. Plan gratuito: 100 correos/día. |
 | — | Aviso de privacidad, términos, acuerdos de IP | **BLOCKED** | Decisión legal de AINDEV. |
@@ -85,14 +85,12 @@ Al publicar apareció un fallo que en local no se podía ver: las imágenes de c
 
 ## Quiero entrevistar a … (25 dic 2026)
 
-**Listo, sin publicar** (falta el visto bueno). En producción aún no hay credenciales: el botón sólo aparecería en Talento verificado, a las 3 empresas verificadas y con los 3 estudiantes que ya están ahí. Antes de la primera credencial conviene la respuesta del abogado sobre las agencias de colocación ([LEGAL](LEGAL.md), punto 14). Es la segunda innovación de la propuesta de negocio: cada credencial compartida lleva un botón para pedir una entrevista, y AINDEV sabe cuántas terminan en trabajo. También trae empresas nuevas: quien recibe una credencial y no tiene cuenta se registra desde ahí. Cómo funciona: [UX-FLOWS](UX-FLOWS.md#entrevistas).
+**Publicado el 25 dic** en producción y en la demo, con el visto bueno del responsable de producto ([DEPLOYMENT §9](DEPLOYMENT.md#9-despliegue-actual--producción)). En producción aún no hay credenciales: el botón sólo aparece en Talento verificado, a las 3 empresas verificadas y con los 3 estudiantes que ya están ahí. Antes de la primera credencial, y antes de cobrar por esto, falta la respuesta del abogado sobre las agencias de colocación ([LEGAL](LEGAL.md), punto 14). Es la segunda innovación de la propuesta de negocio: cada credencial compartida lleva un botón para pedir una entrevista, y AINDEV sabe cuántas terminan en trabajo. También trae empresas nuevas: quien recibe una credencial y no tiene cuenta se registra desde ahí. Cómo funciona: [UX-FLOWS](UX-FLOWS.md#entrevistas).
 
 - **Protege al estudiante.** Sólo le escriben empresas que AINDEV verificó. Decide si acepta, y hasta entonces no ven su correo. Puede apagarlo en Mi SkillPass → Privacidad.
 - **No se pierde a nadie.** La empresa que se registra desde una credencial vuelve a ella al terminar y deja su solicitud escrita; sale sola el día que AINDEV la verifica.
 - **AINDEV se entera.** Antes, nadie avisaba cuando se registraba una empresa o una universidad: había que entrar a mirar. Ahora llega un aviso (también por correo) que abre en ella, y dice a cuántos estudiantes quiere entrevistar.
 - **Se mide.** «Resultados» tiene una pestaña de entrevistas: pedidas, aceptadas, sin respuesta y cuántas personas se incorporaron.
-
-Para publicarlo hace falta aplicar `20261225000004_interview_requests.sql` en las dos bases y, en la demo, la función de reinicio con los datos nuevos (`node scripts/demo-restart.mjs`), en la misma transacción.
 
 ## Cierre con resultado (25 dic 2026)
 
