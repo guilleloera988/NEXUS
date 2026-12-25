@@ -1,0 +1,69 @@
+'use client';
+
+import Link from 'next/link';
+import { FileText, Trash2 } from 'lucide-react';
+import { deleteMyAccount } from '@/actions/auth';
+import { useCaptcha } from '@/components/captcha';
+import { Checkbox, Field, FormFeedback, SubmitButton, useFormAction } from '@/components/ui/form';
+import { Dialog } from '@/components/ui/interactive';
+import { Alert } from '@/components/ui/primitives';
+import { fmt } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n/client';
+import type { DeletionPreview } from '@/lib/types';
+
+/** The deletion form. Checking the password signs in again through Supabase Auth, so it carries the CAPTCHA too. */
+function DeleteAccountForm({ needsPassword, captchaSiteKey }: { needsPassword: boolean; captchaSiteKey: string | null }) {
+  const { t } = useI18n();
+  const A = t.account;
+  const [state, form] = useFormAction(deleteMyAccount);
+  const captcha = useCaptcha(needsPassword ? captchaSiteKey : null, state.at);
+  return (
+    <form {...form} className="space-y-4">
+      {needsPassword && <Field label={A.password} name="password" type="password" autoComplete="current-password" required />}
+      <Checkbox name="confirm" label={A.confirm} required />
+      {captcha.field}
+      <SubmitButton className="btn-danger w-full" pendingLabel={A.deleting} disabled={!captcha.ready}>{A.submit}</SubmitButton>
+      <FormFeedback state={state} t={t} />
+    </form>
+  );
+}
+
+/** Right of access (see and download, /profile/data) and of cancellation (delete the account), on the profile page. */
+export function AccountDataCard({ preview, needsPassword, captchaSiteKey = null }: { preview: DeletionPreview; needsPassword: boolean; captchaSiteKey?: string | null }) {
+  const { t } = useI18n();
+  const A = t.account;
+  const errors = t.errors as Record<string, string>;
+  const consequences = [
+    A.consequences.signIn,
+    preview.active_credentials > 0 && fmt(A.consequences.credentials, { count: preview.active_credentials }),
+    preview.active_participations > 0 && fmt(A.consequences.participations, { count: preview.active_participations }),
+    preview.open_applications > 0 && fmt(A.consequences.applications, { count: preview.open_applications }),
+    preview.organizations.length > 0 && fmt(A.consequences.organizations, { organizations: preview.organizations.join(', ') }),
+    A.consequences.kept,
+    preview.kept_files > 0 && fmt(A.consequences.files, { count: preview.kept_files }),
+  ].filter((c): c is string => Boolean(c));
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="text-ink-700">{A.downloadHelp}</p>
+        <Link href="/profile/data" className="btn-outline mt-3"><FileText className="size-4" aria-hidden /> {A.download}</Link>
+      </div>
+      <div className="border-t border-ink-200 pt-4">
+        <p className="text-ink-700">{A.deleteHelp}</p>
+        <Dialog trigger={<><Trash2 className="size-4" aria-hidden /> {A.delete}</>} title={A.deleteTitle} triggerClassName="btn-danger mt-3">
+          <div className="space-y-4">
+            <p className="text-sm font-semibold text-ink-900">{A.deleteIntro}</p>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-700">{consequences.map((c) => <li key={c}>{c}</li>)}</ul>
+            {preview.blockers.length > 0 ? (
+              <Alert tone="warning" title={A.blocked}>
+                <ul className="list-disc space-y-1 pl-5">{preview.blockers.map((b) => <li key={b}>{errors[b] ?? errors.generic}</li>)}</ul>
+              </Alert>
+            ) : (
+              <DeleteAccountForm needsPassword={needsPassword} captchaSiteKey={captchaSiteKey} />
+            )}
+          </div>
+        </Dialog>
+      </div>
+    </div>
+  );
+}

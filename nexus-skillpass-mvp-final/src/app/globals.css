@@ -1,0 +1,311 @@
+@import "tailwindcss";
+
+/* SkillPass wears AINDEV's visual language: black, white and gold, Saira for titles, Golos for text, the honeycomb
+   ("panal") and lines that end in a circuit node. Semantic colors only where they clarify state.
+   The gold is the metal of the SkillPass logo (see "Metal") wherever it says "confirmed" or "this is what to do"; lines,
+   marks, charts and small text wear it flat, so that they read well. */
+@theme {
+  --font-sans: var(--font-golos), "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-saira), "Arial Narrow", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-weight-semibold: 550;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+
+  --color-ink-950: #070704;
+  --color-ink-900: #14130c;
+  --color-ink-800: #211f16;
+  --color-ink-700: #35322a;
+  --color-ink-600: #4d4839;
+  --color-ink-500: #625c4b;
+  --color-ink-400: #8f8975;
+  --color-ink-300: #cbc6b6;
+  --color-ink-200: #e5e1d5;
+  --color-ink-100: #f1efe7;
+  --color-ink-50: #f9f8f4;
+
+  /* 400 is AINDEV's gold: fills and lines, and text on black. On white, text needs 600 or darker; charts, 500. */
+  --color-gold-50: #fdfaea;
+  --color-gold-100: #faf2c8;
+  --color-gold-200: #f6e88a;
+  --color-gold-300: #ecd768;
+  --color-gold-400: #e3c84f;
+  --color-gold-500: #a98a18;
+  --color-gold-600: #8a6d0b;
+  --color-gold-700: #765a08;
+  --color-gold-800: #574205;
+
+  --color-success-50: #ecfdf3;
+  --color-success-600: #067647;
+  --color-success-700: #05603a;
+  --color-warning-50: #fffaeb;
+  --color-warning-700: #93370d;
+  --color-danger-50: #fef3f2;
+  --color-danger-600: #d92d20;
+  --color-danger-700: #b42318;
+  --color-info-50: #f1efe7;
+  --color-info-700: #35322a;
+
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
+  --radius-card: 8px;
+  --shadow-card: 0 1px 0 rgb(20 19 12 / 0.03);
+  --shadow-lift: 0 14px 34px -18px rgb(20 19 12 / 0.4);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Horizontal scrollers (tabs, the demo bar) keep scrolling by touch and keyboard without a visible bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* A cell of the honeycomb: set the height, the width follows (also inside a column, which would stretch it). */
+@utility hex {
+  aspect-ratio: 0.866;
+  width: fit-content;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+/* The honeycomb behind black surfaces; `panal-claro` is the one for white, only in two corners. */
+@utility panal {
+  background: url(/brand/panal-oscuro.svg) 50% 0 / 64px 110.851px;
+}
+@utility panal-claro {
+  background: url(/brand/panal-claro.svg) 50% 0 / 64px 110.851px;
+  mask: radial-gradient(40rem 30rem at 100% 4rem, rgb(0 0 0 / 0.7), transparent 72%), radial-gradient(34rem 26rem at 0 100%, rgb(0 0 0 / 0.55), transparent 72%);
+}
+
+/* ------------------------------------------------------------------ Metal: the light comes from the upper left, as in the logo. */
+:root {
+  --metal: linear-gradient(105deg, #efdd80, #ead56c 8%, #e3c84f 17%, #e4c952 25%, #ecd875 33%, #f5e797 42%, #f4e696 50%, #ead46c 58%, #e2c64e 67%, #dfc24b 75%, #d9b743 83%, #d2ac3b 92%, #cfa737);
+  --metal-ancho: linear-gradient(104deg, #ebd773, #ead66f 7%, #e8d164 14%, #e4ca54 21%, #dfc24b 29%, #dbbb47 36%, #d8b644 43%, #d6b542 50%, #daba46 57%, #e2c74e 64%, #ead56c 71%, #eedc7c 79%, #ebd772 86%, #e4ca55 93%, #e0c34c);
+  --metal-letra: linear-gradient(172deg, #fbf3b4, #e3c84f 48%, #cc9f31);
+  --canto: linear-gradient(135deg, #fbf0a6, #d9b03a 18%, #8f5f0c 42%, #e9d063 66%, #a67514 86%, #f3de78);
+}
+/* A golden band. */
+@utility metal { background: var(--color-gold-400) var(--metal-ancho); }
+/* The bevelled edge of a black piece. */
+@utility canto { border: 1.5px solid transparent; background: linear-gradient(var(--color-ink-950), var(--color-ink-950)) padding-box, var(--canto) border-box; }
+/* A line that shines in the middle. */
+@utility filo { height: 1px; background: linear-gradient(90deg, #8f5f0c, #f5e798 38%, #cfa637 70%, #574205); }
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; -webkit-tap-highlight-color: rgb(227 200 79 / 0.35); }
+  body { @apply bg-ink-50 text-ink-900 antialiased; overflow-wrap: break-word; }
+  h1, h2, h3, h4 { @apply font-display text-ink-950; letter-spacing: -0.01em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-gold-200); color: var(--color-ink-950); }
+  :focus-visible { outline: 2px solid var(--color-gold-600); outline-offset: 2px; border-radius: 3px; }
+  .bg-ink-950 :focus-visible, .negra :focus-visible { outline-color: var(--color-gold-200); }
+  [hidden] { display: none !important; }
+  /* Browsers never let a fieldset be narrower than its content, so on phones it ran out of its dialog. */
+  fieldset { min-width: 0; }
+  /* A grid with no columns of its own is as wide as its longest line that cannot wrap, and pushed whole pages past the
+     edge of a phone. It starts as one column that can shrink; the grid-cols-* utilities still decide everything else. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@layer components {
+  /* A band of color sweeps across on hover, as in AINDEV's site (--barrido is its color). */
+  .btn, .btn-primary, .btn-dark, .btn-outline, .btn-ghost, .btn-danger {
+    @apply relative isolate inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-[4px] border border-transparent px-4 py-2 text-sm font-bold
+      disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap select-none;
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  }
+  :is(.btn, .btn-primary, .btn-dark, .btn-outline, .btn-ghost, .btn-danger) > svg { flex: none; }
+  .btn-primary::before, .btn-dark::before, .btn-outline::before, .btn-danger::before {
+    content: ""; position: absolute; z-index: -1; inset: -1px -30%; background: var(--barrido);
+    transform: translateX(-101%) skewX(-30deg); transition: transform 0.45s var(--ease-out);
+  }
+  @media (hover: hover) {
+    .btn-dark:hover:not(:disabled)::before, .btn-outline:hover:not(:disabled)::before, .btn-danger:hover:not(:disabled)::before { transform: skewX(-30deg); }
+    .btn-dark:hover:not(:disabled) { color: var(--color-ink-950); border-color: var(--color-gold-400); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--color-gold-500); }
+  }
+  .btn-primary:active, .btn-dark:active, .btn-outline:active { translate: 0 1px; }
+  /* A plate of metal: on hover the light crosses it. */
+  .btn-primary {
+    --barrido: linear-gradient(90deg, transparent 42%, rgb(255 253 235 / 0.75), transparent 58%); @apply text-ink-950;
+    border-color: #b98a22; background: var(--color-gold-400) var(--metal) 0 0 / 150% 100%; box-shadow: inset 0 1px rgb(255 251 217 / 0.7), inset 0 -1px rgb(118 67 6 / 0.24);
+    transition: background-position 0.45s var(--ease-out);
+  }
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled) { background-position: 80% 0; }
+    .btn-primary:hover:not(:disabled)::before { transform: translateX(101%) skewX(-30deg); transition-duration: 0.7s; }
+  }
+  .btn-dark { --barrido: var(--metal); @apply border-ink-950 bg-ink-950 text-white; }
+  .btn-outline { --barrido: var(--color-gold-100); @apply border-ink-300 bg-white text-ink-900; }
+  .btn-ghost { @apply text-ink-700 hover:bg-ink-100 hover:text-ink-950; }
+  .btn-danger { --barrido: var(--color-danger-50); @apply border-danger-600/35 bg-white text-danger-700; }
+  /* On black: a line that fills with gold. */
+  .btn-linea { --barrido: var(--metal); @apply border-ink-500 bg-transparent text-white; }
+  @media (hover: hover) { .btn-linea:hover:not(:disabled) { @apply border-gold-400 text-ink-950; } }
+  .btn-sm { @apply min-h-9 px-3 py-1.5 text-[13px]; }
+  .btn-lg { @apply min-h-13 px-6 py-3 text-base; }
+  @media (pointer: coarse) { .btn-sm { min-height: 2.5rem; } }
+
+  .card { @apply rounded-[var(--radius-card)] border border-ink-200 bg-white shadow-[var(--shadow-card)]; }
+  .card-pad { @apply p-5 sm:p-6; }
+  .card-dark { @apply canto relative overflow-hidden rounded-[var(--radius-card)] text-white; }
+
+  .label { @apply mb-1.5 block text-sm font-semibold text-ink-900; }
+  .help { @apply mt-1 text-[13px] leading-snug text-ink-500; }
+  .input, .select, .textarea {
+    @apply block min-h-11 w-full rounded-[4px] border border-ink-300 bg-white px-3 py-2 text-[15px] text-ink-950 placeholder:text-ink-500
+      transition focus:border-gold-500 focus:outline-none focus:ring-3 focus:ring-gold-200/70 disabled:bg-ink-100 aria-[invalid=true]:border-danger-600;
+  }
+  /* iPhones zoom the page into any field with smaller text. */
+  @media (pointer: coarse) { .input, .select, .textarea { font-size: 16px; } }
+  .textarea { @apply min-h-24 leading-relaxed; }
+  .checkbox { @apply mt-0.5 size-4.5 shrink-0 rounded-[3px] border-ink-300 accent-ink-950; }
+
+  .kicker { @apply text-[13px] font-semibold text-gold-700; }
+  .muted { @apply text-ink-500; }
+  .link { @apply font-semibold text-ink-950 underline decoration-gold-400 decoration-2 underline-offset-4 hover:decoration-gold-600; }
+  .figure { @apply font-display font-bold tabular-nums tracking-tight; }
+
+  /* A link that stands on its own: its line ends in a circuit node and stretches on hover. */
+  .trazo { --tono: var(--color-gold-600); @apply relative inline-flex items-center gap-1 pt-1 pb-2.5 text-sm font-bold text-ink-950; }
+  .trazo::after {
+    content: ""; position: absolute; bottom: 0; left: 0; width: min(100%, 2.75rem); height: 0.5625rem; transition: width 0.45s var(--ease-out);
+    background: radial-gradient(circle at calc(100% - 0.28125rem) 50%, transparent 0.125rem, var(--tono) 0.15rem 0.25rem, transparent 0.28rem),
+      linear-gradient(var(--tono), var(--tono)) 0 50% / calc(100% - 0.5rem) 2px no-repeat;
+  }
+  .trazo:hover::after, .trazo:focus-visible::after { width: 100%; }
+  .negra .trazo { --tono: var(--color-gold-400); @apply text-white; }
+
+  .badge, .badge-neutral, .badge-gold, .badge-success, .badge-warning, .badge-danger, .badge-info, .badge-dark {
+    @apply inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 text-xs font-semibold whitespace-nowrap;
+  }
+  .badge-neutral { @apply bg-ink-100 text-ink-700; }
+  .badge-gold { @apply bg-gold-100 text-gold-800; }
+  .badge-success { @apply bg-success-50 text-success-700; }
+  .badge-warning { @apply bg-warning-50 text-warning-700 ring-1 ring-warning-700/15; }
+  .badge-danger { @apply bg-danger-50 text-danger-700; }
+  .badge-info { @apply bg-white text-ink-800 ring-1 ring-ink-300; }
+  .badge-dark { @apply bg-ink-950 text-gold-300; }
+
+  .chip { @apply inline-flex min-h-9 items-center rounded-[4px] border border-ink-200 bg-white px-3 py-1 text-[13px] font-semibold text-ink-700 transition hover:border-ink-400 hover:text-ink-950; }
+  .chip-active { @apply border-ink-950 bg-ink-950 text-gold-300 hover:text-gold-200; }
+
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply border-b border-ink-200 px-3 py-2.5 text-[13px] font-semibold text-ink-500; }
+  .table td { @apply border-b border-ink-200 px-3 py-3 align-middle; }
+  .table tr:last-child td { @apply border-b-0; }
+
+  /* Big figures and the name of the brand on black; anything smaller is `text-gold-400`. */
+  .gold-text { @apply text-gold-400; }
+  @media not (forced-colors: active) { .gold-text { background: var(--metal-letra); background-clip: text; -webkit-text-fill-color: transparent; } }
+  .gold-ring { box-shadow: 0 24px 60px -30px rgb(227 200 79 / 0.55); }
+
+  /* The cells: gold ones are bevelled metal, and black ones have a golden edge, like the pieces of the logo. */
+  .hex.bg-gold-400, .panal-celdas li[data-state="verified"] { background-image: url(/brand/celda-oro.svg); background-size: 100% 100%; }
+  .hex.bg-ink-950 { background-image: url(/brand/celda-negra.svg); background-size: 100% 100%; }
+  @media (hover: hover) { .group:hover > .hex.group-hover\:bg-gold-400 { background-image: url(/brand/celda-oro.svg); } }
+
+  /* The honeycomb of competencies: rows of cells, every other one shifted half a cell. */
+  .panal-celdas { --lado: 6.75rem; --aire: 0.3125rem; display: flex; flex-wrap: wrap; width: calc(4 * (var(--lado) + var(--aire)) + 0.01rem); max-width: 100%; margin-bottom: calc(var(--lado) * 0.29); }
+  .panal-celdas li {
+    @apply hex grid place-items-center text-center text-[13px] font-semibold leading-[1.15]; width: var(--lado); margin: 0 var(--aire) calc(var(--lado) * -0.29 + var(--aire)) 0; padding: 0 0.6rem;
+  }
+  /* 4 + 3 + 4 + 3…, and 3 + 2 on phones: the first and the last cell of a short row carry its half-cell margins. */
+  @media (width >= 30rem) {
+    .panal-celdas li:nth-child(7n + 5) { margin-left: calc((var(--lado) + var(--aire)) / 2); }
+    .panal-celdas li:nth-child(7n) { margin-right: calc((var(--lado) + var(--aire)) / 2); }
+  }
+  @media (width < 30rem) {
+    .panal-celdas { --lado: min(6.75rem, calc((100% - 3 * var(--aire)) / 3 - 0.03rem)); width: min(100%, calc(3 * (6.75rem + var(--aire)) + 0.01rem)); }
+    .panal-celdas li:nth-child(5n + 4) { margin-left: calc((var(--lado) + var(--aire)) / 2); }
+    .panal-celdas li:nth-child(5n) { margin-right: calc((var(--lado) + var(--aire)) / 2); }
+  }
+  .panal-celdas li > span { display: grid; gap: 0.125rem; min-width: 0; max-width: 100%; hyphens: manual; }
+  .panal-celdas strong { @apply text-xl leading-none; }
+  .panal-celdas li[data-state="verified"] { @apply bg-gold-400 text-ink-950; }
+  .panal-celdas li[data-state="declared"] { @apply bg-ink-200 text-ink-600; }
+  .panal-celdas li[data-state="empty"] { @apply bg-ink-100; }
+  .panal-celdas-negra li[data-state="declared"] { @apply bg-ink-800 text-ink-300; }
+  .panal-celdas-negra li[data-state="empty"] { @apply bg-ink-900; }
+
+  /* A section cut to a point, like the edge of a cell: `corte` its top, `remate` its bottom. */
+  .corte, .remate, .bajo-remate { --pico: clamp(1.25rem, 4.5vw, 4rem); }
+  .corte, .remate { clip-path: polygon(0 0, 50% var(--arriba, 0px), 100% 0, 100% calc(100% - var(--abajo, 0px)), 50% 100%, 0 calc(100% - var(--abajo, 0px))); }
+  .corte { --arriba: var(--pico); margin-top: calc(-1 * var(--pico)); }
+  .remate { --abajo: var(--pico); }
+  /* What comes after a point starts under it, so that its color fills both corners. */
+  .bajo-remate { margin-top: calc(-1 * var(--pico)); padding-top: var(--pico); }
+}
+
+/* ------------------------------------------------------------------ Movement: short, and none for whoever asks for none. */
+@keyframes barrer { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
+@keyframes subir { from { opacity: 0; translate: 0 0.75rem; } }
+@keyframes celda { from { opacity: 0; scale: 0.6; } }
+@keyframes crecer { from { width: 0; } }
+@keyframes fundir { from { opacity: 0; } }
+@keyframes recorrer { from { width: 0; } }
+@keyframes destello { to { transform: translateX(380%) skewX(-16deg); } }
+/* The light crosses a credential once, when it appears; before and after, it waits outside. */
+.destello::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 34%; transform: translateX(-180%) skewX(-16deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 248 210 / 0.05) 25%, rgb(255 248 210 / 0.18) 50%, rgb(255 248 210 / 0.05) 75%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .destello::after { animation: destello 1.5s ease-in-out 0.5s; }
+  .revelar { mask: linear-gradient(105deg, #000 45%, transparent 55%) 0 0 / 230% 100% no-repeat; padding-bottom: 0.12em; animation: barrer 1s var(--ease-out) both; }
+  .subir { animation: subir 0.5s var(--ease-out) calc(var(--n, 0) * 70ms) both; }
+  .celda { animation: celda 0.45s var(--ease-out) calc(var(--n, 0) * 60ms + 0.15s) both; }
+  .crecer { animation: crecer 0.8s var(--ease-out) both; }
+  @supports (animation-timeline: view()) {
+    .al-ver { animation: subir linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    .revelar-al-ver { mask: linear-gradient(105deg, #000 45%, transparent 55%) 0 0 / 230% 100% no-repeat; padding-bottom: 0.12em; animation: barrer linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+    /* How far down the page one is: a line with its node under the public header. */
+    .avance-de-pagina::after {
+      content: ""; position: absolute; left: 0; bottom: -0.28125rem; width: 100%; height: 0.5625rem; pointer-events: none;
+      background: radial-gradient(circle at calc(100% - 0.28125rem) 50%, var(--color-ink-950) 0.125rem, var(--color-gold-400) 0.15rem 0.25rem, transparent 0.28rem),
+        linear-gradient(var(--color-gold-400), var(--color-gold-400)) 0 50% / calc(100% - 0.5rem) 1px no-repeat;
+      animation: recorrer linear both; animation-timeline: scroll(root);
+    }
+  }
+  dialog[open] { animation: subir 0.25s var(--ease-out); }
+  dialog[open]::backdrop { animation: fundir 0.25s; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Between screens: the content fades while the menu stays put; between public pages it opens from a cell. */
+::view-transition { pointer-events: none; }
+::view-transition-group(menu), ::view-transition-group(encabezado), ::view-transition-group(menu-inferior) { animation: none; z-index: 10; }
+::view-transition-old(menu), ::view-transition-old(encabezado), ::view-transition-old(menu-inferior) { display: none; }
+::view-transition-new(menu), ::view-transition-new(encabezado), ::view-transition-new(menu-inferior) { animation: none; }
+::view-transition-old(.suave) { animation: fundir 0.12s ease-in reverse both; }
+::view-transition-new(.suave) { animation: subir 0.24s var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/*
+ * Paper and "Save as PDF". Browsers leave backgrounds out unless the page asks for them: the black credential came out
+ * as pale grey text on white. The smaller type is what fits a credential, or a certificate, on one sheet.
+ */
+@media print {
+  @page { margin: 12mm; }
+  html { font-size: 13px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { background: white !important; }
+  /* Paper shows the end of every movement, never the middle. */
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  h1, h2, h3 { break-after: avoid; }
+  /* Letters cut out of a gradient print with a hairline around them. */
+  .gold-text { background: none; -webkit-text-fill-color: currentColor; }
+  .panal-celdas { --lado: 5.75rem; }
+  .panal-celdas li { font-size: 9.5px; padding: 0 0.4rem; }
+  main { padding-block: 0 !important; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  .card { box-shadow: none !important; break-inside: avoid; }
+  a { text-decoration: none !important; }
+  /* PrintButton with a target: that element alone. .print-path marks it and the boxes around it. */
+  .print-one .print-path:not(.print-target) { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .print-one .print-path:not(.print-target) > :not(.print-path) { display: none !important; }
+}
+.print-only { display: none; }
