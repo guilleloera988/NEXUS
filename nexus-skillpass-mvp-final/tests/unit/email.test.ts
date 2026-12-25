@@ -111,7 +111,7 @@ describe('templates', () => {
     ] }), ORIGIN);
     expect(mail.subject).toBe('You have 3 new notices in SkillPass');
     expect(mail.text).toContain('Hello,');
-    expect(mail.text).toContain(`- Your validation in “Line 3” finished: ${dictionaries.en.status.outcome.partially_approved}.`);
+    expect(mail.text).toContain(`- Your progress in “Line 3” was reviewed: ${dictionaries.en.notifications.outcomes.partially_approved}.`);
     expect(mail.text).toContain(`${dictionaries.en.status.organization.verified}`);
     expect(mail.text).toContain(`See my notifications: ${ORIGIN}/notifications`);
     expect(mail.html.match(/<li /g)).toHaveLength(3);

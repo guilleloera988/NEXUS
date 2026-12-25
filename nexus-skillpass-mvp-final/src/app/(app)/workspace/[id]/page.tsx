@@ -11,7 +11,8 @@ import { EvidenceDialog, ProgressDialog, SubmitDialog, TaskDialog, VathDialog } 
 import { SubmitButton } from '@/components/ui/form';
 import { Alert, Avatar, Badge, Card, EmptyState, Figures, HexIcon, HexProgress, LinkTabs, NextStep, StatusBadge } from '@/components/ui/primitives';
 import { ConfirmForm, QuickForm } from '@/components/ui/quick-form';
-import { DOT, competencyName, formatBytes, formatDate, formatDateTime, formatHours, formatPeriod, formatRelative } from '@/lib/format';
+import { DOT, competencyName, formatBytes, formatDate, formatDateTime, formatHours, formatPeriod, formatRelative, mexicoToday, sameText } from '@/lib/format';
+import { hoursFrom, startsLater, toCorrect } from '@/lib/progress';
 import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
@@ -54,7 +55,7 @@ function ProgressEntry({ v, evidence, showStudent, t, locale, actions }: { v: En
   const V = t.workspace.vath;
   const adjusted = v.verified_hours !== null && Number(v.verified_hours) !== Number(v.submitted_hours);
   // Entries from the single form repeat their first sentence as the title: once is enough.
-  const more = v.description.replace(/\s+/g, ' ').trim().replace(/\.$/, '') !== v.activity;
+  const more = !sameText(v.description, v.activity);
   return (
     <li className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 px-5 py-4 sm:px-6">
       <div className="min-w-0">
@@ -110,6 +111,9 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
   const tab: Tab = (TABS as readonly string[]).includes(String(sp.tab)) ? (sp.tab as Tab) : OLD_TABS[String(sp.tab)] ?? 'overview';
   const active = data.my_assignment?.status === 'active' && !['completed', 'archived'].includes(c.status);
   const locked = ['completed', 'archived'].includes(c.status);
+  // Accepted before the challenge begins: say from when hours count instead of offering a form that refuses every date.
+  const soon = active && startsLater(c.start_date, mexicoToday());
+  const dates = { date: formatDate(locale, c.start_date), from: formatDate(locale, hoursFrom(c.start_date)), supervisor: c.supervisor?.full_name ?? t.roles.supervisor };
 
   const mineVath = data.vath.filter((v) => v.is_mine);
   const scopeVath = reviewer ? data.vath : mineVath;
@@ -141,8 +145,13 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
   const compact = tab !== 'overview';
   const logProgress = (className?: string) => (
     <ProgressDialog challengeId={c.id} me={me.profile.id} tasks={data.tasks} deliverables={data.deliverables} evidence={data.evidence} competencies={data.competencies}
-      publicationAllowed={publicationAllowed} maxMb={maxMb} supervisor={supervisor} startOpen={sp.new === '1' && tab === 'progress'} className={className} />
+      publicationAllowed={publicationAllowed} maxMb={maxMb} supervisor={supervisor} from={hoursFrom(c.start_date) ?? undefined} startOpen={sp.new === '1' && tab === 'progress'} className={className} />
   );
+  // What the supervisor sent back goes before anything else.
+  const back = active ? toCorrect(data.evidence) : [];
+  const evidenceForm = { challengeId: c.id, deliverables: data.deliverables, tasks: data.tasks, competencies: data.competencies, publicationAllowed, maxMb, supervisor };
+  const correct = (className: string, opens = false) => <EvidenceDialog {...evidenceForm} previous={back[0]} trigger={W.now.correct.action} startOpen={opens && sp.fix === '1'} className={className} />;
+  const correction = back[0] && { title: fmt(W.now.correct.title, { supervisor }), text: [back[0].review_comment ? fmt(W.now.correct.text, { comment: back[0].review_comment }) : '', fmt(W.now.correct.about, { evidence: back[0].title })].filter(Boolean).join(' ') };
   const send = (className?: string) => <SubmitDialog challengeId={c.id} draftVath={draftVath.length} draftHours={draft} draftEvidence={draftEvidence} supervisor={supervisor} className={className} />;
 
   return (
@@ -180,7 +189,9 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
             <NextStep label={W.now.label} title={fmt(W.now.review.title, { validations: plural(t.counts.validationsPending, waiting.length) })} text={W.now.review.text}
               action={<Link href={waiting.length === 1 ? `/validations/${waiting[0].id}` : '/validations'} transitionTypes={['navegar']} className="btn-primary btn-lg">{t.validations.review} <ArrowRight className="size-5" aria-hidden /></Link>} />
           ) : data.credential ? <CredentialNotice credential={data.credential} t={t} /> : active && (
-            <NextStep label={W.now.label} title={unsent ? W.validation.unsentTitle : pending > 0 ? W.now.waiting.title : W.now.log.title}
+            correction ? <NextStep label={W.now.label} title={correction.title} text={correction.text} action={correct('btn-primary btn-lg')} />
+            : soon && !unsent ? <NextStep label={W.now.label} title={fmt(W.now.soon.title, dates)} text={fmt(W.now.soon.text, dates)} />
+            : <NextStep label={W.now.label} title={unsent ? W.validation.unsentTitle : pending > 0 ? W.now.waiting.title : W.now.log.title}
               text={unsent ? fmt(W.validation.unsentText, drafts) : pending > 0 ? fmt(W.now.waiting.text, { supervisor, hours: plural(t.counts.hours, formatHours(locale, pending)) }) : W.now.log.text}
               action={<>{unsent && send('btn-primary btn-lg')}{logProgress(unsent ? 'btn-outline btn-linea btn-lg' : 'btn-primary btn-lg')}</>} />
           )}
@@ -261,13 +272,20 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
 
       {tab === 'progress' && (
         <div className="space-y-6">
+          {correction && (
+            <div className="flex flex-col gap-4 rounded-[8px] bg-gold-400 p-5 text-ink-950 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div><p className="font-display text-lg font-bold">{correction.title}</p><p>{correction.text}</p></div>
+              {correct('btn-dark shrink-0', true)}
+            </div>
+          )}
           {unsent && (
             <div className="flex flex-col gap-4 rounded-[8px] bg-gold-400 p-5 text-ink-950 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div><p className="font-display text-lg font-bold">{W.validation.unsentTitle}</p><p>{fmt(W.validation.unsentText, drafts)}</p></div>
               {send('btn-dark shrink-0')}
             </div>
           )}
-          <Card title={W.vath.title} action={active ? logProgress() : undefined} bodyClassName="">
+          {soon && <Alert tone="gold" title={fmt(W.now.soon.title, dates)}>{fmt(W.now.soon.text, dates)}</Alert>}
+          <Card title={W.vath.title} action={active && !soon ? logProgress() : undefined} bodyClassName="">
             <dl className="flex flex-wrap gap-x-7 gap-y-1 px-5 pb-4 text-[15px] sm:px-6">
               {[[W.stats.verified, verified], [W.stats.pending, pending], ...(reviewer ? [] : [[W.stats.draft, draft]])].map(([label, value]) => (
                 <div key={label} className="flex gap-1.5"><dt className="text-ink-600">{label}:</dt><dd className="font-bold tabular-nums">{formatHours(locale, value)} h</dd></div>
@@ -288,7 +306,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
             )}
           </Card>
 
-          <Card title={W.evidence.title} action={active ? <EvidenceDialog challengeId={c.id} deliverables={data.deliverables} tasks={data.tasks} competencies={data.competencies} publicationAllowed={publicationAllowed} maxMb={maxMb} /> : undefined}>
+          <Card title={W.evidence.title} action={active ? <EvidenceDialog {...evidenceForm} /> : undefined}>
             <p className="-mt-1 mb-4 max-w-3xl text-[15px] text-ink-600">{reviewer ? W.evidence.helpReviewer : W.evidence.help}</p>
             {data.evidence.length === 0 ? <p className="text-ink-500">{W.evidence.empty}</p> : (
               <ul className="grid gap-4 md:grid-cols-2">
@@ -301,7 +319,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
                       </div>
                       <StatusBadge status={e.status} label={t.status.evidence[e.status]} />
                     </div>
-                    {e.description && e.description.replace(/\s+/g, ' ').trim().replace(/\.$/, '') !== e.title && <p className="mt-2 line-clamp-3 text-[15px] text-ink-700">{e.description}</p>}
+                    {e.description && !sameText(e.description, e.title) && <p className="mt-2 line-clamp-3 text-[15px] text-ink-700">{e.description}</p>}
                     {e.competency_ids.length > 0 && (
                       <div className="mt-2.5 flex flex-wrap gap-1.5">{e.competency_ids.map((cid) => <Badge key={cid} tone="neutral">{competencyName(locale, competencyById.get(cid))}</Badge>)}</div>
                     )}
@@ -313,8 +331,8 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
                           <SubmitButton className="btn-ghost btn-sm">{e.is_public ? <Globe className="size-4" aria-hidden /> : <Lock className="size-4" aria-hidden />} {e.is_public ? W.evidence.makePrivate : W.evidence.publish}</SubmitButton>
                         </QuickForm>
                       ) : e.is_mine && <Badge tone="neutral">{e.is_public ? <Globe className="size-3" aria-hidden /> : <Lock className="size-3" aria-hidden />} {e.is_public ? W.evidence.public : W.evidence.private}</Badge>}
-                      {e.is_mine && active && ['reviewed', 'rejected', 'approved'].includes(e.status) && (
-                        <EvidenceDialog challengeId={c.id} deliverables={data.deliverables} tasks={data.tasks} competencies={data.competencies} publicationAllowed={publicationAllowed} maxMb={maxMb} previous={e} />
+                      {e.is_mine && active && ['reviewed', 'rejected', 'approved'].includes(e.status) && e.id !== back[0]?.id && (
+                        <EvidenceDialog {...evidenceForm} previous={e} />
                       )}
                       {e.is_mine && e.status === 'draft' && (
                         <ConfirmForm action={deleteEvidence} values={{ id: e.id }} notice={W.evidence.deleted} title={W.evidence.deleteConfirm} text={fmt(W.evidence.deleteText, { title: e.title })} confirm={t.common.delete}

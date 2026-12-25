@@ -1,15 +1,30 @@
 /** What a student should do now, from what the dashboard already knows. The order is the order of the journey. */
-export type StudentStep = 'profile' | 'submit' | 'waitingReview' | 'log' | 'waitingSelection' | 'publish' | 'share' | 'apply';
+export type StudentStep = 'profile' | 'soon' | 'correct' | 'submit' | 'waitingReview' | 'log' | 'waitingSelection' | 'publish' | 'share' | 'apply';
 
 export interface StudentSituation {
   progress: { profile: boolean; credential: boolean; public: boolean };
-  stats: { draft_vath: number; pending_vath: number; open_applications: number };
+  stats: { draft_vath: number; pending_vath: number; pending_validations?: number; open_applications: number };
   activeChallenges: number;
+  /** Their only challenge has not begun: no hours can be logged yet. */
+  startsLater?: boolean;
+  /** The supervisor sent something back and it is still as it was. */
+  toCorrect?: boolean;
+  /** Evidence added and not sent (a corrected version has no hours of its own). */
+  unsentEvidence?: number;
 }
 
-export function studentStep({ progress, stats, activeChallenges }: StudentSituation): StudentStep {
-  if (!progress.profile) return 'profile';
-  if (activeChallenges > 0) return Number(stats.draft_vath) > 0 ? 'submit' : Number(stats.pending_vath) > 0 ? 'waitingReview' : 'log';
+/** Enough to match challenges and for a company to choose: the career and three skills. The biography is optional. */
+export const profileReady = (profile: { onboarding_completed: boolean; career: string | null }, skills: number) =>
+  profile.onboarding_completed && Boolean(profile.career?.trim()) && skills >= 3;
+
+export function studentStep({ progress, stats, activeChallenges, startsLater, toCorrect, unsentEvidence = 0 }: StudentSituation): StudentStep {
+  // Work under way comes first: this week's hours cannot wait and the profile can.
+  if (activeChallenges > 0) {
+    if (toCorrect) return 'correct';
+    if (Number(stats.draft_vath) > 0 || unsentEvidence > 0) return 'submit';
+    return Number(stats.pending_vath) > 0 || Number(stats.pending_validations ?? 0) > 0 ? 'waitingReview' : startsLater ? 'soon' : 'log';
+  }
+  if (!progress.profile && !progress.credential) return 'profile';
   if (stats.open_applications > 0) return 'waitingSelection';
   if (progress.credential) return progress.public ? 'share' : 'publish';
   return 'apply';
@@ -17,16 +32,22 @@ export function studentStep({ progress, stats, activeChallenges }: StudentSituat
 
 /** Where one is on the way to a credential: profile → challenge → progress → credential. */
 export function studentRoute({ progress, activeChallenges }: Pick<StudentSituation, 'activeChallenges'> & { progress: StudentSituation['progress'] }): ('done' | 'now' | 'next')[] {
-  const reached = !progress.profile ? 0 : activeChallenges > 0 ? 2 : progress.credential ? 4 : 1;
+  const reached = activeChallenges > 0 ? 2 : progress.credential ? 4 : progress.profile ? 1 : 0;
   return [0, 1, 2, 3].map((i) => (i < reached ? 'done' : i === reached ? 'now' : 'next'));
 }
 
-export type CompanyStep = 'pending' | 'review' | 'candidates' | 'first' | 'quiet' | 'supervisorQuiet';
-export function companyStep({ verified, canManage, validations, candidates, challenges }: { verified: boolean; canManage: boolean; validations: number; candidates: number; challenges: number }): CompanyStep {
+export type CompanyStep = 'pending' | 'pendingDraft' | 'review' | 'candidates' | 'start' | 'finish' | 'draft' | 'first' | 'quiet' | 'supervisorQuiet';
+/** `staffed`: open calls that already have somebody accepted; `finished`: under way with a credential for everybody; `drafts`: written and not published. */
+export function companyStep({ verified, canManage, validations, candidates, challenges, staffed = 0, finished = 0, drafts = 0 }: {
+  verified: boolean; canManage: boolean; validations: number; candidates: number; challenges: number; staffed?: number; finished?: number; drafts?: number;
+}): CompanyStep {
   if (validations > 0) return 'review';
   if (!canManage) return 'supervisorQuiet';
-  if (!verified) return 'pending';
+  if (!verified) return drafts > 0 ? 'pendingDraft' : 'pending';
   if (candidates > 0) return 'candidates';
+  if (staffed > 0) return 'start';
+  if (finished > 0) return 'finish';
+  if (drafts > 0) return 'draft';
   return challenges === 0 ? 'first' : 'quiet';
 }
 

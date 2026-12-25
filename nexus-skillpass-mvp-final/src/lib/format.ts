@@ -16,9 +16,11 @@ export function formatDate(locale: Locale, value: string | null | undefined, sty
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
   const date = new Date(dateOnly ? `${value}T12:00:00Z` : value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  const text = new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric', month: style === 'long' ? 'long' : 'short', year: 'numeric', timeZone: dateOnly ? 'UTC' : TZ,
   }).format(date);
+  // A short date never ends one line and starts the next.
+  return style === 'short' ? text.replace(/ /g, '\u00a0') : text;
 }
 
 /** "3 mar 2026 – 5 jun 2026", or one date when both are the same day. */
@@ -66,6 +68,12 @@ export function headline(text: string, max = 90) {
   const sentence = /^.{3,}?[.!?](?=\s|$)/.exec(flat)?.[0].replace(/\.$/, '') ?? flat;
   if (sentence.length <= max) return sentence;
   return `${sentence.slice(0, max).replace(/\s+\S*$/, '')}…`;
+}
+
+/** Whether two texts say the same thing, capitals, spaces and the final period aside. */
+export function sameText(a: string, b: string) {
+  const flat = (x: string) => x.replace(/\s+/g, ' ').trim().replace(/\.$/, '').toLowerCase();
+  return flat(a) === flat(b);
 }
 
 export function initials(name: string) {

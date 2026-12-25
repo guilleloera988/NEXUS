@@ -12,8 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.challenges.editTitle };
 }
 
-export default async function EditChallengePage({ params }: PageProps<'/challenges/[id]/edit'>) {
+export default async function EditChallengePage({ params, searchParams }: PageProps<'/challenges/[id]/edit'>) {
   const { id } = await params;
+  const { step } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   await requireMe();
   const { t } = await getMessages();
@@ -28,7 +29,7 @@ export default async function EditChallengePage({ params }: PageProps<'/challeng
       <div className="mx-auto max-w-3xl"><PageHeader kicker={data.challenge.title} title={t.challenges.editTitle} /></div>
       <ChallengeForm organizationId={data.challenge.organization_id} organizationVerified={data.challenge.organization?.verification_status === 'verified'}
         challenge={data.challenge} competencies={data.competencies} deliverables={data.deliverables} catalog={lookups.competencies} supervisors={data.org_members}
-        competenciesLocked={(data.counts?.applications ?? 0) > 0} />
+        competenciesLocked={(data.counts?.applications ?? 0) > 0} startAt={step === '3' ? 2 : 0} />
     </>
   );
 }

@@ -14,8 +14,8 @@ const stepOf = (control: Element) => {
  * hidden while it is not its turn; `top` goes at the start of the form. What the browser or the server refuses in a step
  * that is out of sight brings that step back first: nobody can be told about a field they cannot see.
  */
-export function useSteps() {
-  const [step, setStep] = useState(0);
+export function useSteps(startAt = 0) {
+  const [step, setStep] = useState(startAt);
   const top = useRef<HTMLDivElement>(null);
   const pointing = useRef(false);
   const go = (to: number) => {

@@ -34,16 +34,17 @@ export default async function ValidationPage({ params, searchParams }: PageProps
       <header className="mb-6 flex items-start gap-4 sm:gap-5">
         <Avatar name={data.student.full_name} size="lg" />
         <div className="min-w-0 flex-1">
+          <p className="mb-1"><StatusBadge status={data.request.outcome ?? data.request.status} label={data.request.outcome ? t.status.outcome[data.request.outcome] : t.status.request[data.request.status]} /></p>
           <h1 className="text-[1.75rem] font-extrabold leading-tight sm:text-4xl">{data.student.full_name}</h1>
           <p className="mt-0.5 text-ink-600">{[data.student.career, data.student.university].filter(Boolean).join(DOT)}</p>
           <p className="mt-2"><Link href={`/workspace/${data.challenge.id}`} transitionTypes={['navegar']} className="link">{data.challenge.title}</Link></p>
         </div>
-        <StatusBadge status={data.request.outcome ?? data.request.status} label={data.request.outcome ? t.status.outcome[data.request.outcome] : t.status.request[data.request.status]} />
       </header>
       {data.request.student_note && <blockquote className="mb-6 max-w-3xl border-l-2 border-gold-400 pl-4 text-lg text-ink-800">{data.request.student_note}</blockquote>}
 
       <Figures className="mb-6" items={[
-        { label: D.submittedHours, value: `${formatHours(locale, submitted)} h` },
+        // A corrected piece of evidence comes back without hours of its own.
+        ...(submitted > 0 ? [{ label: D.submittedHours, value: `${formatHours(locale, submitted)} h` }] : []),
         { label: plural(t.nouns.evidence, data.evidence.length), value: data.evidence.length },
         { label: D.verifiedSoFar, value: `${formatHours(locale, data.assignment.verified_hours)} h` },
       ]} />

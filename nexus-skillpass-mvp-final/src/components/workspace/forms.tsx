@@ -43,23 +43,37 @@ export function TaskDialog({ challengeId, team, deliverables, task }: {
   );
 }
 
-export function EvidenceDialog({ challengeId, deliverables, tasks, competencies, publicationAllowed, maxMb, previous }: {
-  challengeId: string; deliverables: Deliverable[]; tasks: Task[]; competencies: Competency[]; publicationAllowed: boolean; maxMb: number; previous?: Evidence;
+/** A `?name=1` that opened a dialog: once closed, a reload must not open it again. */
+function forgetParam(name: string) {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(name)) return;
+  url.searchParams.delete(name);
+  window.history.replaceState(null, '', url);
+}
+
+/** New evidence or, with `previous`, its next version: what the supervisor asked for is in sight and it can be sent at once. */
+export function EvidenceDialog({ challengeId, deliverables, tasks, competencies, publicationAllowed, maxMb, supervisor, previous, startOpen = false, trigger, className }: {
+  challengeId: string; deliverables: Deliverable[]; tasks: Task[]; competencies: Competency[]; publicationAllowed: boolean; maxMb: number; supervisor: string; previous?: Evidence;
+  startOpen?: boolean; trigger?: string; className?: string;
 }) {
   const { t, locale } = useI18n();
   const E = t.workspace.evidence;
-  const [open, setOpen] = useState(false);
+  const P = t.workspace.progressForm;
+  const [open, setOpen] = useState(startOpen);
+  const show = (value: boolean) => { setOpen(value); if (!value) forgetParam('fix'); };
   const [source, setSource] = useState<'file' | 'link'>(previous?.has_file ? 'file' : previous ? 'link' : 'file');
   return (
-    <Dialog open={open} onOpenChange={setOpen} wide title={previous ? E.newVersion : E.add}
-      trigger={previous ? E.newVersion : <><Plus className="size-4" aria-hidden /> {E.add}</>} triggerClassName={previous ? 'btn-ghost btn-sm' : 'btn-outline btn-sm'}>
+    <Dialog open={open} onOpenChange={show} wide title={previous ? E.newVersion : E.add}
+      trigger={trigger ?? (previous ? E.newVersion : <><Plus className="size-4" aria-hidden /> {E.add}</>)} triggerClassName={className ?? (previous ? 'btn-ghost btn-sm' : 'btn-outline btn-sm')}>
       {tasks.length === 0 ? (
         <Alert tone="warning">
           {E.taskFirst}{' '}
-          <Link href={`/workspace/${challengeId}?tab=tasks`} className="font-semibold underline" onClick={() => setOpen(false)}>{E.goToTasks}</Link>
+          <Link href={`/workspace/${challengeId}?tab=tasks`} className="font-semibold underline" onClick={() => show(false)}>{E.goToTasks}</Link>
         </Alert>
       ) : (
-        <ActionForm action={addEvidence} className="space-y-4" notice={E.added} onSuccess={() => setOpen(false)}>
+        <ActionForm action={addEvidence} className="space-y-4" onSuccess={() => show(false)}
+          notice={(state) => (state.message === 'submitted' ? fmt(P.sent, { supervisor }) : state.message === 'saved_not_sent' ? P.savedNotSent : E.added)}>
+          {previous?.review_comment && <p className="border-l-2 border-gold-400 pl-3 text-[15px] text-ink-700"><span className="font-semibold">{E.reviewComment}:</span> {previous.review_comment}</p>}
           <input type="hidden" name="challenge_id" value={challengeId} />
           <input type="hidden" name="source" value={source} />
           {previous && <input type="hidden" name="previous_id" value={previous.id} />}
@@ -79,7 +93,12 @@ export function EvidenceDialog({ challengeId, deliverables, tasks, competencies,
           <ChipGroup name="competency_ids" legend={E.competencies} defaultValues={previous?.competency_ids}
             options={competencies.map((c) => ({ value: c.id, label: competencyName(locale, c) }))} />
           {publicationAllowed ? <Checkbox name="is_public" label={E.makePublic} /> : <p className="text-xs text-ink-500">{E.publicNotAllowed}</p>}
-          <div className="flex justify-end"><SubmitButton pendingLabel={t.common.saving}>{t.common.save}</SubmitButton></div>
+          {previous ? (
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+              <SubmitButton className="btn-outline" pendingLabel={t.common.saving} name="then" value="save">{P.save}</SubmitButton>
+              <SubmitButton pendingLabel={t.common.saving} name="then" value="submit"><Send className="size-4" aria-hidden /> {P.saveAndSend}</SubmitButton>
+            </div>
+          ) : <div className="flex justify-end"><SubmitButton pendingLabel={t.common.saving}>{t.common.save}</SubmitButton></div>}
         </ActionForm>
       )}
     </Dialog>
@@ -225,9 +244,10 @@ export function VathDialog({ challengeId, tasks, evidence, entry }: { challengeI
 }
 
 /** "Registrar avance": the task, what was done, the hours and what backs them, in one form. */
-export function ProgressDialog({ challengeId, me, tasks, deliverables, evidence, competencies, publicationAllowed, maxMb, supervisor, startOpen = false, className = 'btn-primary' }: {
+export function ProgressDialog({ challengeId, me, tasks, deliverables, evidence, competencies, publicationAllowed, maxMb, supervisor, from, startOpen = false, className = 'btn-primary' }: {
   challengeId: string; me: string; tasks: Task[]; deliverables: Deliverable[]; evidence: Evidence[]; competencies: Competency[]; publicationAllowed: boolean; maxMb: number; supervisor: string;
-  startOpen?: boolean; className?: string;
+  /** The first day whose hours count (see hoursFrom). */
+  from?: string; startOpen?: boolean; className?: string;
 }) {
   const { t, locale } = useI18n();
   const P = t.workspace.progressForm;
@@ -247,12 +267,7 @@ export function ProgressDialog({ challengeId, me, tasks, deliverables, evidence,
   const chooseTask = (id: string) => { setTask(id); setDeliverable(deliverableFor(id)); };
   const show = (value: boolean) => {
     setOpen(value);
-    // Opened from a link (?new=1): a reload must not open it again.
-    if (!value && new URLSearchParams(window.location.search).has('new')) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('new');
-      window.history.replaceState(null, '', url);
-    }
+    if (!value) forgetParam('new');
   };
   return (
     <Dialog open={open} onOpenChange={show} title={P.title} trigger={<><Plus className="size-4" aria-hidden /> {P.title}</>} triggerClassName={className}>
@@ -272,7 +287,7 @@ export function ProgressDialog({ challengeId, me, tasks, deliverables, evidence,
         <Field as="textarea" label={P.what} name="description" required minLength={10} maxLength={2000} rows={3} placeholder={P.whatPlaceholder} />
         <div className="grid grid-cols-2 gap-4">
           <Field label={P.hours} name="hours" type="number" required min={0.25} max={16} step={0.25} inputMode="decimal" />
-          <Field label={P.date} name="activity_date" type="date" required max={localToday()} defaultValue={localToday()} />
+          <Field label={P.date} name="activity_date" type="date" required min={from} max={localToday()} defaultValue={localToday()} />
         </div>
         <div className="space-y-3">
           <Segmented legend={P.proof} value={source} onChange={setSource} options={[

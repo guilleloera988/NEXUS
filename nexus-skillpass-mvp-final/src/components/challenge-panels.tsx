@@ -86,7 +86,11 @@ export function PublishChecklist({ missing, title, id }: { missing: readonly Pub
   );
 }
 
-export function StatusControl({ challengeId, status, missing = [] }: { challengeId: string; status: ChallengeStatus; missing?: readonly PublishRequirement[] }) {
+export function StatusControl({ challengeId, status, missing = [], later }: {
+  challengeId: string; status: ChallengeStatus; missing?: readonly PublishRequirement[];
+  /** The dates of a challenge planned for later, already written: nobody can log hours before `from`. */
+  later?: { date: string; from: string };
+}) {
   const { t } = useI18n();
   const checklistId = useId();
   const options = CHALLENGE_TRANSITIONS[status];
@@ -97,6 +101,9 @@ export function StatusControl({ challengeId, status, missing = [] }: { challenge
   return (
     <div>
       <p className="text-ink-700">{t.challenges.statusHelp[status]}</p>
+      {later && ['published', 'recruiting', 'active'].includes(status) && (
+        <p className="mt-2 text-[15px] text-ink-600">{fmt(t.challenges.startsLater, later)} <Link href={`/challenges/${challengeId}/edit?step=3`} className="link">{t.challenges.changeDates}</Link></p>
+      )}
       {anyBlocked && (
         <PublishChecklist id={checklistId} missing={missing} title={status === 'draft' ? t.challenges.publishMissing : t.challenges.openMissing} />
       )}

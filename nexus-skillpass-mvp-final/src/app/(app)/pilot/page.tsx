@@ -5,13 +5,14 @@ import { AlertTriangle, Download, Flag, Users } from 'lucide-react';
 import { setUniversityHoursGoal } from '@/actions/profile';
 import { ColumnChart, HBarChart } from '@/components/charts';
 import { ActionForm, Field, SubmitButton } from '@/components/ui/form';
-import { Alert, Badge, Card, EmptyState, PageHeader, ProgressBar, ScrollArea } from '@/components/ui/primitives';
+import { Badge, Card, EmptyState, PageHeader, ProgressBar, ScrollArea } from '@/components/ui/primitives';
 import { RemoveStudentButton } from '@/components/university-membership';
 import { DOT, formatHours, formatNumber } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
+import { publicDemoUrl } from '@/lib/server/env';
 import type { UniversityPilot } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +31,13 @@ export default async function PilotPage() {
   const data = await read<UniversityPilot>('sp_university_pilot').catch(() => null);
   if (!data?.organization) return <><PageHeader title={P.title} /><EmptyState icon={<Flag className="size-6" />} title={data ? t.dashboard.university.noOrg : P.unavailable} /></>;
   if (data.pending || !data.funnel) {
-    return <><PageHeader title={P.title} /><Alert tone="warning">{t.dashboard.university.pending}</Alert></>;
+    return (
+      <>
+        <PageHeader title={P.title} subtitle={P.subtitle} />
+        <EmptyState icon={<Users className="size-6" />} title={P.pendingTitle} text={P.pendingText}
+          action={me.mode !== 'demo' && publicDemoUrl() ? <a href="/demo" target="_blank" rel="noopener" className="btn-outline">{t.dashboard.university.preview.demo}</a> : undefined} />
+      </>
+    );
   }
   const org = data.organization;
   const f = data.funnel;

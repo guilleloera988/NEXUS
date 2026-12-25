@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ExternalLink, FileText, MessageSquarePlus } from 'lucide-react';
 import { completeValidation } from '@/actions/validation';
-import { DOT, competencyName, formatBytes, formatDate, formatHours } from '@/lib/format';
+import { DOT, competencyName, formatBytes, formatDate, formatHours, sameText } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import type { ValidationDetail } from '@/lib/types';
@@ -37,10 +37,10 @@ function Comment({ label, value, onChange, required, maxLength = 2000 }: { label
   return <input className="input" aria-label={label} placeholder={required ? D.commentRequired : D.comment} value={value} maxLength={maxLength} autoFocus={open && !value} onChange={(e) => onChange(e.target.value)} />;
 }
 
-function Step({ id, title, text, children }: { id: string; title: string; text?: string; children: ReactNode }) {
+function Step({ id, n, title, text, children }: { id: string; n: number; title: string; text?: string; children: ReactNode }) {
   return (
     <section className="card" aria-labelledby={id}>
-      <div className="px-5 pb-1 pt-5 sm:px-6 sm:pt-6"><h2 id={id} className="text-xl font-bold">{title}</h2>{text && <p className="mt-1 text-[15px] text-ink-600">{text}</p>}</div>
+      <div className="px-5 pb-1 pt-5 sm:px-6 sm:pt-6"><h2 id={id} className="text-xl font-bold">{n}. {title}</h2>{text && <p className="mt-1 text-[15px] text-ink-600">{text}</p>}</div>
       {children}
     </section>
   );
@@ -88,7 +88,7 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
     <form {...form} className="space-y-6">
       <input type="hidden" name="payload" value={payload} />
 
-      <Step id="step1" title={D.step1} text={pendingEvidence.length > 0 ? D.step1Text : undefined}>
+      <Step id="step1" n={1} title={D.step1} text={pendingEvidence.length > 0 ? D.step1Text : undefined}>
         <ul className="divide-y divide-ink-200">
           {data.evidence.map((e) => {
             const d = evidence[e.id];
@@ -108,7 +108,7 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
                   {e.has_file ? <a className={open} href={`/api/evidence/${e.id}/file`} target="_blank" rel="noopener">{about}</a> : e.url ? <a className={open} href={e.url} target="_blank" rel="noopener noreferrer nofollow">{about}</a> : <span className={open}>{about}</span>}
                   {!d && <StatusBadge status={e.status} label={t.status.evidence[e.status]} />}
                 </div>
-                {e.description && <p className="max-w-3xl whitespace-pre-line text-[15px] text-ink-800">{e.description}</p>}
+                {e.description && !sameText(e.description, e.title) && <p className="max-w-3xl whitespace-pre-line text-[15px] text-ink-800">{e.description}</p>}
                 {d && (
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                     <Decision label={e.title} value={d.decision} onChange={(decision) => setEvidence((p) => ({ ...p, [e.id]: { ...p[e.id], decision } }))}
@@ -124,18 +124,19 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
       </Step>
 
       {pendingVath.length > 0 && (
-        <Step id="step2" title={D.step2} text={D.step2Text}>
+        <Step id="step2" n={2} title={D.step2} text={D.step2Text}>
           <ul className="divide-y divide-ink-200">
             {pendingVath.map((v) => {
               const d = vath[v.id];
-              const linked = v.evidence_ids.map((id) => data.evidence.find((e) => e.id === id)?.title).filter(Boolean).join(', ');
+              // The single form gives the entry and its evidence the same title: it is not said twice.
+              const linked = v.evidence_ids.map((id) => data.evidence.find((e) => e.id === id)?.title).filter((title) => title && !sameText(title, v.activity)).join(', ');
               return (
                 <li key={v.id} className="space-y-3 px-5 py-4 sm:px-6">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="font-semibold leading-snug">{v.activity}</p>
                       <p className="mt-0.5 text-sm text-ink-600">{[formatDate(locale, v.activity_date), linked].filter(Boolean).join(DOT)}</p>
-                      {v.description && v.description.trim() !== v.activity.trim() && <p className="mt-1.5 max-w-3xl whitespace-pre-line text-[15px] text-ink-800">{v.description}</p>}
+                      {v.description && !sameText(v.description, v.activity) && <p className="mt-1.5 max-w-3xl whitespace-pre-line text-[15px] text-ink-800">{v.description}</p>}
                     </div>
                     <p className="figure shrink-0 text-2xl">{formatHours(locale, v.submitted_hours)} h</p>
                   </div>
@@ -158,7 +159,7 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
         </Step>
       )}
 
-      <Step id="step3" title={D.step3} text={D.assessHelp}>
+      <Step id="step3" n={pendingVath.length > 0 ? 3 : 2} title={D.step3} text={D.assessHelp}>
         <ul className="divide-y divide-ink-200">
           {data.competencies.map((c) => {
             const { level, comment } = levels[c.id];
@@ -186,7 +187,7 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
         <p className="border-t border-ink-200 px-5 py-4 text-sm text-ink-600 sm:px-6">{t.rubric.verifiedRule}</p>
       </Step>
 
-      <Step id="step4" title={D.step4}>
+      <Step id="step4" n={pendingVath.length > 0 ? 4 : 3} title={D.step4}>
         <div className="space-y-5 px-5 pb-6 pt-3 sm:px-6">
           <div>
             <label htmlFor="summary" className="label">{D.summary}</label>
@@ -211,7 +212,7 @@ export function ValidationReview({ data }: { data: ValidationDetail }) {
 
       <FormFeedback state={state} t={t} />
       <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex items-center justify-between gap-4 border-t border-ink-200 bg-white px-4 py-3 sm:mx-0 sm:rounded-[8px] sm:border sm:px-6 lg:bottom-0">
-        <p className="min-w-0 text-sm leading-snug text-ink-700"><strong className="text-ink-950">{formatHours(locale, totalVerified)} h</strong>&nbsp;· {fmt(D.assessedCount, { n: assessedCount, total: data.competencies.length })}</p>
+        <p className="min-w-0 text-sm leading-snug text-ink-700">{pendingVath.length > 0 && <><strong className="text-ink-950">{formatHours(locale, totalVerified)} h</strong>&nbsp;· </>}{fmt(D.assessedCount, { n: assessedCount, total: data.competencies.length })}</p>
         <SubmitButton className="btn-primary shrink-0" pendingLabel={t.common.saving}>{issue && canIssue ? D.completeIssue : D.complete}</SubmitButton>
       </div>
     </form>

@@ -31,6 +31,9 @@ export async function deleteTask(_prev: ActionState, fd: FormData): Promise<Acti
   return runAction(async () => { await write('sp_delete_task', { task_id: fdString(fd, 'task_id') }); });
 }
 
+/** Sends everything that is still a draft. What cannot be sent now waits with the other drafts: it is already saved. */
+const sendDrafts = (challenge_id: string) => write('sp_submit_for_validation', submitSchema.parse({ challenge_id, note: '' })).then(() => true, () => false);
+
 /** Link evidence, or a file upload validated by size, MIME allow-list and magic number before storage. */
 export async function addEvidence(_prev: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async () => {
@@ -55,7 +58,8 @@ export async function addEvidence(_prev: ActionState, fd: FormData): Promise<Act
     } else {
       await write('sp_add_evidence', linkEvidenceSchema.parse({ ...base, kind: fdString(fd, 'kind') || 'link', url: fdString(fd, 'url') }));
     }
-    return { message: 'added' };
+    if (fdString(fd, 'then') !== 'submit') return { message: 'added' };
+    return { message: (await sendDrafts(base.challenge_id)) ? 'submitted' : 'saved_not_sent' };
   });
 }
 
@@ -134,9 +138,7 @@ export async function logProgress(_prev: ActionState, fd: FormData): Promise<Act
       throw error;
     }
     if (fdString(fd, 'then') !== 'submit') return { message: 'saved' };
-    // It is saved already: if it cannot be sent now, it waits with the other drafts.
-    const sent = await write('sp_submit_for_validation', submitSchema.parse({ challenge_id, note: '' })).then(() => true, () => false);
-    return { message: sent ? 'submitted' : 'saved_not_sent' };
+    return { message: (await sendDrafts(challenge_id)) ? 'submitted' : 'saved_not_sent' };
   });
 }
 

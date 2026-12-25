@@ -6,7 +6,8 @@ import { ApplyPanel, CandidateCard, EndAssignmentDialog, MatchBreakdown, StatusC
 import { WhatsAppLink } from '@/components/ui/interactive';
 import { Alert, Avatar, Card, EmptyState, HexProgress, LinkTabs, StatusBadge } from '@/components/ui/primitives';
 import { missingForPublish } from '@/lib/challenge-readiness';
-import { DOT, competencyName, formatDate, formatDateTime, formatHours, formatPeriod } from '@/lib/format';
+import { DOT, competencyName, formatDate, formatDateTime, formatHours, formatPeriod, mexicoToday } from '@/lib/format';
+import { hoursFrom, startsLater } from '@/lib/progress';
 import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
@@ -140,6 +141,7 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
               <Card title={t.challenges.lifecycle}>
                 {publishError && c.status === 'draft' && <Alert tone="danger" className="mb-3">{t.challenges.publishRefused} {publishError}</Alert>}
                 <StatusControl challengeId={c.id} status={c.status}
+                  later={startsLater(c.start_date, mexicoToday()) ? { date: formatDate(locale, c.start_date), from: formatDate(locale, hoursFrom(c.start_date)) } : undefined}
                   missing={missingForPublish(c, { competencies: data.competencies.length, deliverables: data.deliverables.length })} />
               </Card>
             )}

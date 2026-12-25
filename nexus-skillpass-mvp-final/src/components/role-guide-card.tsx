@@ -1,18 +1,21 @@
 'use client';
 
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { ROLE_GUIDE_COOKIE } from '@/lib/help';
 
 /**
  * "Getting started" on the dashboards of companies, supervisors and universities (improvement B7): the first steps
- * of the role's guide and a link to the whole guide. Hiding it sets a cookie, so the dashboard stops rendering it.
+ * of the role's guide, with a check on those already taken, and a link to the whole guide. Hiding it sets a cookie,
+ * so the dashboard stops rendering it.
  */
-export function RoleGuideCard({ title, steps, guideHref, openLabel, hideLabel }: {
-  title: string; steps: { title: string; href: string }[]; guideHref: string; openLabel: string; hideLabel: string;
+export function RoleGuideCard({ title, steps, guideHref, openLabel, hideLabel, doneLabel }: {
+  title: string; steps: { title: string; href: string; done: boolean }[]; guideHref: string; openLabel: string; hideLabel: string; doneLabel: string;
 }) {
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
+  const current = steps.findIndex((step) => !step.done);
   const hide = () => {
     document.cookie = `${ROLE_GUIDE_COOKIE}=hidden; path=/; max-age=31536000; samesite=lax`;
     setHidden(true);
@@ -27,8 +30,10 @@ export function RoleGuideCard({ title, steps, guideHref, openLabel, hideLabel }:
         {steps.map((step, i) => (
           <li key={step.title}>
             <Link href={step.href} className="group flex h-full items-center gap-3 py-2">
-              <span className="hex figure grid h-9 shrink-0 place-items-center bg-ink-200 text-sm transition group-hover:bg-gold-400" aria-hidden>{i + 1}</span>
-              <span className="font-semibold leading-snug text-ink-900 group-hover:underline">{step.title}</span>
+              <span className={`hex figure grid h-9 shrink-0 place-items-center text-sm transition ${step.done ? 'bg-ink-950 text-gold-400' : i === current ? 'bg-gold-400' : 'bg-ink-200 group-hover:bg-gold-400'}`} aria-hidden>
+                {step.done ? <Check className="size-4" strokeWidth={3} /> : i + 1}
+              </span>
+              <span className={`font-semibold leading-snug group-hover:underline ${step.done ? 'text-ink-500' : 'text-ink-900'}`}>{step.title}{step.done && <span className="sr-only"> ({doneLabel})</span>}</span>
             </Link>
           </li>
         ))}

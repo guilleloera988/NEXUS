@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { companyStep, studentRoute, studentStep, universityStep, type StudentSituation } from '@/lib/next-step';
+import { hoursFrom, startsLater, toCorrect } from '@/lib/progress';
+import type { Evidence } from '@/lib/types';
+import { companyStep, profileReady, studentRoute, studentStep, universityStep, type StudentSituation } from '@/lib/next-step';
 
-const student = (change: { profile?: boolean; credential?: boolean; public?: boolean; draft?: number; pending?: number; applications?: number; active?: number } = {}): StudentSituation => ({
+const student = (change: { profile?: boolean; credential?: boolean; public?: boolean; draft?: number; pending?: number; applications?: number; active?: number; later?: boolean; back?: boolean; evidence?: number } = {}): StudentSituation => ({
   progress: { profile: change.profile ?? true, credential: change.credential ?? false, public: change.public ?? false },
   stats: { draft_vath: change.draft ?? 0, pending_vath: change.pending ?? 0, open_applications: change.applications ?? 0 },
-  activeChallenges: change.active ?? 0,
+  activeChallenges: change.active ?? 0, startsLater: change.later, toCorrect: change.back, unsentEvidence: change.evidence,
 });
 
 describe("what comes next for a student", () => {
   it('goes from the profile to the credential in the order of the journey', () => {
-    expect(studentStep(student({ profile: false, active: 1, draft: 4 }))).toBe('profile');
+    expect(studentStep(student({ profile: false }))).toBe('profile');
     expect(studentStep(student())).toBe('apply');
     expect(studentStep(student({ applications: 1 }))).toBe('waitingSelection');
     expect(studentStep(student({ active: 1 }))).toBe('log');
@@ -18,6 +20,42 @@ describe("what comes next for a student", () => {
     expect(studentStep(student({ active: 1, pending: 3, draft: 2 }))).toBe('submit');
     expect(studentStep(student({ credential: true }))).toBe('publish');
     expect(studentStep(student({ credential: true, public: true }))).toBe('share');
+  });
+
+  it('never lets an unfinished profile hide the work under way', () => {
+    expect(studentStep(student({ profile: false, active: 1 }))).toBe('log');
+    expect(studentStep(student({ profile: false, active: 1, draft: 4 }))).toBe('submit');
+    expect(studentStep(student({ profile: false, credential: true }))).toBe('publish');
+    expect(studentRoute(student({ profile: false, active: 1 }))).toEqual(['done', 'done', 'now', 'next']);
+  });
+
+  it('puts first what the supervisor sent back, and then sending its new version', () => {
+    expect(studentStep(student({ active: 1, back: true, draft: 3, pending: 2 }))).toBe('correct');
+    expect(studentStep(student({ active: 1, evidence: 1 }))).toBe('submit');
+    // Sent again without hours of its own: it is being reviewed all the same.
+    const again = student({ active: 1 });
+    expect(studentStep({ ...again, stats: { ...again.stats, pending_validations: 1 } })).toBe('waitingReview');
+    const mine = (id: string, status: string, previous_id: string | null = null, is_mine = true) => ({ id, status, previous_id, is_mine }) as unknown as Evidence;
+    expect(toCorrect([mine('a', 'reviewed'), mine('b', 'approved'), mine('c', 'reviewed', null, false)]).map((e) => e.id)).toEqual(['a']);
+    // Corrected: its next version is already there.
+    expect(toCorrect([mine('a', 'reviewed'), mine('d', 'draft', 'a')])).toEqual([]);
+  });
+
+  it('says when a challenge begins instead of asking for hours nobody can log yet', () => {
+    expect(studentStep(student({ active: 1, later: true }))).toBe('soon');
+    expect(studentStep(student({ active: 1, later: true, draft: 2 }))).toBe('submit');
+    // The rule of the database (sp_save_vath): two weeks before the start.
+    expect(hoursFrom('2027-01-18')).toBe('2027-01-04');
+    expect(startsLater('2027-01-18', '2027-01-03')).toBe(true);
+    expect(startsLater('2027-01-18', '2027-01-04')).toBe(false);
+    expect(startsLater(null, '2027-01-04')).toBe(false);
+  });
+
+  it('counts a profile as finished with what the form asks for: the career and three skills', () => {
+    expect(profileReady({ onboarding_completed: true, career: 'Ingeniería Industrial' }, 3)).toBe(true);
+    expect(profileReady({ onboarding_completed: true, career: 'Ingeniería Industrial' }, 2)).toBe(false);
+    expect(profileReady({ onboarding_completed: true, career: ' ' }, 5)).toBe(false);
+    expect(profileReady({ onboarding_completed: false, career: 'Derecho' }, 5)).toBe(false);
   });
 
   it('shows where one is on the way, and everything done once there is a credential and nothing under way', () => {
@@ -37,6 +75,14 @@ describe('what comes next for a company', () => {
     expect(companyStep(base)).toBe('quiet');
     expect(companyStep({ ...base, challenges: 0 })).toBe('first');
     expect(companyStep({ ...base, verified: false, challenges: 0 })).toBe('pending');
+  });
+  it('takes a challenge from the draft to the work', () => {
+    expect(companyStep({ ...base, verified: false, challenges: 1, drafts: 1 })).toBe('pendingDraft');
+    expect(companyStep({ ...base, challenges: 1, drafts: 1 })).toBe('draft');
+    expect(companyStep({ ...base, staffed: 1, drafts: 1 })).toBe('start');
+    // Whoever still waits for an answer goes before starting.
+    expect(companyStep({ ...base, staffed: 1, candidates: 1 })).toBe('candidates');
+    expect(companyStep({ ...base, finished: 1, drafts: 1 })).toBe('finish');
   });
   it('never asks a supervisor for what only a manager can do', () => {
     expect(companyStep({ ...base, canManage: false, candidates: 5, challenges: 0 })).toBe('supervisorQuiet');

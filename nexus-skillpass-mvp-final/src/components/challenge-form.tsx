@@ -76,12 +76,14 @@ function Select({ field, label, value, onChange, options, required, help, placeh
 /** Which step of the form holds each thing a published challenge needs. */
 const STEP_OF: Record<PublishRequirement, number> = { summary: 0, description: 0, industry: 0, deliverables: 1, competencies: 1, location: 2, start_date: 2, supervisor_id: 2, conditions: 2 };
 
-export function ChallengeForm({ organizationId, organizationVerified, organization, challenge, competencies: initialCompetencies, deliverables: initialDeliverables, catalog, supervisors, competenciesLocked = false }: {
+export function ChallengeForm({ organizationId, organizationVerified, organization, challenge, competencies: initialCompetencies, deliverables: initialDeliverables, catalog, supervisors, competenciesLocked = false, startAt = 0 }: {
   organizationId: string; organizationVerified: boolean; challenge?: Challenge; competencies?: Competency[]; deliverables?: Deliverable[];
   /** What a new challenge takes from the company, so that nobody types it again. */
   organization?: { industry?: string | null; location?: string | null };
   /** Applicants were scored against these competencies, so they no longer change (security review R-3). */
   competenciesLocked?: boolean;
+  /** Step to open first, for links that lead to one thing (the dates). */
+  startAt?: number;
   catalog: Competency[]; supervisors: { user_id: string; full_name: string; member_role: string }[];
 }) {
   const { t, locale } = useI18n();
@@ -110,7 +112,7 @@ export function ChallengeForm({ organizationId, organizationVerified, organizati
     (initialDeliverables ?? []).map((d) => ({ id: d.id, title: d.title, description: d.description, due_date: d.due_date ?? '' })),
   );
   const [template, setTemplate] = useState<string | null>(null);
-  const { step, setStep, go, next, top, onInvalidCapture } = useSteps();
+  const { step, setStep, go, next, top, onInvalidCapture } = useSteps(startAt);
   const set = (key: keyof Values) => (value: string) => setV((prev) => ({ ...prev, [key]: value }));
   // The end follows the start and the length until somebody chooses another one.
   const setSchedule = (change: Partial<Pick<Values, 'start_date' | 'duration_weeks'>>) => setV((prev) => {

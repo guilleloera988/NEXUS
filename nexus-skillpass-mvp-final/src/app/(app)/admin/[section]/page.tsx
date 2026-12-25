@@ -13,7 +13,7 @@ import { QuickForm } from '@/components/ui/quick-form';
 import { DOT, formatDate, formatDateTime, formatHours, formatNumber } from '@/lib/format';
 import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
-import type { Messages } from '@/lib/i18n';
+import type { Locale, Messages } from '@/lib/i18n';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
 
@@ -49,10 +49,12 @@ function filtersFor(section: Section, t: Messages): { value: string; label: stri
 }
 
 /** What a change did, in words: the names of the fields and, where a value is a state, its name too. */
-function changeText(before: Row | null, after: Row | null, t: Messages) {
+function changeText(before: Row | null, after: Row | null, t: Messages, locale: Locale, entity: string) {
   const names = t.dashboard.admin.changes as Record<string, string>;
-  const states: Record<string, string> = Object.assign({}, t.enums.evidenceKind, t.dashboard.admin.kinds, t.roles, t.enums.memberRole, t.status.challenge, t.status.task, t.status.application, t.status.evidence, t.status.assignment, t.status.outcome, t.status.organization);
-  const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : v === true ? t.common.yes : v === false ? t.common.no : typeof v === 'object' ? JSON.stringify(v) : states[String(v)] ?? String(v));
+  const states: Record<string, string> = Object.assign({}, t.enums.evidenceKind, t.dashboard.admin.kinds, t.roles, t.enums.memberRole, t.status.challenge, t.status.task, t.status.application, t.status.evidence, t.status.assignment, t.status.outcome, t.status.organization,
+    // «active» is the state of several things: each one says it in its own words.
+    entity === 'challenge' ? t.status.challenge : {}, t.enums.publicationPolicy, t.dashboard.admin.via);
+  const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : v === true ? t.common.yes : v === false ? t.common.no : Array.isArray(v) ? v.join(', ') || '—' : typeof v === 'object' ? JSON.stringify(v) : /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(String(v)) ? formatDate(locale, String(v)) : states[String(v)] ?? String(v));
   return Object.keys(after ?? {}).slice(0, 4).map((k) => `${names[k] ?? k}: ${before && k in before ? `${show(before[k])} → ` : ''}${show(after?.[k])}`).join(DOT);
 }
 
@@ -299,7 +301,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
               <td className={td}>{r.actor_name ?? 'SkillPass'}</td>
               <td className={td}><span title={r.action}>{auditLabel(t, r.action)}</span></td>
               <td className={td}>{r.subject_name ?? '—'}</td>
-              <td className={`${td} max-w-sm break-words text-[13px] text-ink-600`}>{changeText(r.before, r.after, t) || '—'}</td>
+              <td className={`${td} max-w-sm break-words text-[13px] text-ink-600`}>{changeText(r.before, r.after, t, locale, r.entity_type) || '—'}</td>
             </tr>
           ))}
         </Table>

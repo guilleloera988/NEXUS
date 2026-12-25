@@ -3,7 +3,8 @@ import { breakable, formatBytes, formatDate, formatHours, formatPeriod, formatRe
 
 describe('formatting', () => {
   it('formats calendar dates without timezone drift', () => {
-    expect(formatDate('es', '2026-01-01')).toBe('1 ene 2026');
+    // Whole: a short date is never split between two lines.
+    expect(formatDate('es', '2026-01-01')).toBe('1\u00a0ene\u00a02026');
     expect(formatDate('en', '2026-12-31', 'long')).toBe('December 31, 2026');
     expect(formatDate('es', 'no-date')).toBe('—');
     expect(formatDate('es', null)).toBe('—');
@@ -23,9 +24,10 @@ describe('formatting', () => {
     }
   });
   it('writes a period as one date when it starts and ends the same day', () => {
-    expect(formatPeriod('es', '2026-03-03', '2026-06-05')).toBe('3 mar 2026 – 5 jun 2026');
-    expect(formatPeriod('en', '2026-12-22', '2026-12-22')).toBe('Dec 22, 2026');
-    expect(formatPeriod('es', '2026-12-22', null)).toBe('22 dic 2026');
+    const whole = (date: string) => date.replace(/ /g, '\u00a0');
+    expect(formatPeriod('es', '2026-03-03', '2026-06-05')).toBe(`${whole('3 mar 2026')} – ${whole('5 jun 2026')}`);
+    expect(formatPeriod('en', '2026-12-22', '2026-12-22')).toBe(whole('Dec 22, 2026'));
+    expect(formatPeriod('es', '2026-12-22', null)).toBe(whole('22 dic 2026'));
   });
   it('formats fractional VATH hours', () => {
     expect(formatHours('es', 12.5)).toBe('12.5');

@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ArrowRight, Building2, Download } from 'lucide-react';
+import { ArrowRight, Building2, Download, FileSpreadsheet, ShieldCheck, Users } from 'lucide-react';
 import { ColumnChart, HBarChart, ParticipationBars } from '@/components/charts';
-import { Alert, Card, EmptyState, Figures, NextStep, PageHeader } from '@/components/ui/primitives';
+import { Card, EmptyState, Figures, HexIcon, NextStep, PageHeader } from '@/components/ui/primitives';
 import { UniversityRequestActions } from '@/components/university-membership';
 import { DOT, formatHours, formatNumber, formatRelative } from '@/lib/format';
 import { universityStep, type UniversityStep } from '@/lib/next-step';
@@ -40,15 +40,43 @@ export function attentionItems(a: NonNullable<UniversityPilot['attention']>, t: 
   ].filter((x) => x.n > 0);
 }
 
-export function UniversityDashboard({ data, pilot, requests, t, locale, guide }: { data: UniversityData; pilot: UniversityPilot | null; requests: UniversityRequests | null; t: Messages; locale: Locale; guide?: ReactNode }) {
+/** What the university gets here, for the days when it has nothing of its own to show yet. */
+function WhatComes({ t, demoHref }: { t: Messages; demoHref?: string | null }) {
+  const W = t.dashboard.university.preview;
+  const icons = [Users, ShieldCheck, FileSpreadsheet];
+  return (
+    <Card title={W.title} className="mt-6">
+      <ul className="grid gap-6 md:grid-cols-3">
+        {W.items.map((item, i) => {
+          const Icon = icons[i];
+          return (
+            <li key={item.title} className="flex gap-3.5 md:block">
+              <HexIcon tone="neutral" className="h-11"><Icon className="size-5" /></HexIcon>
+              <div className="min-w-0 md:mt-3"><p className="font-semibold leading-snug text-ink-950">{item.title}</p><p className="mt-1 text-[15px] text-ink-600">{item.text}</p></div>
+            </li>
+          );
+        })}
+      </ul>
+      {demoHref && <a href={demoHref} target="_blank" rel="noopener" className="link mt-5 inline-block">{W.demo}</a>}
+    </Card>
+  );
+}
+
+export function UniversityDashboard({ data, pilot, requests, t, locale, guide, demoHref }: {
+  data: UniversityData; pilot: UniversityPilot | null; requests: UniversityRequests | null; t: Messages; locale: Locale; guide?: ReactNode;
+  /** The public demo, when it lives on another site than this account. */
+  demoHref?: string | null;
+}) {
   const U = t.dashboard.university;
   if (!data.organization) return <><PageHeader title={t.nav.dashboard} /><EmptyState icon={<Building2 className="size-6" />} title={U.noOrg} /></>;
   if (data.pending || !data.stats) {
     return (
       <>
         <PageHeader title={data.organization.name} />
-        <Alert tone="warning" className="mb-5">{U.pending}</Alert>
-        {guide}
+        <NextStep label={U.next.label} title={U.next.pending.title} text={U.next.pending.text}
+          action={<Link href="/organization" transitionTypes={['navegar']} className="btn-primary btn-lg">{U.next.pending.action} <ArrowRight className="size-5" aria-hidden /></Link>} />
+        {guide && <div className="mt-6">{guide}</div>}
+        <WhatComes t={t} demoHref={demoHref} />
       </>
     );
   }
@@ -59,17 +87,18 @@ export function UniversityDashboard({ data, pilot, requests, t, locale, guide }:
   const asking = requests?.requests.length ?? 0;
   const step = universityStep({ students: Number(s.students), requests: asking, stalled: waitingFor('stalled'), waiting: waitingFor('validations_waiting') });
   const next = U.next[step];
+  const linked = Number(s.students) > 0;
   const hrefs: Record<UniversityStep, string> = { requests: '#solicitudes', invite: '/organization#join-link', stalled: '/pilot#estudiantes', waiting: '/pilot#estudiantes', quiet: '/organization#join-link' };
   // The next step already says one of them.
   const others = attention.filter((x) => x.key !== { stalled: 'stalled', waiting: 'validations_waiting' }[step as string]);
   const n = { requests: asking, invite: 0, stalled: waitingFor('stalled'), waiting: waitingFor('validations_waiting'), quiet: 0 }[step];
   return (
     <>
-      <PageHeader title={data.organization.name} actions={<a href="/api/university/students.csv" className="btn-outline"><Download className="size-4" aria-hidden /> {U.exportCsv}</a>} />
+      <PageHeader title={data.organization.name} actions={linked ? <a href="/api/university/students.csv" className="btn-outline"><Download className="size-4" aria-hidden /> {U.exportCsv}</a> : undefined} />
 
       <NextStep label={U.next.label} title={typeof next.title === 'string' ? next.title : plural(next.title, n)} text={next.text}
         action={<Link href={hrefs[step]} transitionTypes={step === 'requests' ? undefined : ['navegar']} className="btn-primary btn-lg">{next.action} <ArrowRight className="size-5" aria-hidden /></Link>} />
-      {guide && Number(s.students) === 0 && <div className="mt-6">{guide}</div>}
+      {guide && !linked && <div className="mt-6">{guide}</div>}
 
       {requests?.organization && (asking > 0 || (requests.refused ?? []).length > 0) && (
         <Card id="solicitudes" title={`${U.requestsTitle} (${asking})`} className="mt-6 scroll-mt-20">
@@ -115,12 +144,12 @@ export function UniversityDashboard({ data, pilot, requests, t, locale, guide }:
         </Card>
       )}
 
-      <Figures className="mt-6" items={[
+      {linked && <Figures className="mt-6" items={[
         { label: plural(t.nouns.students, s.students), value: formatNumber(locale, s.students), hint: fmt(U.participatingOf, { a: s.participating, b: s.students }), href: '/pilot#estudiantes' },
         { label: U.verifiedVath, value: formatHours(locale, s.verified_vath), accent: true },
         { label: plural(t.nouns.projects, s.completed_projects), value: formatNumber(locale, s.completed_projects) },
         { label: plural(t.nouns.companies, s.companies), value: formatNumber(locale, s.companies) },
-      ]} />
+      ]} />}
 
       {others.length > 0 && (
         <Card title={t.pilot.attentionTitle} className="mt-6" action={<Link href="/pilot#estudiantes" transitionTypes={['navegar']} className="trazo">{U.seeStudents}</Link>}>
@@ -132,6 +161,8 @@ export function UniversityDashboard({ data, pilot, requests, t, locale, guide }:
         </Card>
       )}
 
+      {/* Charts without a single project are four empty boxes. */}
+      {Number(s.participating) === 0 ? <WhatComes t={t} demoHref={demoHref} /> : <>
       <h2 className="mb-4 mt-12 text-2xl font-extrabold">{U.reports}</h2>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title={U.vathByCareer}>
@@ -183,6 +214,7 @@ export function UniversityDashboard({ data, pilot, requests, t, locale, guide }:
         </Card>
       )}
       <p className="mt-6 max-w-3xl text-[13px] text-ink-500">{U.disclaimer}</p>
+      </>}
     </>
   );
 }
