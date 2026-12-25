@@ -14,6 +14,9 @@ export function hoursFrom(start: string | null | undefined) {
 /** Whether nobody can log hours yet; `today` is the calendar day where the person is. */
 export const startsLater = (start: string | null | undefined, today: string) => today < (hoursFrom(start) ?? '');
 
+/** Whether a participation goes on: once its challenge finishes it is over, with or without a credential. */
+export const underWay = (a: { status: string; challenge_status: string }) => a.status === 'active' && !['completed', 'archived'].includes(a.challenge_status);
+
 /** One's own evidence that the supervisor sent back and that has no newer version yet. */
 export const toCorrect = (evidence: readonly Evidence[]) =>
   evidence.filter((e) => e.is_mine && e.status === 'reviewed' && !evidence.some((x) => x.previous_id === e.id));

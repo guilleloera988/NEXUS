@@ -83,6 +83,21 @@ El rediseño había dejado el dorado liso. Por petición del responsable de prod
 
 Al publicar apareció un fallo que en local no se podía ver: las imágenes de cada credencial, página, reto e invitación respondían 500, porque una función publicada sólo lleva los archivos que su compilación anotó y faltaban las tipografías y el emblema. Corregido el mismo día (`36b4a15`); `e2e/shared-links.spec.ts` revisa ahora lo que lleva cada una.
 
+## Cierre con resultado (25 dic 2026)
+
+**Listo, sin publicar** (falta el visto bueno). Es la primera innovación de la propuesta de negocio: al terminar un reto, la empresa dice en tres toques si le sirvió, si contrataría a alguien del equipo y si haría otro. De ahí salen los casos para vender el siguiente. Cómo funciona y quién lee qué: [UX-FLOWS](UX-FLOWS.md#empresa).
+
+Al construirlo aparecieron cuatro fallas anteriores, ya corregidas:
+
+| Qué pasaba | Ahora |
+|---|---|
+| «Terminar el reto» cerraba con un toque, sin preguntar y sin vuelta atrás. A quien no tenía su credencial ya no se le podía emitir. | Pregunta antes y dice quién falta. |
+| Un estudiante leía «Envía tus avances» de un reto ya terminado, y al enviarlos recibía un error. | Su inicio pasa a lo que sigue, y el reto le explica que terminó y con quién hablar. |
+| Su universidad lo veía detenido («sin horas nuevas en 14 días») para siempre. | Cuenta como quien ya terminó un reto. |
+| «Mi SkillPass» decía que la credencial salía cuando la empresa cerraba el reto. | Dice lo que pasa: la emite el supervisor al revisar la última entrega. |
+
+Para publicarlo hace falta, además del despliegue: aplicar `20261225000002_challenge_outcome.sql` y, en la demo, la función de reinicio con los datos nuevos (`node scripts/demo-restart.mjs`), en la misma transacción: sin ella el reinicio de la demo fallaría.
+
 ## Rediseño de diciembre de 2026
 
 **Publicado el 24 dic** en producción y en la demo. A petición del responsable de producto: revisar todo el sitio (flujo, diseño, transiciones, textos, simetría y congruencia), acercarlo al sitio de AINDEV y hacerlo más simple para estudiantes, empresas y universidades. Cómo quedó cada pantalla: [UX-FLOWS](UX-FLOWS.md).

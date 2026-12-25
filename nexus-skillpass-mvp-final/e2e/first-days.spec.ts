@@ -242,7 +242,33 @@ test('from being accepted to a credential, through a change the supervisor asks 
   await student.goto('/dashboard');
   await expect(nextStep(student, 'Tu siguiente paso')).toContainText('Publica tu SkillPass');
   await company.goto('/dashboard');
-  await expect(nextStep(company)).toContainText('Todos terminaron: cierra el reto');
+  await expect(nextStep(company)).toContainText('Ya todos tienen su credencial');
+
+  // Finished without answering, its home asks later how it went, until somebody says so.
+  await nextStep(company).getByRole('link', { name: 'Terminar el reto' }).click();
+  const finish = company.getByRole('dialog', { name: 'Terminar el reto' });
+  await expect(finish.getByText('aún no tiene su credencial')).toHaveCount(0);
+  await finish.getByRole('button', { name: 'Terminar el reto' }).click();
+  await expect(company.getByText('Reto terminado.')).toBeVisible();
+  await company.goto('/dashboard');
+  await expect(nextStep(company)).toContainText('¿Cómo te fue con «Mejora de un proceso que se atora»?');
+  await nextStep(company).getByRole('link', { name: 'Contar cómo me fue' }).click();
+  const told = company.locator('#resultado');
+  await told.getByRole('group', { name: '¿Te sirvió el resultado?' }).getByText('Sí', { exact: true }).click();
+  await told.getByLabel('¿Qué cambió en tu empresa?').fill('Ya sabemos en qué paso se pierde el tiempo.');
+  await told.getByLabel(/AINDEV puede citar/).check();
+  await told.getByRole('button', { name: 'Enviar respuesta' }).click();
+  await expect(company.getByText('Gracias por contarnos cómo te fue.')).toBeVisible();
+  await company.goto('/dashboard');
+  await expect(nextStep(company)).toContainText('Todo al día');
+
+  await student.goto(`/workspace/${challenge}`);
+  await expect(student.getByText('«Ya sabemos en qué paso se pierde el tiempo.»')).toBeVisible();
+  const aindev = await signIn(browser, EMAIL.aindev, { factor: true });
+  await aindev.goto('/notifications');
+  await expect(aindev.getByText(/contó cómo le fue con «Mejora de un proceso que se atora»/)).toBeVisible();
+  await aindev.goto('/admin/outcomes');
+  await expect(aindev.getByRole('article')).toContainText('«Ya sabemos en qué paso se pierde el tiempo.»');
 
   // Shared, it says whose it is and what they did.
   const [{ code }] = await sql('select code from public.credentials');

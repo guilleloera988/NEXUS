@@ -51,7 +51,7 @@ function filtersFor(section: Section, t: Messages): { value: string; label: stri
 /** What a change did, in words: the names of the fields and, where a value is a state, its name too. */
 function changeText(before: Row | null, after: Row | null, t: Messages, locale: Locale, entity: string) {
   const names = t.dashboard.admin.changes as Record<string, string>;
-  const states: Record<string, string> = Object.assign({}, t.enums.evidenceKind, t.dashboard.admin.kinds, t.roles, t.enums.memberRole, t.status.challenge, t.status.task, t.status.application, t.status.evidence, t.status.assignment, t.status.outcome, t.status.organization,
+  const states: Record<string, string> = Object.assign({}, t.outcome.scale, t.outcome.usefulOptions, t.enums.evidenceKind, t.dashboard.admin.kinds, t.roles, t.enums.memberRole, t.status.challenge, t.status.task, t.status.application, t.status.evidence, t.status.assignment, t.status.outcome, t.status.organization,
     // «active» is the state of several things: each one says it in its own words.
     entity === 'challenge' ? t.status.challenge : {}, t.enums.publicationPolicy, t.dashboard.admin.via);
   const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : v === true ? t.common.yes : v === false ? t.common.no : Array.isArray(v) ? v.join(', ') || '—' : typeof v === 'object' ? JSON.stringify(v) : /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(String(v)) ? formatDate(locale, String(v)) : states[String(v)] ?? String(v));

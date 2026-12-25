@@ -23,7 +23,7 @@ Guion para presentar SkillPass a universidades, empresas, evaluadores e inversio
 | Laura Ríos | Empresa (Nova Manufacturing, verificada) | Crear un reto desde un ejemplo, elegir candidatos, talento verificado. |
 | Carlos Méndez | Supervisor (Nova Manufacturing) | Revisar un avance en una pantalla y emitir la credencial. |
 | Dra. Elena Vázquez | Universidad (Demo University) | A quién dar seguimiento, el avance del grupo y la descarga para Excel. |
-| Equipo AINDEV (DEMO) | Admin | Verificar organizaciones, credenciales, bitácora. |
+| Equipo AINDEV (DEMO) | Admin | Verificar organizaciones, resultados de los retos, credenciales, bitácora. |
 
 Credencial precargada para verificación: **`SKP-2026-4A7C-91D2`**.
 
@@ -46,6 +46,7 @@ La guía es una franja bajo la barra dorada: no tapa la pantalla y dice qué hac
 - **Universidad (5 min):** `/?soy=universidad`, pasos 1, 5, 6 y 7, y privacidad (la universidad no ve evidencias ni registros de horas uno por uno).
 - **Empresa (5 min):** `/?soy=empresa`. Como Laura, «Crear reto», elige un ejemplo y recorre los tres pasos: queda completo para publicarse. Muestra la alerta de trabajo justo con «Sin compensación» y más de 60 horas. El borrador *Documentación de eventos kaizen* enseña lo contrario: «Para publicarlo falta:» dice qué le falta. Después, los candidatos con su compatibilidad explicada, Talento verificado y, como Carlos, una validación.
 - **Inversionistas (3 min):** el problema en la portada (56 % de los jóvenes dice que lo que más le falta es experiencia; 20 % de las empresas contrataría sin ella) → pasos 3, 4 y 6 → 7.
+- **Vender el siguiente reto:** como Laura, en un reto en curso, «Terminar el reto» avisa quién no tiene credencial y pregunta cómo le fue. Como admin, `/admin/outcomes` («Resultados») muestra cada respuesta como un caso listo para copiar.
 - **Evaluación técnica:** como admin, `/admin/audit` (bitácora inmutable) y `/admin/credentials` (revocar con motivo y ver el efecto en `/verify/<código>`); una cuenta de otra organización no puede abrir validaciones ajenas; la credencial se descarga como Open Badge 3.0 firmado.
 
 ## Mensajes clave (y lo que **no** se dice)

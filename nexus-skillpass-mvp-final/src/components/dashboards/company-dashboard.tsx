@@ -17,7 +17,8 @@ export interface CompanyDashboardData {
   observed_talent: { code: string; issued_at: string; student_id: string; full_name: string; career: string; verified_hours: number; challenge_title: string; competencies: number }[];
 }
 
-export function CompanyDashboard({ data, t, locale, guide }: { data: CompanyDashboardData; t: Messages; locale: Locale; guide?: ReactNode }) {
+/** `untold`: challenges that just finished and nobody has said how they went. */
+export function CompanyDashboard({ data, untold = [], t, locale, guide }: { data: CompanyDashboardData; untold?: { id: string; title: string }[]; t: Messages; locale: Locale; guide?: ReactNode }) {
   const C = t.dashboard.company;
   if (!data.organization) {
     return (
@@ -37,16 +38,17 @@ export function CompanyDashboard({ data, t, locale, guide }: { data: CompanyDash
   // Everybody accepted has their credential and the challenge is still open (the list tells the last six).
   const finished = data.challenges.find((c) => ['active', 'under_review'].includes(c.status) && c.participants > 0 && data.observed_talent.filter((x) => x.challenge_title === c.title).length >= c.participants);
   const step = companyStep({ verified: org.verification_status === 'verified', canManage: data.can_manage, validations: data.stats.pending_validations, candidates: data.stats.pending_applications,
-    challenges: data.stats.challenges, staffed: staffed ? 1 : 0, finished: finished ? 1 : 0, drafts: draft ? 1 : 0 });
+    challenges: data.stats.challenges, staffed: staffed ? 1 : 0, finished: finished ? 1 : 0, untold: untold.length, drafts: draft ? 1 : 0 });
   const next = C.next[step];
   const beside = waiting.length + candidates.length + data.observed_talent.length > 0;
   const hrefs: Partial<Record<CompanyStep, string>> = {
     review: waiting.length === 1 ? `/validations/${waiting[0].id}` : '/validations',
     candidates: candidates[0] ? `/challenges/${candidates[0].challenge_id}?tab=candidates` : '/challenges?scope=mine',
-    start: `/challenges/${staffed?.id}`, finish: `/challenges/${finished?.id}`, draft: `/challenges/${draft?.id}`, pendingDraft: `/challenges/${draft?.id}`,
+    start: `/challenges/${staffed?.id}`, finish: `/challenges/${finished?.id}?finish=1`, tell: `/challenges/${untold[0]?.id}#resultado`, draft: `/challenges/${draft?.id}`, pendingDraft: `/challenges/${draft?.id}`,
     first: '/challenges/new', quiet: '/challenges/new', pending: '/challenges/new',
   };
   const href = hrefs[step];
+  const challenge = (step === 'start' ? staffed : step === 'finish' ? finished : step === 'tell' ? untold[0] : draft)?.title ?? '';
   const person = step === 'review' ? waiting[0]?.student_name : candidates[0]?.student_name;
   const several = (step === 'review' ? data.stats.pending_validations : data.stats.pending_applications) > 1;
   return (
@@ -54,8 +56,8 @@ export function CompanyDashboard({ data, t, locale, guide }: { data: CompanyDash
       <PageHeader title={org.name}
         actions={data.can_manage && !['first', 'quiet', 'pending'].includes(step) ? <Link href="/challenges/new" transitionTypes={['navegar']} className="btn-outline"><Plus className="size-4" aria-hidden /> {C.createChallenge}</Link> : undefined} />
 
-      <NextStep label={C.next.label} title={fmt(several && 'many' in next ? next.many : next.title, { name: person ?? '', n: step === 'review' ? data.stats.pending_validations : data.stats.pending_applications })}
-        text={fmt(next.text, { challenge: (step === 'start' ? staffed : step === 'finish' ? finished : draft)?.title ?? '', n: staffed?.participants ?? 0, max: staffed?.max_participants ?? 0 })}
+      <NextStep label={C.next.label} title={fmt(several && 'many' in next ? next.many : next.title, { name: person ?? '', challenge, n: step === 'review' ? data.stats.pending_validations : data.stats.pending_applications })}
+        text={fmt(next.text, { challenge, n: staffed?.participants ?? 0, max: staffed?.max_participants ?? 0 })}
         action={href && 'action' in next ? <Link href={href} transitionTypes={['navegar']} className="btn-primary btn-lg">{next.action} <ArrowRight className="size-5" aria-hidden /></Link> : undefined} />
       {guide && !published && <div className="mt-6">{guide}</div>}
 

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, BadgeCheck, Pencil, Users } from 'lucide-react';
+import { FinishChallenge, OutcomeCard } from '@/components/challenge-outcome';
 import { ApplyPanel, CandidateCard, EndAssignmentDialog, MatchBreakdown, StatusControl, WithdrawButton } from '@/components/challenge-panels';
 import { ChallengeCompetencies, ChallengeDeliverables, ChallengeTerms, ChallengeTexts, FactList, challengeFacts } from '@/components/challenge-sections';
 import { CopyButton, WhatsAppLink } from '@/components/ui/interactive';
@@ -14,7 +15,7 @@ import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
 import { publicUrl } from '@/lib/server/urls';
-import type { ChallengeDetail } from '@/lib/types';
+import type { ChallengeDetail, ChallengeOutcome } from '@/lib/types';
 
 export async function generateMetadata({ params }: PageProps<'/challenges/[id]'>): Promise<Metadata> {
   const { id } = await params;
@@ -27,7 +28,11 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const me = await requireMe();
-  const data = await read<ChallengeDetail | null>('sp_challenge', { id });
+  const [data, outcome] = await Promise.all([
+    read<ChallengeDetail | null>('sp_challenge', { id }),
+    // What closing it means and how it went. Databases without migration 20261225000002 know nothing of it.
+    ['company', 'supervisor', 'admin'].includes(me.profile.role) ? read<ChallengeOutcome | null>('sp_challenge_outcome', { challenge_id: id }).catch(() => null) : null,
+  ]);
   if (!data) notFound();
   const { t, locale } = await getMessages();
   const D = t.challenges.detail;
@@ -92,10 +97,15 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
           </div>
 
           <div className="space-y-5 lg:sticky lg:top-6">
+            {outcome?.can_answer && <OutcomeCard challengeId={c.id} outcome={outcome} team={data.participants.map((p) => ({ id: p.student_id, name: p.full_name }))} canCreate={data.can_manage} />}
             {data.can_manage && (
               <Card title={t.challenges.lifecycle}>
                 {publishError && c.status === 'draft' && <Alert tone="danger" className="mb-3">{t.challenges.publishRefused} {publishError}</Alert>}
                 <StatusControl challengeId={c.id} status={c.status}
+                  finish={['active', 'under_review'].includes(c.status) ? (
+                    <FinishChallenge challengeId={c.id} outcome={outcome} startOpen={sp.finish === '1'}
+                      className={`w-full ${outcome && outcome.team > 0 && outcome.without_credential.length === 0 ? 'btn-primary' : 'btn-outline'}`} />
+                  ) : undefined}
                   later={startsLater(c.start_date, mexicoToday()) ? { date: formatDate(locale, c.start_date), from: formatDate(locale, hoursFrom(c.start_date)) } : undefined}
                   missing={missingForPublish(c, { competencies: data.competencies.length, deliverables: data.deliverables.length })} />
               </Card>

@@ -231,6 +231,28 @@ export interface ChallengeDetail {
   org_members: { user_id: string; full_name: string; member_role: string; headline: string }[];
 }
 
+export type OutcomeScale = 'yes' | 'maybe' | 'no';
+export interface OutcomeAnswer {
+  useful: 'yes' | 'partly' | 'no'; would_hire: OutcomeScale | null; would_repeat: OutcomeScale | null; change_note: string; quotable: boolean;
+}
+/** What a company needs to finish a challenge and what it said about it (sp_challenge_outcome; AINDEV reads it too). */
+export interface ChallengeOutcome {
+  /** Whether whoever asks answers for the company: AINDEV reads and never answers. */
+  company: boolean;
+  closed: boolean; team: number; can_answer: boolean; pending_validations: number; without_credential: string[]; quote_allowed: boolean;
+  answer: (OutcomeAnswer & { answered_at: string; updated_at: string; answered_by: string | null }) | null;
+}
+/** What reaches who took part: only that it was useful. */
+export interface GoodOutcome { useful: true; quote: string | null }
+export interface AdminOutcomes {
+  summary: Record<'finished' | 'answered' | 'useful' | 'partly' | 'hire' | 'hire_maybe' | 'repeat' | 'repeat_maybe' | 'quotable', number>;
+  items: (OutcomeAnswer & {
+    challenge_id: string; title: string; organization: string; industry: string; confidentiality: string; is_demo: boolean; team: number; verified_hours: number; credentials: number;
+    answered_by: string | null; answered_by_role: string | null; answered_at: string; corrected_at: string;
+  })[];
+  waiting: { challenge_id: string; title: string; organization: string; is_demo: boolean; closed_at: string }[];
+}
+
 export interface Task {
   id: string;
   challenge_id: string;

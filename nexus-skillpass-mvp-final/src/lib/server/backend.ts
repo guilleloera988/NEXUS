@@ -15,11 +15,11 @@ import { supabaseServer } from './supabase';
 const READ_RPCS = [
   'sp_me', 'sp_lookups', 'sp_org_overview', 'sp_student_dashboard', 'sp_challenges', 'sp_challenge', 'sp_workspace',
   'sp_validation_queue', 'sp_validation', 'sp_skillpass_me', 'sp_talent_profile', 'sp_talent', 'sp_company_dashboard',
-  'sp_university_dashboard', 'sp_university_requests', 'sp_university_join_link', 'sp_my_university', 'sp_mfa_status', 'sp_legal_status', 'sp_email_settings', 'sp_my_invitations', 'sp_export_my_data', 'sp_account_deletion_preview', 'sp_my_hour_certificates', 'sp_university_pilot', 'sp_admin_overview', 'sp_admin_app_errors', 'sp_admin_list', 'sp_notifications', 'sp_evidence_file',
+  'sp_university_dashboard', 'sp_university_requests', 'sp_university_join_link', 'sp_my_university', 'sp_mfa_status', 'sp_legal_status', 'sp_email_settings', 'sp_my_invitations', 'sp_export_my_data', 'sp_account_deletion_preview', 'sp_my_hour_certificates', 'sp_university_pilot', 'sp_admin_overview', 'sp_admin_app_errors', 'sp_admin_outcomes', 'sp_challenge_outcome', 'sp_outcomes_pending', 'sp_admin_list', 'sp_notifications', 'sp_evidence_file',
 ] as const;
 const WRITE_RPCS = [
   'sp_decide_university_request', 'sp_set_university_domains', 'sp_set_university_join_link', 'sp_join_university', 'sp_log_blocked_upload', 'sp_accept_legal', 'sp_set_email_settings', 'sp_respond_invitation', 'sp_leave_organization', 'sp_delete_my_account', 'sp_issue_hour_certificate', 'sp_set_university_hours_goal', 'sp_complete_onboarding', 'sp_update_profile', 'sp_update_privacy', 'sp_update_organization',
-  'sp_invite_member', 'sp_revoke_invitation', 'sp_remove_member', 'sp_set_member_role', 'sp_save_challenge', 'sp_set_challenge_status', 'sp_apply',
+  'sp_invite_member', 'sp_revoke_invitation', 'sp_remove_member', 'sp_set_member_role', 'sp_save_challenge', 'sp_set_challenge_status', 'sp_save_challenge_outcome', 'sp_apply',
   'sp_withdraw_application', 'sp_decide_application', 'sp_end_assignment', 'sp_invite_to_challenge', 'sp_save_task',
   'sp_set_task_status', 'sp_delete_task', 'sp_add_evidence', 'sp_update_evidence', 'sp_delete_evidence',
   'sp_set_evidence_visibility', 'sp_save_vath', 'sp_delete_vath', 'sp_submit_for_validation', 'sp_complete_validation',

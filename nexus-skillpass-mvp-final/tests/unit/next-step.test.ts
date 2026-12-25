@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hoursFrom, startsLater, toCorrect } from '@/lib/progress';
+import { hoursFrom, startsLater, toCorrect, underWay } from '@/lib/progress';
 import type { Evidence } from '@/lib/types';
 import { companyStep, profileReady, studentRoute, studentStep, universityStep, type StudentSituation } from '@/lib/next-step';
 
@@ -67,6 +67,14 @@ describe("what comes next for a student", () => {
   });
 });
 
+describe('a participation', () => {
+  it('is over once its challenge finishes, with or without a credential', () => {
+    for (const challenge_status of ['published', 'recruiting', 'active', 'under_review']) expect(underWay({ status: 'active', challenge_status })).toBe(true);
+    for (const challenge_status of ['completed', 'archived']) expect(underWay({ status: 'active', challenge_status })).toBe(false);
+    expect(underWay({ status: 'completed', challenge_status: 'active' })).toBe(false);
+  });
+});
+
 describe('what comes next for a company', () => {
   const base = { verified: true, canManage: true, validations: 0, candidates: 0, challenges: 3 };
   it('puts first the students who wait for an answer', () => {
@@ -82,11 +90,14 @@ describe('what comes next for a company', () => {
     expect(companyStep({ ...base, staffed: 1, drafts: 1 })).toBe('start');
     // Whoever still waits for an answer goes before starting.
     expect(companyStep({ ...base, staffed: 1, candidates: 1 })).toBe('candidates');
-    expect(companyStep({ ...base, finished: 1, drafts: 1 })).toBe('finish');
+    expect(companyStep({ ...base, finished: 1, untold: 1, drafts: 1 })).toBe('finish');
+    expect(companyStep({ ...base, untold: 1, drafts: 1 })).toBe('tell');
   });
   it('never asks a supervisor for what only a manager can do', () => {
     expect(companyStep({ ...base, canManage: false, candidates: 5, challenges: 0 })).toBe('supervisorQuiet');
     expect(companyStep({ ...base, canManage: false, validations: 1 })).toBe('review');
+    // Except how it went, which they know better than anybody.
+    expect(companyStep({ ...base, canManage: false, untold: 1 })).toBe('tell');
   });
 });
 

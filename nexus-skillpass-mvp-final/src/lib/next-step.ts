@@ -36,17 +36,18 @@ export function studentRoute({ progress, activeChallenges }: Pick<StudentSituati
   return [0, 1, 2, 3].map((i) => (i < reached ? 'done' : i === reached ? 'now' : 'next'));
 }
 
-export type CompanyStep = 'pending' | 'pendingDraft' | 'review' | 'candidates' | 'start' | 'finish' | 'draft' | 'first' | 'quiet' | 'supervisorQuiet';
-/** `staffed`: open calls that already have somebody accepted; `finished`: under way with a credential for everybody; `drafts`: written and not published. */
-export function companyStep({ verified, canManage, validations, candidates, challenges, staffed = 0, finished = 0, drafts = 0 }: {
-  verified: boolean; canManage: boolean; validations: number; candidates: number; challenges: number; staffed?: number; finished?: number; drafts?: number;
+export type CompanyStep = 'pending' | 'pendingDraft' | 'review' | 'candidates' | 'start' | 'finish' | 'tell' | 'draft' | 'first' | 'quiet' | 'supervisorQuiet';
+/** `staffed`: open calls that already have somebody accepted; `finished`: under way with a credential for everybody; `untold`: just finished, and nobody has said how it went; `drafts`: written and not published. */
+export function companyStep({ verified, canManage, validations, candidates, challenges, staffed = 0, finished = 0, untold = 0, drafts = 0 }: {
+  verified: boolean; canManage: boolean; validations: number; candidates: number; challenges: number; staffed?: number; finished?: number; untold?: number; drafts?: number;
 }): CompanyStep {
   if (validations > 0) return 'review';
-  if (!canManage) return 'supervisorQuiet';
+  if (!canManage) return untold > 0 ? 'tell' : 'supervisorQuiet';
   if (!verified) return drafts > 0 ? 'pendingDraft' : 'pending';
   if (candidates > 0) return 'candidates';
   if (staffed > 0) return 'start';
   if (finished > 0) return 'finish';
+  if (untold > 0) return 'tell';
   if (drafts > 0) return 'draft';
   return challenges === 0 ? 'first' : 'quiet';
 }

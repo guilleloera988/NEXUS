@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { BadgeCheck, ChevronDown, Circle, CircleDot, Send } from 'lucide-react';
 import { applyToChallenge, decideApplication, endAssignment, setChallengeStatus, withdrawApplication } from '@/actions/challenges';
 import { CHALLENGE_TRANSITIONS } from '@/lib/constants';
@@ -86,14 +86,16 @@ export function PublishChecklist({ missing, title, id }: { missing: readonly Pub
   );
 }
 
-export function StatusControl({ challengeId, status, missing = [], later }: {
+export function StatusControl({ challengeId, status, missing = [], later, finish }: {
   challengeId: string; status: ChallengeStatus; missing?: readonly PublishRequirement[];
   /** The dates of a challenge planned for later, already written: nobody can log hours before `from`. */
   later?: { date: string; from: string };
+  /** The way to finish it, which asks before: it takes the place of the plain button. */
+  finish?: ReactNode;
 }) {
   const { t } = useI18n();
   const checklistId = useId();
-  const options = CHALLENGE_TRANSITIONS[status];
+  const options = CHALLENGE_TRANSITIONS[status].filter((next) => !(finish && next === 'completed'));
   // Opening a challenge (draft -> published, any move into recruiting) needs every publish item; the
   // database enforces the same rule (sp_set_challenge_status).
   const blocked = (next: ChallengeStatus) => missing.length > 0 && opensChallenge(status, next);
@@ -107,8 +109,9 @@ export function StatusControl({ challengeId, status, missing = [], later }: {
       {anyBlocked && (
         <PublishChecklist id={checklistId} missing={missing} title={status === 'draft' ? t.challenges.publishMissing : t.challenges.openMissing} />
       )}
+      {finish && <div className="mt-3">{finish}</div>}
       {options.length > 0 && (
-        <ActionForm action={setChallengeStatus} className="mt-3" notice={t.common.saved}>
+        <ActionForm action={setChallengeStatus} className={finish ? 'mt-2' : 'mt-3'} notice={t.common.saved}>
           <input type="hidden" name="challenge_id" value={challengeId} />
           <div className="flex flex-col gap-2">
             {options.map((next) => (

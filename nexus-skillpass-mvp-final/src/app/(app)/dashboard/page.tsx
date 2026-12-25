@@ -12,6 +12,7 @@ import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
 import { publicDemoUrl } from '@/lib/server/env';
+import { underWay } from '@/lib/progress';
 import { getMfaState } from '@/lib/server/mfa';
 import type { AppErrorLog, MyUniversity, PendingInvitation, SkillPassMe, UniversityPilot, Workspace } from '@/lib/types';
 
@@ -38,7 +39,7 @@ export default async function DashboardPage() {
   switch (me.profile.role) {
     case 'student': {
       const [data, skillpass] = await Promise.all([read<StudentDashboardData>('sp_student_dashboard'), read<SkillPassMe>('sp_skillpass_me')]);
-      const active = data.assignments.filter((a) => a.status === 'active');
+      const active = data.assignments.filter(underWay);
       // What the dashboard's own data does not say about the work under way: when it begins and what was sent back.
       const work = (await Promise.all(active.slice(0, 3).map((a) => read<Workspace | null>('sp_workspace', { challenge_id: a.challenge_id }).catch(() => null)))).filter((w) => w?.challenge && !w.forbidden) as Workspace[];
       return <StudentDashboard me={me} t={t} locale={locale} data={data} skillpass={skillpass} work={work}
@@ -47,13 +48,17 @@ export default async function DashboardPage() {
     }
     case 'company':
     case 'supervisor': {
-      const data = await read<CompanyDashboardData>('sp_company_dashboard');
+      const [data, untold] = await Promise.all([
+        read<CompanyDashboardData>('sp_company_dashboard'),
+        // Databases without migration 20261225000002 keep no outcomes to ask for.
+        read<{ id: string; title: string }[]>('sp_outcomes_pending').catch(() => []),
+      ]);
       const starting = guided && Boolean(data.organization) && !data.challenges.some((c) => c.status !== 'draft');
       const team = starting && role === 'company' ? await read<{ members: unknown[]; invitations: unknown[] } | null>('sp_org_overview').catch(() => null) : null;
       const done = role === 'company'
         ? [true, (team?.members.length ?? 0) > 1 || (team?.invitations.length ?? 0) > 0, (data.challenges ?? []).length > 0]
         : [true, starting && Boolean((await getMfaState()).factorId)];
-      return <>{pending}<CompanyDashboard t={t} locale={locale} data={data} guide={starting ? guide(done) : null} /></>;
+      return <>{pending}<CompanyDashboard t={t} locale={locale} data={data} untold={untold} guide={starting ? guide(done) : null} /></>;
     }
     case 'university':
       return <>{pending}<UniversityDashboard t={t} locale={locale} data={await read<UniversityData>('sp_university_dashboard')} guide={guide([true])}

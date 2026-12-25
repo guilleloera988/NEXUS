@@ -7,7 +7,7 @@ type Row = Record<string, unknown>;
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 let db: TestDb;
-const APP_TABLES = 35;
+const APP_TABLES = 36;
 
 const challengeInput = (overrides: Json = {}) => ({
   organization_id: ORGS.nova,
@@ -2770,5 +2770,136 @@ describe('the public page of a challenge (deep review, December 2026)', () => {
     await db.query("update public.challenges set status = 'archived' where id = $1", [id]);
     expect(await page(id)).toBeNull();
     expect(await page('00000000-0000-4000-8000-000000000000')).toBeNull();
+  });
+});
+
+describe('how a challenge turned out (December 2026)', () => {
+  const ask = (actor: string, id: string) => rpc<Json | null>(db, actor, 'sp_challenge_outcome', { challenge_id: id });
+  const answer = (actor: string, id: string, input: Json = {}) => rpc<Json>(db, actor, 'sp_save_challenge_outcome', { challenge_id: id, useful: 'yes', ...input });
+  const notices = async (kind: string, user: string) => (await db.query<Row>('select params, link from public.notifications where kind = $1 and user_id = $2 order by created_at', [kind, user])).rows;
+  const setStatus = (id: string, status: string) => rpc<Json>(db, USERS.laura, 'sp_set_challenge_status', { challenge_id: id, status });
+  let id: string;
+
+  /** An open challenge of Nova with Jorge in the team. */
+  async function challengeWithTeam(title: string) {
+    const created = (await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title }))).id as string;
+    await setStatus(created, 'recruiting');
+    await rpc(db, USERS.jorge, 'sp_apply', { challenge_id: created, motivation: 'Quiero participar en este reto de prueba.' });
+    const application = (await db.query<Row>('select id from public.applications where challenge_id = $1', [created])).rows[0].id;
+    await rpc(db, USERS.laura, 'sp_decide_application', { application_id: application, decision: 'accept' });
+    await setStatus(created, 'active');
+    return created;
+  }
+
+  beforeAll(async () => { id = await challengeWithTeam('Reto que se cierra'); });
+
+  it('before closing, the company sees who would be left without a credential', async () => {
+    expect(await ask(USERS.laura, id)).toEqual({ company: true, closed: false, team: 1, can_answer: false, pending_validations: 0, without_credential: ['Jorge Lozano'], quote_allowed: true, answer: null });
+    // Its supervisor too; a student, another company and a university, nothing.
+    expect((await ask(USERS.carlos, id))!.team).toBe(1);
+    for (const other of [USERS.jorge, USERS.maria, USERS.elena]) expect(await ask(other, id)).toBeNull();
+    await expectError(answer(USERS.laura, id), /challenge_still_open/);
+  });
+
+  it('once it finishes it is over for who got no credential: not on the way to one, nor somebody who stopped', async () => {
+    const other = await challengeWithTeam('Reto sin credencial');
+    const board = async () => (await rpc<Json>(db, USERS.elena, 'sp_university_pilot')).students.find((x: Json) => x.id === USERS.jorge);
+    const onTheWay = async () => (await rpc<Json>(db, USERS.jorge, 'sp_skillpass_me')).in_progress.map((x: Json) => x.challenge_id);
+    expect(await onTheWay()).toEqual(expect.arrayContaining([id, other]));
+    expect(await board()).toMatchObject({ status: 'active', stalled: true });
+    await setStatus(other, 'completed');
+    expect(await onTheWay()).toEqual([id]);
+    await setStatus(id, 'under_review');
+    expect((await board()).stalled).toBe(true); // the one that goes on
+    await db.query("update public.challenges set status = 'completed' where id = $1", [id]);
+    expect(await onTheWay()).toEqual([]);
+    expect(await board()).toMatchObject({ status: 'completed', stalled: false });
+    await db.query("update public.challenges set status = 'active' where id = $1", [id]);
+    await db.query("update public.challenges set status = 'archived' where id = $1", [other]);
+  });
+
+  it('is answered by the company that closed it, and by nobody else', async () => {
+    await setStatus(id, 'completed');
+    expect((await rpc<Json[]>(db, USERS.laura, 'sp_outcomes_pending')).map((c) => c.id)).toEqual([id]);
+    expect((await rpc<Json[]>(db, USERS.carlos, 'sp_outcomes_pending')).map((c) => c.id)).toEqual([id]);
+    for (const other of [USERS.maria, USERS.elena, USERS.admin]) {
+      expect(await rpc(db, other, 'sp_outcomes_pending')).toEqual([]);
+      await expectError(answer(other, id), /forbidden/);
+    }
+    await expectError(rpc(db, null, 'sp_save_challenge_outcome', { challenge_id: id, useful: 'yes' }), /permission denied/);
+    await expectError(answer(USERS.laura, id, { useful: 'maybe' }), /invalid_field:useful|invalid_field/);
+    await expectError(answer(USERS.laura, id, { would_hire: 'yes, all of them' }), /invalid_field/);
+    await expectError(answer(USERS.laura, id, { change_note: 'x'.repeat(401) }), /invalid_field/);
+    // The table itself answers nobody.
+    for (const user of [USERS.laura, USERS.admin, USERS.jorge]) await expectError(sql(db, user, 'select * from public.challenge_outcomes'), /permission denied/);
+  });
+
+  it('one tap is enough, and only a yes reaches who took part, once', async () => {
+    const admins = (await notices('challenge_outcome_received', USERS.admin)).length;
+    expect(await answer(USERS.laura, id, { useful: 'partly' })).toEqual({ challenge_id: id, first: true });
+    expect((await ask(USERS.laura, id))!.answer).toMatchObject({ useful: 'partly', would_hire: null, would_repeat: null, change_note: '', quotable: false, answered_by: 'Laura Ríos' });
+    expect(await rpc(db, USERS.laura, 'sp_outcomes_pending')).toEqual([]);
+    expect(await notices('challenge_outcome_received', USERS.admin)).toHaveLength(admins + 1);
+    expect(await notices('challenge_outcome', USERS.jorge)).toEqual([]);
+    expect(await ask(USERS.jorge, id)).toBeNull();
+
+    // Its supervisor corrects it: AINDEV already knows, and Jorge learns the good news.
+    expect((await answer(USERS.carlos, id, { would_hire: 'no', would_repeat: 'yes', change_note: 'Cotizar nos toma un día.' })).first).toBe(false);
+    await answer(USERS.laura, id, { useful: 'no' });
+    await answer(USERS.laura, id, { would_hire: 'no', would_repeat: 'yes', change_note: 'Cotizar nos toma un día.' });
+    expect(await notices('challenge_outcome_received', USERS.admin)).toHaveLength(admins + 1);
+    expect(await notices('challenge_outcome', USERS.jorge)).toEqual([{ params: { organization: 'Nova Manufacturing (DEMO)', challenge: 'Reto que se cierra' }, link: `/workspace/${id}` }]);
+    // Never whether they would be hired, nor a sentence that may not be quoted.
+    expect(await ask(USERS.jorge, id)).toEqual({ useful: true, quote: null });
+  });
+
+  it('is only quoted with permission, a sentence and a challenge that is not confidential', async () => {
+    const quotable = async () => (await ask(USERS.laura, id))!.answer.quotable;
+    await answer(USERS.laura, id, { quotable: true });
+    expect(await quotable()).toBe(false);
+    await answer(USERS.laura, id, { useful: 'no', quotable: true, change_note: 'No lo usamos.' });
+    expect(await quotable()).toBe(false);
+    await answer(USERS.laura, id, { quotable: true, change_note: 'Cotizar nos toma un día.' });
+    expect(await quotable()).toBe(true);
+    expect(await ask(USERS.jorge, id)).toEqual({ useful: true, quote: 'Cotizar nos toma un día.' });
+    await db.query("update public.challenges set confidentiality = 'confidential' where id = $1", [id]);
+    expect((await ask(USERS.laura, id))!.quote_allowed).toBe(false);
+    await answer(USERS.laura, id, { quotable: true, change_note: 'Cotizar nos toma un día.' });
+    expect(await quotable()).toBe(false);
+    await db.query("update public.challenges set confidentiality = 'public' where id = $1", [id]);
+  });
+
+  it('asks nothing about a challenge that nobody took part in, nor after a month', async () => {
+    const empty = (await rpc<Json>(db, USERS.laura, 'sp_save_challenge', challengeInput({ title: 'Reto sin equipo' }))).id;
+    for (const status of ['recruiting', 'active', 'completed']) await setStatus(empty, status);
+    expect(await rpc(db, USERS.laura, 'sp_outcomes_pending')).toEqual([]);
+    await expectError(answer(USERS.laura, empty), /outcome_without_team/);
+    const old = await challengeWithTeam('Reto de hace tiempo');
+    await setStatus(old, 'completed');
+    expect((await rpc<Json[]>(db, USERS.laura, 'sp_outcomes_pending')).map((c) => c.id)).toEqual([old]);
+    // The log itself never changes: only here, to be a month ahead.
+    await db.exec(`alter table public.audit_logs disable trigger user; update public.audit_logs set created_at = now() - interval '31 days' where challenge_id = '${old}'; alter table public.audit_logs enable trigger user;`);
+    expect(await rpc(db, USERS.laura, 'sp_outcomes_pending')).toEqual([]);
+    // It can still answer from the challenge.
+    expect((await ask(USERS.laura, old))!.can_answer).toBe(true);
+  });
+
+  it('AINDEV reads every case and who has not answered; nobody else does', async () => {
+    const data = await rpc<Json>(db, USERS.admin, 'sp_admin_outcomes');
+    const { finished, answered, useful, hire } = data.summary;
+    expect(data.items).toHaveLength(answered);
+    expect(finished).toBe(answered + data.waiting.length);
+    expect(useful).toBeGreaterThanOrEqual(1);
+    expect(hire).toBe(data.items.filter((x: Json) => x.would_hire === 'yes').length);
+    // The seed's: Nova's board of inventory, with its credentials in force (earlier tests revoke some); Bajío's routes, waiting.
+    const { rows: [inForce] } = await db.query<Row>("select count(*)::int as n from public.credentials where challenge_id = $1 and status = 'active'", [CHALLENGE(2)]);
+    expect(data.items.find((x: Json) => x.challenge_id === CHALLENGE(2))).toMatchObject({
+      organization: 'Nova Manufacturing (DEMO)', useful: 'yes', would_hire: 'yes', would_repeat: 'yes', quotable: true, team: 2, credentials: inForce.n, answered_by: 'Laura Ríos',
+    });
+    expect(data.waiting.map((x: Json) => x.challenge_id)).toContain(CHALLENGE(5));
+    expect((await rpc<Json>(db, USERS.admin, 'sp_admin_outcomes', { limit: 1, offset: 1 })).items).toEqual([data.items[1]]);
+    for (const other of [USERS.laura, USERS.carlos, USERS.elena, USERS.maria]) await expectError(rpc(db, other, 'sp_admin_outcomes'), /admin_only/);
+    // AINDEV reads the answer from the challenge too, without a form to answer for the company.
+    expect(await ask(USERS.admin, CHALLENGE(2))).toMatchObject({ company: false, can_answer: false, answer: { useful: 'yes' } });
   });
 });

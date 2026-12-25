@@ -5,7 +5,7 @@ import { Card, EmptyState, Figures, HexProgress, NextStep, PageHeader, ProgressB
 import { competencyName, formatDate, formatHours, formatRelative, mexicoToday } from '@/lib/format';
 import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
 import { profileReady, studentRoute, studentStep, type StudentStep } from '@/lib/next-step';
-import { hoursFrom, startsLater, toCorrect } from '@/lib/progress';
+import { hoursFrom, startsLater, toCorrect, underWay } from '@/lib/progress';
 import type { ApplicationStatus, Match, Me, MyUniversity, SkillPassMe, Workspace } from '@/lib/types';
 import { UniversityRequestStatus } from '../university-status';
 
@@ -31,7 +31,7 @@ export function StudentDashboard({ me, data, skillpass, membership, t, locale, w
   work?: Pick<Workspace, 'challenge' | 'evidence'>[];
 }) {
   const S = t.dashboard.student;
-  const active = data.assignments.filter((a) => a.status === 'active');
+  const active = data.assignments.filter(underWay);
   const startsOn = active.length === 1 ? work[0]?.challenge.start_date ?? null : null;
   const back = work.map((w) => ({ challenge: w.challenge, evidence: toCorrect(w.evidence)[0] })).find((x) => x.evidence);
   const unsent = work.find((w) => w.evidence.some((e) => e.is_mine && e.status === 'draft'));

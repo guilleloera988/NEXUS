@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  challengeSchema, fileEvidenceSchema, linkEvidenceSchema, organizationOnboardingSchema, resetSchema, revokeSchema, signupSchema, userRoleSchema, validationSchema, vathSchema,
+  challengeSchema, fileEvidenceSchema, linkEvidenceSchema, organizationOnboardingSchema, outcomeSchema, resetSchema, revokeSchema, signupSchema, userRoleSchema, validationSchema, vathSchema,
 } from '@/lib/schemas';
 
 const ID = '40000000-0000-4000-8000-000000000001';
@@ -103,5 +103,13 @@ describe('validation and administration inputs', () => {
     const base = { full_name: 'Nueva Persona', email: 'nueva@example.com', password: 'una-clave-larga', accept_terms: true };
     expect(signupSchema.safeParse({ ...base, account_type: 'admin' }).success).toBe(false);
     expect(signupSchema.safeParse({ ...base, account_type: 'supervisor' }).success).toBe(false);
+  });
+});
+
+describe('how a challenge turned out', () => {
+  it('needs only the first answer, and nothing else counts as one', () => {
+    expect(outcomeSchema.parse({ challenge_id: ID, useful: 'partly' })).toEqual({ challenge_id: ID, useful: 'partly', would_hire: null, would_repeat: null, change_note: '', quotable: false });
+    expect(outcomeSchema.parse({ challenge_id: ID, useful: 'yes', would_hire: 'maybe', would_repeat: 'no', change_note: '  Un día. ', quotable: true })).toMatchObject({ would_hire: 'maybe', would_repeat: 'no', change_note: 'Un día.', quotable: true });
+    for (const wrong of [{ useful: 'maybe' }, { useful: '' }, { useful: 'yes', would_hire: 'partly' }, { useful: 'yes', change_note: 'x'.repeat(401) }]) expect(outcomeSchema.safeParse({ challenge_id: ID, ...wrong }).success).toBe(false);
   });
 });

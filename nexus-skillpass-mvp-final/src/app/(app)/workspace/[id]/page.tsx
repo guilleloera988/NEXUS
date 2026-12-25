@@ -18,7 +18,8 @@ import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
 import { maxUploadBytes } from '@/lib/server/env';
-import type { Evidence, Workspace } from '@/lib/types';
+import { supportMailto } from '@/lib/support';
+import type { Evidence, GoodOutcome, Workspace } from '@/lib/types';
 
 const TABS = ['overview', 'progress', 'tasks', 'validation'] as const;
 type Tab = (typeof TABS)[number];
@@ -111,6 +112,8 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
   const tab: Tab = (TABS as readonly string[]).includes(String(sp.tab)) ? (sp.tab as Tab) : OLD_TABS[String(sp.tab)] ?? 'overview';
   const active = data.my_assignment?.status === 'active' && !['completed', 'archived'].includes(c.status);
   const locked = ['completed', 'archived'].includes(c.status);
+  // Once it finished, whether the company said that the result was useful (databases without migration 20261225000002 do not know).
+  const good = !reviewer && locked && tab === 'overview' ? await read<GoodOutcome | null>('sp_challenge_outcome', { challenge_id: id }).catch(() => null) : null;
   // Accepted before the challenge begins: say from when hours count instead of offering a form that refuses every date.
   const soon = active && startsLater(c.start_date, mexicoToday());
   const dates = { date: formatDate(locale, c.start_date), from: formatDate(locale, hoursFrom(c.start_date)), supervisor: c.supervisor?.full_name ?? t.roles.supervisor };
@@ -185,6 +188,18 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
 
       {tab === 'overview' && (
         <div className="space-y-8">
+          {locked && !reviewer && data.my_assignment?.status === 'active' && !data.credential && (
+            <Alert tone="warning" title={W.now.over.title}>
+              {fmt(W.now.over.text, { supervisor })} <a href={supportMailto(t.help.contact.mailSubject)} className="font-bold underline underline-offset-4">{W.now.over.action}</a>
+            </Alert>
+          )}
+          {good && (
+            <section className="metal rounded-[8px] p-5 text-ink-950 sm:p-6">
+              <h2 className="text-xl font-bold leading-tight">{fmt(t.outcome.good.title, { organization: c.organization?.name ?? '' })}</h2>
+              {good.quote && <blockquote className="mt-2 text-lg leading-snug">«{good.quote}»</blockquote>}
+              <p className="mt-2">{t.outcome.good.text}</p>
+            </section>
+          )}
           {reviewer ? waiting.length > 0 && (
             <NextStep label={W.now.label} title={fmt(W.now.review.title, { validations: plural(t.counts.validationsPending, waiting.length) })} text={W.now.review.text}
               action={<Link href={waiting.length === 1 ? `/validations/${waiting[0].id}` : '/validations'} transitionTypes={['navegar']} className="btn-primary btn-lg">{t.validations.review} <ArrowRight className="size-5" aria-hidden /></Link>} />

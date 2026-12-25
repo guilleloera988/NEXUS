@@ -70,6 +70,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
         { href: '/admin/users', label: A.users, icon: 'users' },
         { href: '/admin/organizations', label: A.organizations, short: S.organizations, icon: 'building' },
         { href: '/challenges?scope=all', label: A.challenges, short: S.challenges, icon: 'target', match: ['/challenges', '/workspace'] },
+        { href: '/admin/outcomes', label: A.outcomes, icon: 'chart' },
         validations,
         { href: '/admin/credentials', label: A.credentials, icon: 'award' },
         { href: '/admin/competencies', label: A.competencies, icon: 'book' },

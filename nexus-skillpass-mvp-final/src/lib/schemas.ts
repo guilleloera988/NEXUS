@@ -134,6 +134,11 @@ export const challengeSchema = z.object({
 });
 
 export const challengeStatusSchema = z.object({ challenge_id: uuid, status: z.enum(CHALLENGE_STATUSES) });
+/** What the company says when a challenge ends. Only the first question has to be answered. */
+export const outcomeSchema = z.object({
+  challenge_id: uuid, useful: z.enum(['yes', 'partly', 'no']), would_hire: z.enum(['yes', 'maybe', 'no']).nullable().default(null),
+  would_repeat: z.enum(['yes', 'maybe', 'no']).nullable().default(null), change_note: text(400).default(''), quotable: z.boolean().default(false),
+});
 export const applySchema = z.object({ challenge_id: uuid, motivation: text(2000, 20), availability_note: text(400).default('') });
 export const decisionSchema = z.object({ application_id: uuid, decision: z.enum(['shortlist', 'accept', 'reject']), note: text(1000).default('') });
 export const endAssignmentSchema = z.object({ assignment_id: uuid, reason: text(600, 5) });

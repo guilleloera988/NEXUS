@@ -2,10 +2,10 @@
 
 import { redirect } from 'next/navigation';
 import type { ActionState } from '@/lib/action-state';
-import { fdJson, fdString, runAction } from '@/lib/server/action';
+import { fdBool, fdJson, fdString, runAction } from '@/lib/server/action';
 import { write } from '@/lib/server/backend';
 import {
-  applySchema, challengeSchema, challengeStatusSchema, decisionSchema, endAssignmentSchema, inviteToChallengeSchema,
+  applySchema, challengeSchema, challengeStatusSchema, decisionSchema, endAssignmentSchema, inviteToChallengeSchema, outcomeSchema,
 } from '@/lib/schemas';
 
 export async function saveChallenge(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -33,6 +33,26 @@ export async function setChallengeStatus(_prev: ActionState, fd: FormData): Prom
     await write('sp_set_challenge_status', challengeStatusSchema.parse({ challenge_id: fdString(fd, 'challenge_id'), status: fdString(fd, 'status') }));
     return { message: 'saved' };
   });
+}
+
+const outcomeFrom = (fd: FormData) => outcomeSchema.parse({
+  challenge_id: fdString(fd, 'challenge_id'), useful: fdString(fd, 'useful'), would_hire: fdString(fd, 'would_hire') || null, would_repeat: fdString(fd, 'would_repeat') || null,
+  change_note: fdString(fd, 'change_note'), quotable: fdBool(fd, 'quotable'),
+});
+
+/** Finishes a challenge and, if the company answered, saves how it went. The answer never holds the closing back. */
+export async function finishChallenge(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const answer = fdString(fd, 'useful') ? outcomeFrom(fd) : null;
+    await write('sp_set_challenge_status', challengeStatusSchema.parse({ challenge_id: fdString(fd, 'challenge_id'), status: 'completed' }));
+    if (!answer) return { message: 'finished' };
+    const told = await write('sp_save_challenge_outcome', answer).then(() => true, () => false);
+    return { message: told ? 'finishedTold' : 'notSaved' };
+  });
+}
+
+export async function saveOutcome(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async () => { await write('sp_save_challenge_outcome', outcomeFrom(fd)); return { message: 'saved' }; });
 }
 
 export async function applyToChallenge(_prev: ActionState, fd: FormData): Promise<ActionState> {

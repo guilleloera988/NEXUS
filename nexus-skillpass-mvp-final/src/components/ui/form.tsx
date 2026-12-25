@@ -228,6 +228,23 @@ export function Checkbox({ name, label, help, defaultChecked, value, required }:
   );
 }
 
+/** One question with two or three short answers: native radios that look like a switch, so arrows and screen readers work. */
+export function Choice<T extends string>({ name, legend, options, value, onChange }: { name: string; legend: string; options: readonly { value: T; label: string }[]; value: T | null; onChange: (value: T) => void }) {
+  return (
+    <fieldset>
+      <legend className="label">{legend}</legend>
+      <div className="flex gap-1 rounded-[4px] bg-ink-100 p-1">
+        {options.map((o) => (
+          <label key={o.value} className="relative flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[3px] px-2 text-center text-[15px] font-bold leading-tight text-ink-700 transition hover:bg-ink-200 has-checked:bg-ink-950 has-checked:text-gold-400 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold-600">
+            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /** Toggle-chip multi-select backed by native checkboxes (keyboard and screen-reader friendly). */
 export function ChipGroup({ name, legend, options, defaultValues = [], help, max }: {
   name: string; legend: string; options: { value: string; label: string; hint?: string }[]; defaultValues?: string[]; help?: string; max?: number;

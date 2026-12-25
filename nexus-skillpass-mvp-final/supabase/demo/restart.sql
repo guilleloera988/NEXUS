@@ -29,7 +29,7 @@ begin
   -- Only whoever runs it straight in the database can insist.
   if v_unused and (v_fresh or v_busy) and not (auth.uid() is null and p @> '{"force":true}') then return false; end if;
 
-  truncate public.applications, public.assignments, public.audit_logs, public.challenge_competencies, public.challenge_deliverables, public.challenges,
+  truncate public.applications, public.assignments, public.audit_logs, public.challenge_competencies, public.challenge_deliverables, public.challenge_outcomes, public.challenges,
     public.competencies, public.competency_assessments, public.credentials, public.declared_skills, public.email_outbox, public.email_settings, public.evidence,
     public.evidence_competencies, public.hour_certificates, public.incidents, public.invitations, public.legal_acceptances, public.notifications,
     public.organization_members, public.tasks, public.university_join_links, public.university_refusals, public.university_requests,

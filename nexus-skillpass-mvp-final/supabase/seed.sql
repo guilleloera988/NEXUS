@@ -558,6 +558,16 @@ insert into public.audit_logs (actor_id, action, entity_type, entity_id, organiz
   ('10000000-0000-4000-8000-000000000002','credential_issued','credential','80000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','{}','{"code":"SKP-2026-4A7C-91D2"}', now() - interval '80 days'),
   ('10000000-0000-4000-8000-000000000009','organization_created','organization','20000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006',null,'10000000-0000-4000-8000-000000000009','{}','{"name":"Agroindustrias del Centro (DEMO)","kind":"company"}', now() - interval '2 days');
 
+insert into public.audit_logs (actor_id, action, entity_type, entity_id, organization_id, challenge_id, subject_id, before, after, created_at) values
+  ('10000000-0000-4000-8000-000000000003','challenge_status_changed','challenge','40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002',null,'{"status":"active"}','{"status":"completed"}', now() - interval '85 days'),
+  ('10000000-0000-4000-8000-000000000006','challenge_status_changed','challenge','40000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000003','40000000-0000-4000-8000-000000000005',null,'{"status":"active"}','{"status":"completed"}', now() - interval '50 days');
+
+-- What Nova said when it closed its challenge; Bajío has not said anything about its own.
+insert into public.challenge_outcomes (challenge_id, useful, would_hire, would_repeat, change_note, quotable, answered_by, answered_at, updated_at) values
+  ('40000000-0000-4000-8000-000000000002','yes','yes','yes','Revisar el inventario de la línea nos tomaba una mañana; ahora lo vemos en el tablero.', true,
+   '10000000-0000-4000-8000-000000000003', now() - interval '84 days', now() - interval '84 days')
+on conflict (challenge_id) do nothing;
+
 insert into public.incidents (reported_by, entity_type, entity_id, category, description, status, created_at) values
   ('10000000-0000-4000-8000-000000000014','profile',null,'incorrect_data','Mi semestre aparece desactualizado en un reporte institucional (incidente ficticio de demostración).','open', now() - interval '1 days');
 

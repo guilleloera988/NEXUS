@@ -93,7 +93,7 @@ Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni dup
 
 ## Empresa
 
-**Inicio**: «Lo que sigue», cuatro cifras, sus retos, quién la está esperando y quién ya trabajó con ella. «Lo que sigue» la lleva de principio a fin: empresa en verificación (y su borrador guardado) → publicar el reto → candidatos → ya hay equipo → avances por revisar → todos terminaron, cerrar el reto → todo al día. Una empresa que empieza ve además «Primeros pasos», con los que ya dio marcados, y ninguna fila de ceros hasta publicar.
+**Inicio**: «Lo que sigue», cuatro cifras, sus retos, quién la está esperando y quién ya trabajó con ella. «Lo que sigue» la lleva de principio a fin: empresa en verificación (y su borrador guardado) → publicar el reto → candidatos → ya hay equipo → avances por revisar → todos tienen su credencial, terminar el reto → contar cómo le fue → todo al día. Una empresa que empieza ve además «Primeros pasos», con los que ya dio marcados, y ninguna fila de ceros hasta publicar.
 
 **Crear un reto** (`/challenges/new`), en tres pasos: **El reto → El trabajo → Fechas y condiciones**. Puede empezar con uno de seis ejemplos completos (tablero de ventas, mejorar un proceso, escuchar a los clientes, redes y contenido, ordenar el inventario, automatizar una tarea; `src/lib/challenge-templates.ts`), que llenan qué hará el estudiante, competencias, entregables y horas.
 
@@ -103,6 +103,14 @@ Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni dup
 - Trabajo justo: sin compensación, 60 horas como máximo.
 
 **La página del reto** tiene Resumen, Candidatos, Equipo e Historial de decisiones. **Estado del reto** dice en qué va y ofrece lo que se puede hacer después con verbos: «Abrir la convocatoria», «Empezar el trabajo», «Pasar a evaluación final», «Terminar el reto», «Archivar». Si está planeado para más adelante, dice desde cuándo se pueden registrar horas y lleva a cambiar la fecha. Con la convocatoria publicada, **Comparte tu reto** da el enlace de su página pública (WhatsApp, copiar, «Ver cómo se ve»). En un borrador, «Para publicarlo falta:» lista lo pendiente. En **Candidatos**, cada quien llega con su compatibilidad explicada: «Preseleccionar», «Aceptar y asignar» o «No seleccionar».
+
+**Terminar un reto** no se puede deshacer, así que pregunta antes. Si falta revisar un avance, sólo lleva a revisarlo. Si alguien aún no tiene su credencial, dice quién: después ya no podría emitirse. En la misma ventana, tres preguntas opcionales de un toque: **¿Te sirvió el resultado?**, **¿Contratarías a alguien del equipo?** y **¿Harías otro reto?**, más una frase (qué cambió, o qué faltó) y el permiso para citarla. Quien no contesta ahí puede hacerlo después desde el reto; el inicio lo recuerda durante 30 días. La respuesta se puede corregir, y lleva a crear otro reto o al perfil de quien participó.
+
+| Quién | Qué lee |
+|---|---|
+| La empresa (responsables, gestores y el supervisor del reto) y AINDEV | Todo. AINDEV nunca responde por una empresa. |
+| Quien participó | Sólo si el resultado sirvió y, con permiso para citarla, la frase. Nunca un «no» ni si lo contratarían. |
+| Los demás | Nada. |
 
 **Talento verificado** (`/talent`): estudiantes que aceptaron aparecer, en orden alfabético, separando lo comprobado por una empresa de lo que declaran. Sólo para empresas verificadas. Sin puntajes ni datos sensibles. Desde un perfil se le invita a un reto.
 
@@ -135,7 +143,7 @@ Todo se calcula con registros reales y sólo con estudiantes de vinculación ver
 
 **Resumen**: primero lo que espera a AINDEV (organizaciones por verificar, incidentes, errores), después las cifras y la bitácora reciente. Verificar, rechazar o quitar la verificación pregunta antes y dice qué pasará.
 
-`/admin/[sección]`: búsqueda, estados, páginas y acciones (cambiar rol, revocar una credencial con motivo, editar competencias, atender incidentes). La bitácora se lee en palabras («Estado: Borrador → Convocatoria abierta»). `/admin/errors` agrupa las fallas, las busca por la «ref» que vio la persona y las marca como resueltas.
+`/admin/[sección]`: búsqueda, estados, páginas y acciones (cambiar rol, revocar una credencial con motivo, editar competencias, atender incidentes). La bitácora se lee en palabras («Estado: Borrador → Convocatoria abierta»). **Resultados** (`/admin/outcomes`) reúne lo que dicen las empresas al terminar: cuántas respondieron, a cuántas les sirvió, cuántas contratarían y cuántas harían otro reto; cada respuesta como un caso, con «Copiar caso» si la empresa permitió citarla; y las que aún no responden. AINDEV recibe un aviso (también por correo) con cada primera respuesta. `/admin/errors` agrupa las fallas, las busca por la «ref» que vio la persona y las marca como resueltas.
 
 ## Páginas públicas
 
