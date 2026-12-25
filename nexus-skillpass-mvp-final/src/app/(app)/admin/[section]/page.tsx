@@ -14,6 +14,7 @@ import { DOT, formatDate, formatDateTime, formatHours, formatNumber } from '@/li
 import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import type { Locale, Messages } from '@/lib/i18n';
+import type { AdminInterviews } from '@/lib/types';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
 
@@ -53,7 +54,7 @@ function changeText(before: Row | null, after: Row | null, t: Messages, locale: 
   const names = t.dashboard.admin.changes as Record<string, string>;
   const states: Record<string, string> = Object.assign({}, t.outcome.scale, t.outcome.usefulOptions, t.enums.evidenceKind, t.dashboard.admin.kinds, t.roles, t.enums.memberRole, t.status.challenge, t.status.task, t.status.application, t.status.evidence, t.status.assignment, t.status.outcome, t.status.organization,
     // «active» is the state of several things: each one says it in its own words.
-    entity === 'challenge' ? t.status.challenge : {}, t.enums.publicationPolicy, t.dashboard.admin.via);
+    entity === 'challenge' ? t.status.challenge : {}, entity === 'interview' ? { ...t.interview.status, ...t.interview.kinds, ...t.interview.results } : {}, t.enums.publicationPolicy, t.dashboard.admin.via);
   const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : v === true ? t.common.yes : v === false ? t.common.no : Array.isArray(v) ? v.join(', ') || '—' : typeof v === 'object' ? JSON.stringify(v) : /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(String(v)) ? formatDate(locale, String(v)) : states[String(v)] ?? String(v));
   return Object.keys(after ?? {}).slice(0, 4).map((k) => `${names[k] ?? k}: ${before && k in before ? `${show(before[k])} → ` : ''}${show(after?.[k])}`).join(DOT);
 }
@@ -273,7 +274,10 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
         </Table>
       );
       break;
-    case 'incidents':
+    case 'incidents': {
+      // A report about an interview says which one: who wants to interview whom.
+      const interviews = items.some((r) => r.entity_type === 'interview') ? (await read<AdminInterviews>('sp_admin_interviews', { limit: 100 }).catch(() => null))?.items ?? [] : [];
+      const about = (id: unknown) => { const i = interviews.find((x) => x.id === id); return i && fmt(t.interview.admin.line, { organization: i.organization, student: i.student }); };
       body = items.length === 0 ? <div className="card card-pad text-center text-sm text-ink-500">{A.noResults}</div> : (
         <ul className="space-y-4">
           {items.map((r) => (
@@ -285,6 +289,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
                 </div>
                 <StatusBadge status={r.status === 'resolved' ? 'verified' : r.status === 'dismissed' ? 'archived' : 'pending'} label={t.status.incident[r.status as keyof typeof t.status.incident]} />
               </div>
+              {r.entity_type === 'interview' && about(r.entity_id) && <p className="mt-3 font-semibold">{about(r.entity_id)}</p>}
               <p className="mt-3 whitespace-pre-line text-sm text-ink-700">{r.description}</p>
               <div className="mt-4 border-t border-ink-200 pt-4"><IncidentForm id={r.id} status={r.status} resolution={r.resolution ?? ''} /></div>
             </li>
@@ -292,6 +297,7 @@ export default async function AdminSectionPage({ params, searchParams }: PagePro
         </ul>
       );
       break;
+    }
     case 'audit':
       body = (
         <Table label={sectionTitle} empty={A.noResults} head={[t.common.date, C.actor, C.action, C.subject, C.change]}>

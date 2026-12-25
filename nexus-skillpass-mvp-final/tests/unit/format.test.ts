@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breakable, formatBytes, formatDate, formatHours, formatPeriod, formatRelative, headline, initials, localToday, mexicoToday } from '@/lib/format';
+import { breakable, formatBytes, formatDate, formatHours, formatPeriod, formatRelative, headline, initials, localToday, mexicoToday, firstName } from '@/lib/format';
 
 describe('formatting', () => {
   it('formats calendar dates without timezone drift', () => {
@@ -66,5 +66,11 @@ describe('breakable', () => {
     expect(shown('Automatización de procesos')).toBe('Auto-ma-ti-za-ción de procesos');
     expect(shown('Business Intelligence')).toBe('Business Intelli-gence');
     expect(shown('Análisis de datos')).toBe('Análisis de datos');
+  });
+});
+
+describe('firstName', () => {
+  it('is how to call somebody, also when it starts with an abbreviation', () => {
+    expect(['María Torres', '  Ana  Sofía Ruiz ', 'Ma. Guadalupe Pérez', 'J Jesús Díaz', 'Cher', ''].map(firstName)).toEqual(['María', 'Ana', 'Ma. Guadalupe', 'J Jesús', 'Cher', '']);
   });
 });

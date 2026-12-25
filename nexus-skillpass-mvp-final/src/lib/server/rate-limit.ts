@@ -25,6 +25,7 @@ export const LIMITS = {
   mfaVerifyBurst: { name: 'mfa-verify', limit: 5, windowSeconds: 300 },
   mfaVerifyHour: { name: 'mfa-verify-hour', limit: 20, windowSeconds: 3600 },
   mfaEnroll: { name: 'mfa-enroll', limit: 5, windowSeconds: 600 },
+  interview: { name: 'interview', limit: 10, windowSeconds: 3600 },
   upload: { name: 'upload', limit: 20, windowSeconds: 60 },
   // The public demo signs visitors in to shared demo accounts: a whole class enters, and switches personas,
   // from one campus address. The local DEMO creates a database for each new visitor, so it stays tighter.

@@ -103,3 +103,9 @@ export function breakable(text: string) {
 
 /** Between details on one line. It stays with the word before it, so that no line starts with a dot. */
 export const DOT = '\u00a0· ';
+
+/** How to call somebody: «María», or «Ma. Guadalupe» where the first word is only an abbreviation. */
+export function firstName(name: string) {
+  const [first = '', second] = name.trim().split(/\s+/);
+  return second && (first.endsWith('.') || first.length < 3) ? `${first} ${second}` : first;
+}

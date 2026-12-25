@@ -22,6 +22,7 @@ beforeAll(async () => {
   await db.query("insert into public.university_requests(student_id, university_id, status, decided_at) values ($1, $2, 'rejected', now())", [USERS.maria, ORGS.tecDemo]);
   await db.query("insert into public.legal_acceptances(user_id, version, source, locale) values ($1, '2026-12-01', 'signup', 'es')", [USERS.maria]);
   await db.query("insert into public.email_settings(user_id, enabled, locale) values ($1, true, 'en')", [USERS.maria]);
+  await db.query("update public.interview_requests set status = 'sent', sent_at = now() where student_id = $1", [USERS.maria]);
   await rpc(db, USERS.maria, 'sp_issue_hour_certificate', {});
   await rpc(db, USERS.maria, 'sp_report_incident', { entity_type: 'other', category: 'privacy', description: 'Un reporte de prueba para esta página.' });
 });

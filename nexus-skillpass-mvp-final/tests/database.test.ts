@@ -7,7 +7,7 @@ type Row = Record<string, unknown>;
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 let db: TestDb;
-const APP_TABLES = 36;
+const APP_TABLES = 37;
 
 const challengeInput = (overrides: Json = {}) => ({
   organization_id: ORGS.nova,
@@ -80,7 +80,7 @@ describe('schema, grants and RLS baseline', () => {
     await expect(sql(db, null, 'select * from public.unrelated_app')).resolves.toEqual([]);
     const fns = await db.query<{ proname: string }>(
       "select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'sp\\_%' and has_function_privilege('anon', p.oid, 'execute') order by 1");
-    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_health', 'sp_is_public_evidence_object', 'sp_public_challenge', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_hour_certificate', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit', 'sp_report_app_error']);
+    expect(fns.rows.map((r) => r.proname)).toEqual(['sp_email_claim', 'sp_email_done', 'sp_health', 'sp_is_public_evidence_object', 'sp_public_challenge', 'sp_public_competencies', 'sp_public_credential', 'sp_public_evidence_file', 'sp_public_hour_certificate', 'sp_public_interview', 'sp_public_join_link', 'sp_public_skillpass', 'sp_rate_limit', 'sp_report_app_error']);
   });
 
   it('blocks anonymous table reads and private RPCs', async () => {
@@ -2923,5 +2923,190 @@ describe('how a challenge turned out (December 2026)', () => {
     for (const other of [USERS.laura, USERS.carlos, USERS.elena, USERS.maria]) await expectError(rpc(db, other, 'sp_admin_outcomes'), /admin_only/);
     // AINDEV reads the answer from the challenge too, without a form to answer for the company.
     expect(await ask(USERS.admin, CHALLENGE(2))).toMatchObject({ company: false, can_answer: false, answer: { useful: 'yes' } });
+  });
+});
+
+describe('«Quiero entrevistar a …» (December 2026)', () => {
+  const CODE = 'SKP-2026-4A7C-91D2';
+  /** Another student with a credential in force, whoever is left after the earlier tests. */
+  let other: { id: string; code: string; name: string };
+  const page = (actor: string | null, input: Json) => rpc<Json | null>(db, actor, 'sp_public_interview', input);
+  const ask = (actor: string, input: Json = {}) => rpc<Json>(db, actor, 'sp_request_interview', { code: CODE, kind: 'job', position: 'Analista de datos', ...input });
+  const mine = async (actor: string) => (await rpc<Json>(db, actor, 'sp_interviews')).items as Json[];
+  const one = async (actor: string, id: string) => (await mine(actor)).find((x) => x.id === id);
+  const notices = async (kind: string, user: string) => (await db.query<Row>('select params, link from public.notifications where kind = $1 and user_id = $2 order by created_at', [kind, user])).rows;
+  const newcomer = async (n: number, name: string) => {
+    const id = `10000000-0000-4000-8000-0000000013${String(n).padStart(2, '0')}`;
+    await db.query('insert into auth.users(id, email, raw_user_meta_data) values ($1, $2, $3::jsonb)', [id, `entrevistas${n}@test.invalid`, JSON.stringify({ full_name: `Dirección ${name}`, account_type: 'company' })]);
+    const { organization_id: organization } = await rpc<Json>(db, id, 'sp_complete_onboarding', { full_name: `Dirección ${name}`, headline: 'Dirección', organization_name: name, industry: 'technology', location: 'Aguascalientes', website: 'https://nueva.example' });
+    return { id, organization: organization as string };
+  };
+  const setStatus = (organization: string, status: string) => rpc(db, USERS.admin, 'sp_admin_set_org_status', { organization_id: organization, status });
+
+  beforeAll(async () => {
+    // Earlier tests change her settings and requests: here she starts as the seed left her.
+    await db.query('update public.credentials set verification_enabled = true where code = $1', [CODE]);
+    await db.query('update public.profiles set interviews_open = true, open_to_opportunities = false where id = $1', [USERS.maria]);
+    await db.query("delete from public.interview_requests where id <> '90000000-0000-4000-8000-000000000001'");
+    [other] = (await db.query<typeof other>(`select p.id, c.code, p.full_name as name from public.credentials c join public.profiles p on p.id = c.student_id
+      where c.status = 'active' and c.verification_enabled and p.deleted_at is null and p.id <> $1 order by c.code limit 1`, [USERS.maria])).rows;
+  });
+
+  it('the button knows who opens it, and tells a visitor only the name the credential already shows', async () => {
+    expect(await page(null, { code: CODE })).toEqual({ name: 'María Torres', is_demo: true, open: true, viewer: 'visitor', organization: null, request: null, can_ask: false });
+    expect(await page(USERS.maria, { code: CODE })).toMatchObject({ viewer: 'self', can_ask: false });
+    expect(await page(USERS.laura, { code: CODE })).toMatchObject({ viewer: 'company', organization: { name: 'Nova Manufacturing (DEMO)', status: 'verified' }, request: null, can_ask: true });
+    // A supervisor works for the company and does not ask on its behalf; a university and AINDEV neither.
+    expect(await page(USERS.carlos, { code: CODE })).toMatchObject({ viewer: 'member', can_ask: false });
+    for (const who of [USERS.elena, USERS.admin, USERS.diego]) expect(await page(who, { code: CODE })).toMatchObject({ viewer: 'other', organization: null, can_ask: false });
+    // No credential, no button: unknown, hidden or by somebody's identifier.
+    expect(await page(null, { code: 'SKP-2026-0000-0000' })).toBeNull();
+    expect(await page(null, { student_id: USERS.maria })).toBeNull();
+    await db.query('update public.credentials set verification_enabled = false where code = $1', [CODE]);
+    expect(await page(USERS.laura, { code: CODE })).toBeNull();
+    await expectError(ask(USERS.laura), /interview_unavailable/);
+    await db.query('update public.credentials set verification_enabled = true where code = $1', [CODE]);
+  });
+
+  it('only who runs a company asks, and only for somebody it can see', async () => {
+    for (const who of [USERS.carlos, USERS.diego, USERS.elena, USERS.admin]) await expectError(ask(who), /interview_companies_only/);
+    await expectSpError(ask(USERS.laura, { position: 'x' }), 'invalid_field', 'position');
+    await expectSpError(ask(USERS.laura, { kind: 'date' }), 'invalid_field', 'kind');
+    // By their profile: who took part in its challenges, or who chose to appear in the talent of verified companies.
+    expect(await page(USERS.laura, { student_id: USERS.maria })).toMatchObject({ viewer: 'company', can_ask: true });
+    expect(await page(USERS.mariana, { student_id: USERS.maria })).toBeNull();
+    await db.query('update public.profiles set open_to_opportunities = true where id = $1', [USERS.maria]);
+    expect(await page(USERS.mariana, { student_id: USERS.maria })).toMatchObject({ can_ask: true });
+    await db.query('update public.profiles set open_to_opportunities = false where id = $1', [USERS.maria]);
+  });
+
+  it('the student decides, and only then does each one read the address of the other', async () => {
+    const before = (await notices('interview_requested', USERS.maria)).length;
+    const { id, status } = await ask(USERS.laura, { message: 'Tu tablero ya lo usamos.' });
+    expect(status).toBe('sent');
+    expect((await notices('interview_requested', USERS.maria)).slice(before)).toEqual([{ params: { organization: 'Nova Manufacturing (DEMO)', position: 'Analista de datos' }, link: '/interviews' }]);
+    await expectError(ask(USERS.laura), /interview_already_asked/);
+    await expectError(rpc(db, USERS.laura, 'sp_save_interview_result', { interview_id: id, result: 'hired' }), /interview_not_accepted/);
+
+    expect(await one(USERS.maria, id)).toMatchObject({ status: 'sent', kind: 'job', message: 'Tu tablero ya lo usamos.', organization: { name: 'Nova Manufacturing (DEMO)', verified: true }, contact: { name: 'Laura Ríos', email: null } });
+    expect(await one(USERS.laura, id)).toMatchObject({ student: { name: 'María Torres', email: null, credential: CODE } });
+    expect(JSON.stringify(await mine(USERS.laura))).not.toContain('maria.torres@');
+
+    // Nobody answers for her.
+    for (const who of [USERS.laura, USERS.diego, USERS.admin]) await expectError(rpc(db, who, 'sp_decide_interview', { interview_id: id, decision: 'accept' }), /forbidden/);
+    await rpc(db, USERS.maria, 'sp_decide_interview', { interview_id: id, decision: 'accept', note: 'Puedo el martes.' });
+    await expectError(rpc(db, USERS.maria, 'sp_decide_interview', { interview_id: id, decision: 'decline' }), /interview_closed/);
+    expect(await notices('interview_accepted', USERS.laura)).toEqual([{ params: { student: 'María Torres', position: 'Analista de datos' }, link: '/interviews' }]);
+    expect(await one(USERS.laura, id)).toMatchObject({ status: 'accepted', note: 'Puedo el martes.', student: { email: 'maria.torres@demo.skillpass.invalid' } });
+    expect((await one(USERS.maria, id))!.contact.email).toMatch(/@demo\.skillpass\.invalid$/);
+    // Another company, a supervisor and a classmate see none of it.
+    for (const who of [USERS.mariana, USERS.carlos, USERS.diego]) expect(await one(who, id)).toBeUndefined();
+  });
+
+  it('a student can report a request, and AINDEV reads which one', async () => {
+    const { id } = (await mine(USERS.maria))[0];
+    const report = (actor: string, entity: string) => rpc(db, actor, 'sp_report_incident', { entity_type: 'interview', entity_id: entity, category: 'suspected_fraud', description: 'Me pidieron un depósito para la entrevista.' });
+    for (const who of [USERS.diego, USERS.laura]) await expectError(report(who, id), /forbidden/);
+    await report(USERS.maria, id);
+    expect((await db.query<Row>("select entity_id from public.incidents where entity_type = 'interview'")).rows).toEqual([{ entity_id: id }]);
+  });
+
+  it('either side says what came out of it, and AINDEV hears of a job once', async () => {
+    const { id } = (await mine(USERS.maria))[0];
+    const admins = (await notices('interview_hired', USERS.admin)).length;
+    for (const who of [USERS.mariana, USERS.admin, USERS.carlos]) await expectError(rpc(db, who, 'sp_save_interview_result', { interview_id: id, result: 'hired' }), /forbidden/);
+    await rpc(db, USERS.maria, 'sp_save_interview_result', { interview_id: id, result: 'hired' });
+    await rpc(db, USERS.laura, 'sp_save_interview_result', { interview_id: id, result: 'hired' });
+    expect((await notices('interview_hired', USERS.admin)).slice(admins)).toEqual([{ params: { student: 'María Torres', organization: 'Nova Manufacturing (DEMO)' }, link: '/admin/outcomes?tab=interviews' }]);
+    const data = await rpc<Json>(db, USERS.admin, 'sp_admin_interviews');
+    expect(data.summary).toEqual({ asked: 2, waiting: 0, sent: 0, accepted: 2, declined: 0, hired: 2, not_hired: 0 });
+    expect(data.items[0]).toMatchObject({ id, organization: 'Nova Manufacturing (DEMO)', student: 'María Torres', result: 'hired', result_side: 'company' });
+    expect(data.waiting_for).toEqual({});
+    for (const who of [USERS.laura, USERS.maria, USERS.elena]) await expectError(rpc(db, who, 'sp_admin_interviews'), /admin_only/);
+  });
+
+  it('a «no» gives no reasons, and that company waits to ask again; one that takes it back does not', async () => {
+    const { id } = await ask(USERS.mariana);
+    await rpc(db, USERS.mariana, 'sp_withdraw_interview', { interview_id: id });
+    expect(await notices('interview_withdrawn', USERS.maria)).toEqual([{ params: { organization: 'Bajío Logistics Hub (DEMO)' }, link: '/interviews' }]);
+    await expectError(rpc(db, USERS.maria, 'sp_decide_interview', { interview_id: id, decision: 'accept' }), /interview_closed/);
+    const again = await ask(USERS.mariana);
+    await expectError(rpc(db, USERS.laura, 'sp_withdraw_interview', { interview_id: again.id }), /forbidden/);
+    await rpc(db, USERS.maria, 'sp_decide_interview', { interview_id: again.id, decision: 'decline' });
+    expect(await notices('interview_declined', USERS.mariana)).toEqual([{ params: { student: 'María Torres', position: 'Analista de datos' }, link: '/interviews' }]);
+    expect(await one(USERS.mariana, again.id)).toMatchObject({ status: 'declined', student: { email: null } });
+    await expectError(ask(USERS.mariana), /interview_too_soon/);
+    expect(await page(USERS.mariana, { code: CODE })).toMatchObject({ can_ask: false, request: { status: 'declined' } });
+    await db.query("update public.interview_requests set decided_at = now() - interval '91 days' where id = $1", [again.id]);
+    expect((await page(USERS.mariana, { code: CODE }))!.can_ask).toBe(true);
+  });
+
+  it('a company that AINDEV has not verified leaves its request written, and it leaves the day it is verified', async () => {
+    const waiting = (await notices('organization_waiting', USERS.admin)).length;
+    const company = await newcomer(1, 'Empresa Nueva');
+    expect((await notices('organization_waiting', USERS.admin)).slice(waiting)).toEqual([{ params: { organization: 'Empresa Nueva' }, link: `/dashboard#${company.organization}` }]);
+    const heard = (await notices('interview_requested', other.id)).length;
+    expect((await ask(company.id, { code: other.code })).status).toBe('waiting');
+    expect((await notices('interview_waiting', USERS.admin)).at(-1)).toEqual({ params: { organization: 'Empresa Nueva', student: other.name }, link: `/dashboard#${company.organization}` });
+    expect((await rpc<Json>(db, USERS.admin, 'sp_admin_interviews')).waiting_for).toEqual({ [company.organization]: 1 });
+    // She hears nothing, not even by looking.
+    expect(await notices('interview_requested', other.id)).toHaveLength(heard);
+    expect(await mine(other.id)).toEqual([]);
+
+    await setStatus(company.organization, 'verified');
+    expect((await notices('interview_requested', other.id)).at(-1)).toEqual({ params: { organization: 'Empresa Nueva', position: 'Analista de datos' }, link: '/interviews' });
+    expect((await mine(other.id))[0]).toMatchObject({ status: 'sent', organization: { name: 'Empresa Nueva', verified: true } });
+    // It has to be verified again: she cannot answer until then, and the request comes back on its own.
+    const { id } = (await mine(company.id))[0];
+    await setStatus(company.organization, 'pending');
+    expect(await one(other.id, id)).toMatchObject({ status: 'waiting', organization: { verified: false } });
+    await expectError(rpc(db, other.id, 'sp_decide_interview', { interview_id: id, decision: 'accept' }), /interview_closed/);
+    await setStatus(company.organization, 'verified');
+    expect(await one(other.id, id)).toMatchObject({ status: 'sent', organization: { verified: true } });
+  });
+
+  it('a company that is turned down asks nobody, and a student can turn the requests off', async () => {
+    const company = await newcomer(2, 'Empresa Rechazada');
+    const { id } = await ask(company.id, { code: other.code });
+    await setStatus(company.organization, 'rejected');
+    expect((await mine(company.id))[0]).toMatchObject({ id, status: 'withdrawn' });
+    await expectError(ask(company.id, { code: other.code }), /interview_not_verified/);
+
+    const patient = await newcomer(3, 'Empresa Paciente');
+    await ask(patient.id, { code: other.code });
+    await rpc(db, other.id, 'sp_update_privacy', { interviews_open: false });
+    const heard = (await notices('interview_requested', other.id)).length;
+    await setStatus(patient.organization, 'verified');
+    expect(await notices('interview_requested', other.id)).toHaveLength(heard);
+    expect((await mine(patient.id))[0].status).toBe('declined');
+    expect(await page(null, { code: other.code })).toMatchObject({ open: false });
+    await expectError(ask(USERS.mariana, { code: other.code }), /interview_unavailable/);
+    // The other settings stay as they were.
+    expect((await db.query<Row>('select interviews_open, skillpass_public, open_to_opportunities from public.profiles where id = $1', [other.id])).rows[0].interviews_open).toBe(false);
+    await rpc(db, other.id, 'sp_update_privacy', { interviews_open: true });
+  });
+
+  it('is part of the data of both, and an account that is deleted leaves nobody waiting', async () => {
+    expect((await rpc<Json>(db, USERS.maria, 'sp_export_my_data')).interviews_received).toEqual(expect.arrayContaining([expect.objectContaining({ organization: 'Nova Manufacturing (DEMO)', student_note: 'Puedo el martes.', result: 'hired' })]));
+    // The one that waits for its company to be verified is not hers yet.
+    expect(JSON.stringify((await rpc<Json>(db, USERS.maria, 'sp_export_my_data')).interviews_received)).not.toContain('Agroindustrias');
+    expect((await rpc<Json>(db, USERS.laura, 'sp_export_my_data')).interviews_requested.map((x: Json) => x.student)).toContain('María Torres');
+
+    await ask(USERS.mariana, { code: other.code });
+    await db.exec('begin');
+    await db.query('select public.sp_forget_account($1)', [other.id]);
+    const { rows } = await db.query<Row>('select status, student_note from public.interview_requests where student_id = $1', [other.id]);
+    expect(rows.every((r) => !['waiting', 'sent'].includes(r.status as string) && r.student_note === '')).toBe(true);
+    await db.exec('rollback');
+  });
+
+  it('nobody reads the table nor the inner functions through the API', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect((await db.query<Row>("select has_table_privilege($1, 'public.interview_requests', 'select, insert, update, delete') as v", [role])).rows[0].v).toBe(false);
+      for (const fn of ['sp_interview_student(jsonb)', 'sp_interview_company()', 'sp_on_organization_status()', 'sp_on_organization_waiting()']) {
+        expect({ role, fn, v: (await db.query<Row>("select has_function_privilege($1, $2, 'execute') as v", [role, `public.${fn}`])).rows[0].v }).toEqual({ role, fn, v: false });
+      }
+    }
+    for (const fn of ['sp_request_interview', 'sp_decide_interview', 'sp_interviews', 'sp_admin_interviews']) await expectError(rpc(db, null, fn, {}), /permission denied/);
   });
 });

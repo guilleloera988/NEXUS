@@ -13,7 +13,7 @@ test.setTimeout(150_000);
 
 const { app = '', supabase = '' } = ACCOUNT_SERVER ?? {};
 const PASSWORD = 'Una-clave-de-prueba-2026';
-const EMAIL = { university: 'vinculacion@primeros-dias.example', company: 'direccion@primeros-dias.example', aindev: 'aindev@primeros-dias.example', supervisor: 'supervisor@primeros-dias.example', student: 'ana@primeros-dias.example' };
+const EMAIL = { university: 'vinculacion@primeros-dias.example', company: 'direccion@primeros-dias.example', aindev: 'aindev@primeros-dias.example', supervisor: 'supervisor@primeros-dias.example', student: 'ana@primeros-dias.example', recruiter: 'seleccion@primeros-dias.example' };
 const NEXT = 'Lo que sigue';
 const errors: string[][] = [];
 let visitors = 0;
@@ -276,6 +276,77 @@ test('from being accepted to a credential, through a change the supervisor asks 
   expect(shared).toContain('<meta property="og:title" content="Ana Estudiante completó «Mejora de un proceso que se atora»"/>');
   const image = await fetch(`${app}/og/verify/${code}`);
   expect([image.status, image.headers.get('content-type')]).toEqual([200, 'image/png']);
+});
+
+test('a company that had never heard of SkillPass opens the credential and ends up giving her a job', async ({ browser }) => {
+  const [{ code }] = await sql('select code from public.credentials');
+  const recruiter = await visitor(browser, true);
+  await recruiter.goto(`/verify/${code}`);
+  await recruiter.getByRole('link', { name: 'Quiero entrevistar a Ana' }).click();
+  await expect(recruiter.getByRole('heading', { level: 1, name: 'Pídele una entrevista a Ana' })).toBeVisible();
+  await recruiter.getByRole('link', { name: 'Registrar mi empresa' }).click();
+  await expect(recruiter.getByText('Registra tu empresa para pedirle una entrevista a Ana.')).toBeVisible();
+  await signUp(recruiter, 'Dirección General', EMAIL.recruiter);
+  await expect(recruiter.getByText('Al terminar le pides la entrevista a Ana.')).toBeVisible();
+  await recruiter.getByLabel('Nombre de la empresa').fill('Empresa que Llega');
+  await recruiter.getByLabel('Sitio web').fill('https://llega.example');
+  await recruiter.getByLabel('Ubicación').fill('Aguascalientes, Ags.');
+  await recruiter.getByLabel('Industria').selectOption({ label: 'Manufactura' });
+  await recruiter.getByRole('button', { name: 'Guardar y continuar' }).click();
+
+  // Back where it was, it leaves the request written: AINDEV has to say who this company is first.
+  await recruiter.waitForURL(`**/entrevista/${code}`);
+  await expect(recruiter.getByText('AINDEV todavía está verificando a Empresa que Llega.')).toBeVisible();
+  await recruiter.getByText('Empleo', { exact: true }).click();
+  await recruiter.getByLabel('¿Para qué puesto o proyecto?').fill('Analista de procesos');
+  await recruiter.getByRole('button', { name: 'Enviar solicitud' }).click();
+  await expect(recruiter.getByText('Guardamos tu solicitud. Ana la recibe en cuanto AINDEV confirme tu empresa.')).toBeVisible();
+  await recruiter.goto('/dashboard');
+  await expect(nextStep(recruiter)).toContainText('Ya guardamos tu solicitud para Ana.');
+  const student = await signIn(browser, EMAIL.student, { phone: true });
+  await student.goto('/interviews');
+  await expect(student.getByText('Todavía no te piden una entrevista')).toBeVisible();
+
+  // AINDEV hears of it, and the notice leads to that company.
+  const aindev = await signIn(browser, EMAIL.aindev, { factor: true });
+  await aindev.goto('/notifications');
+  await expect(aindev.getByText('Empresa que Llega se registró y espera que la verifiques.')).toBeVisible();
+  await aindev.getByText('Empresa que Llega quiere entrevistar a Ana Estudiante. Verifica la empresa para que le llegue.').click();
+  await aindev.waitForURL(/\/dashboard#/);
+  await expect(aindev.getByRole('listitem').filter({ hasText: 'Empresa que Llega' }).first()).toContainText('Quiere entrevistar a 1 estudiante');
+  await aindev.getByRole('button', { name: 'Verificar: Empresa que Llega' }).click();
+  await aindev.getByRole('dialog').getByRole('button', { name: /^Verificar/ }).click();
+  await expect(aindev.getByRole('button', { name: 'Verificar: Empresa que Llega' })).toHaveCount(0);
+
+  await student.goto('/dashboard');
+  await expect(nextStep(student, 'Tu siguiente paso')).toContainText('Empresa que Llega quiere entrevistarte');
+  await nextStep(student, 'Tu siguiente paso').getByRole('link', { name: 'Ver la solicitud' }).click();
+  await expect(student.getByText(EMAIL.recruiter)).toHaveCount(0);
+  await student.getByLabel('Tu respuesta').fill('Puedo el jueves.');
+  await student.getByRole('button', { name: 'Aceptar y compartir mi correo' }).click();
+  await expect(student.getByText(EMAIL.recruiter)).toBeVisible();
+
+  await recruiter.goto('/dashboard');
+  await expect(nextStep(recruiter)).toContainText('Ana aceptó tu entrevista');
+  await nextStep(recruiter).getByRole('link', { name: 'Ver su correo' }).click();
+  await expect(recruiter.getByText(EMAIL.student)).toBeVisible();
+  await expect(recruiter.getByText('«Puedo el jueves.»')).toBeVisible();
+  await recruiter.getByRole('button', { name: 'Se incorpora' }).click();
+  await expect(recruiter.getByText('Gracias por contarnos.')).toBeVisible();
+  await student.goto('/interviews');
+  await expect(student.getByText('Empresa que Llega te aceptó. ¡Felicidades!')).toBeVisible();
+  await aindev.goto('/admin/outcomes?tab=interviews');
+  await expect(aindev.getByText('Empresa que Llega quiere entrevistar a Ana Estudiante')).toBeVisible();
+  await expect(aindev.getByText('Lo dijo la empresa')).toBeVisible();
+
+  // With her job, she stops taking requests: the credential stays valid, without the button.
+  await student.goto('/my-skillpass?tab=privacy');
+  await student.getByLabel('Recibir solicitudes de entrevista').uncheck();
+  await student.getByRole('button', { name: 'Guardar' }).click();
+  await expect(student.getByText('Guardado').first()).toBeVisible();
+  await recruiter.goto(`/verify/${code}`);
+  await expect(recruiter.getByRole('heading', { name: 'Credencial válida' })).toBeVisible();
+  await expect(recruiter.getByRole('link', { name: 'Quiero entrevistar a Ana' })).toHaveCount(0);
 });
 
 test('nobody found an error on the way', () => {

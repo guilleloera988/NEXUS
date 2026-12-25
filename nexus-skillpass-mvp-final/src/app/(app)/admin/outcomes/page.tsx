@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { MessageSquareQuote } from 'lucide-react';
+import { AdminInterviews } from '@/components/admin-interviews';
 import { CopyButton } from '@/components/ui/interactive';
-import { Badge, Card, EmptyState, Figures, PageHeader } from '@/components/ui/primitives';
+import { Badge, Card, EmptyState, Figures, LinkTabs, PageHeader } from '@/components/ui/primitives';
 import { DOT, formatHours, formatRelative } from '@/lib/format';
 import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
-import type { AdminOutcomes } from '@/lib/types';
+import type { AdminInterviews as Interviews, AdminOutcomes } from '@/lib/types';
 
 const PAGE_SIZE = 20;
 const TONES = { yes: 'success', partly: 'gold', maybe: 'gold', no: 'neutral' } as const;
@@ -25,17 +26,22 @@ export default async function AdminOutcomesPage({ searchParams }: PageProps<'/ad
   if (me.profile.role !== 'admin') redirect('/dashboard');
   const { t, locale } = await getMessages();
   const O = t.outcome.admin;
-  const raw = (await searchParams).page;
+  const { page: raw, tab } = await searchParams;
+  const tabs = <LinkTabs label={O.title} active={tab === 'interviews' ? 'interviews' : 'challenges'} tabs={[{ key: 'challenges', label: t.interview.admin.challengesTab, href: '/admin/outcomes' }, { key: 'interviews', label: t.interview.admin.tab, href: '/admin/outcomes?tab=interviews' }]} />;
+  if (tab === 'interviews') {
+    return <><PageHeader title={O.title} subtitle={t.interview.admin.subtitle} />{tabs}<AdminInterviews data={await read<Interviews>('sp_admin_interviews').catch(() => null)} t={t} locale={locale} /></>;
+  }
   const page = Math.max(1, Math.min(1000, Number.parseInt(typeof raw === 'string' ? raw : '1', 10) || 1));
   // Databases without migration 20261225000002 keep no outcomes.
   const data = await read<AdminOutcomes>('sp_admin_outcomes', { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }).catch(() => null);
-  if (!data) return <><PageHeader title={O.title} subtitle={O.subtitle} /><EmptyState icon={<MessageSquareQuote className="size-6" />} title={O.unavailable} /></>;
+  if (!data) return <><PageHeader title={O.title} subtitle={O.subtitle} />{tabs}<EmptyState icon={<MessageSquareQuote className="size-6" />} title={O.unavailable} /></>;
   const { summary: s, items, waiting } = data;
   const pages = Math.max(1, Math.ceil(s.answered / PAGE_SIZE));
   const maybe = (n: number) => (n > 0 ? fmt(O.maybe, { n }) : undefined);
   return (
     <>
       <PageHeader title={O.title} subtitle={O.subtitle} />
+      {tabs}
       {s.finished === 0 ? <EmptyState icon={<MessageSquareQuote className="size-6" />} title={O.empty} text={O.emptyText} /> : (
         <>
           <Figures items={[

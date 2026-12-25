@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowRight, Award, BadgeCheck, Eye, EyeOff, FileCheck2, Globe, Lock } from 'lucide-react';
+import { ArrowRight, Award, BadgeCheck, Eye, EyeOff, FileCheck2, Globe, Lock, MessagesSquare } from 'lucide-react';
 import { setCredentialVerification, updatePrivacy } from '@/actions/profile';
 import { CompetencyHive, type HiveCell } from '@/components/competency-hive';
 import { CredentialCard } from '@/components/credential-card';
@@ -64,7 +64,10 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
   return (
     <>
       <PageHeader title={S.myTitle} subtitle={S.mySubtitle}
-        actions={<Link href="/my-skillpass/constancia" transitionTypes={['navegar']} className="btn-outline"><FileCheck2 className="size-4" aria-hidden /> {t.certificate.title}</Link>} />
+        actions={<>
+          {data.credentials.length > 0 && <Link href="/interviews" transitionTypes={['navegar']} className="btn-outline"><MessagesSquare className="size-4" aria-hidden /> {t.interview.list.title}</Link>}
+          <Link href="/my-skillpass/constancia" transitionTypes={['navegar']} className="btn-outline"><FileCheck2 className="size-4" aria-hidden /> {t.certificate.title}</Link>
+        </>} />
 
       <section className="card-dark negra mb-8" aria-label={S.myTitle}>
         <div className="panal absolute inset-0" aria-hidden />
@@ -85,7 +88,7 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
                 </>
               ) : (
                 <ConfirmForm action={updatePrivacy} danger={false} notice={S.published} trigger={<><Globe className="size-4" aria-hidden /> {S.publish}</>} triggerClassName="btn-primary" title={S.publishTitle} text={S.publishText} confirm={S.publish}
-                  values={{ skillpass_public: 'true', open_to_opportunities: String(p.open_to_opportunities), public_show_university: String(p.public_show_university), public_show_career: String(p.public_show_career) }} />
+                  values={{ skillpass_public: 'true', open_to_opportunities: String(p.open_to_opportunities), public_show_university: String(p.public_show_university), public_show_career: String(p.public_show_career), interviews_open: String(p.interviews_open ?? true) }} />
               )}
             </div>
           </div>

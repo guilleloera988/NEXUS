@@ -14,6 +14,7 @@ export function PrivacyForm({ profile }: { profile: Profile }) {
       <Checkbox name="public_show_university" label={S.showUniversity} defaultChecked={profile.public_show_university} />
       <Checkbox name="public_show_career" label={S.showCareer} defaultChecked={profile.public_show_career} />
       <Checkbox name="open_to_opportunities" label={S.openToOpportunities} help={t.onboarding.student.openHelp} defaultChecked={profile.open_to_opportunities} />
+      <Checkbox name="interviews_open" label={S.interviewsOpen} help={S.interviewsOpenHelp} defaultChecked={profile.interviews_open ?? true} />
       <p className="border-l-2 border-gold-400 pl-3 text-sm text-ink-700">{S.verificationNote}</p>
       <SubmitButton pendingLabel={t.common.saving}>{t.common.save}</SubmitButton>
     </ActionForm>

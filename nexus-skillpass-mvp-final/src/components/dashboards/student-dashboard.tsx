@@ -6,7 +6,7 @@ import { competencyName, formatDate, formatHours, formatRelative, mexicoToday } 
 import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
 import { profileReady, studentRoute, studentStep, type StudentStep } from '@/lib/next-step';
 import { hoursFrom, startsLater, toCorrect, underWay } from '@/lib/progress';
-import type { ApplicationStatus, Match, Me, MyUniversity, SkillPassMe, Workspace } from '@/lib/types';
+import type { ApplicationStatus, Match, Me, MyUniversity, ReceivedInterview, SkillPassMe, Workspace } from '@/lib/types';
 import { UniversityRequestStatus } from '../university-status';
 
 export interface StudentDashboardData {
@@ -25,10 +25,12 @@ export function studentCells(data: Pick<SkillPassMe, 'verified_competencies' | '
   return [...verified, ...declared].slice(0, limit);
 }
 
-export function StudentDashboard({ me, data, skillpass, membership, t, locale, work = [] }: {
+export function StudentDashboard({ me, data, skillpass, membership, t, locale, work = [], interviews = [] }: {
   me: Me; data: StudentDashboardData; skillpass: SkillPassMe; membership: MyUniversity | null; t: Messages; locale: Locale;
   /** The challenges under way as their workspace tells them. */
   work?: Pick<Workspace, 'challenge' | 'evidence'>[];
+  /** The interviews that wait for their answer. */
+  interviews?: ReceivedInterview[];
 }) {
   const S = t.dashboard.student;
   const active = data.assignments.filter(underWay);
@@ -38,12 +40,13 @@ export function StudentDashboard({ me, data, skillpass, membership, t, locale, w
   const unsentEvidence = work.reduce((n, w) => n + w.evidence.filter((e) => e.is_mine && e.status === 'draft').length, 0);
   // The database's own `profile` also asks for a biography, which the forms offer as optional.
   const situation = { progress: { ...data.progress, profile: profileReady(me.profile, skillpass.declared_skills.length) }, stats: data.stats, activeChallenges: active.length,
-    startsLater: startsLater(startsOn, mexicoToday()), toCorrect: Boolean(back), unsentEvidence };
+    startsLater: startsLater(startsOn, mexicoToday()), toCorrect: Boolean(back), unsentEvidence, interviews: interviews.length };
   const step = studentStep(situation);
   const states = studentRoute(situation);
   // With several challenges under way, which one is theirs to choose.
   const workspace = (query: string) => (active.length === 1 ? `/workspace/${active[0].challenge_id}?tab=progress${query}` : '/challenges?scope=participating');
   const hrefs: Record<StudentStep, string> = {
+    interview: '/interviews',
     profile: '/profile?edit=1', soon: `/workspace/${active[0]?.challenge_id}`, correct: `/workspace/${back?.challenge.id}?tab=progress&fix=1`,
     submit: Number(data.stats.draft_vath) === 0 && unsent ? `/workspace/${unsent.challenge.id}?tab=progress` : workspace(''), waitingReview: workspace('&new=1'), log: workspace('&new=1'),
     waitingSelection: '/challenges', apply: '/challenges', publish: '/my-skillpass?tab=privacy', share: '/my-skillpass',
@@ -57,9 +60,10 @@ export function StudentDashboard({ me, data, skillpass, membership, t, locale, w
       <PageHeader title={fmt(t.dashboard.hello, { name: me.profile.full_name.split(' ')[0] })} />
       <UniversityRequestStatus membership={membership} t={t} className="mb-5" />
 
-      <NextStep label={S.next.label} title={fmt(next.title, { date: formatDate(locale, startsOn), supervisor: back?.challenge.supervisor?.full_name ?? t.roles.supervisor })}
-        text={fmt(step === 'submit' && Number(data.stats.draft_vath) === 0 ? S.next.submit.onlyEvidence : step === 'waitingReview' && Number(data.stats.pending_vath) === 0 ? S.next.waitingReview.onlyEvidence : next.text, {
+      <NextStep label={S.next.label} title={fmt(step === 'interview' && interviews.length > 1 ? S.next.interview.many : next.title, { n: interviews.length, organization: interviews[0]?.organization.name ?? '', date: formatDate(locale, startsOn), supervisor: back?.challenge.supervisor?.full_name ?? t.roles.supervisor })}
+        text={fmt(step === 'interview' && interviews.length > 1 ? S.next.interview.textMany : step === 'submit' && Number(data.stats.draft_vath) === 0 ? S.next.submit.onlyEvidence : step === 'waitingReview' && Number(data.stats.pending_vath) === 0 ? S.next.waitingReview.onlyEvidence : next.text, {
           hours, challenge: active[0]?.title ?? '', from: formatDate(locale, hoursFrom(startsOn)), comment: back?.evidence?.review_comment ?? '', evidence: plural(t.counts.evidence, unsentEvidence),
+          position: interviews[0] ? fmt(t.interview.list.forWhat, { kind: t.interview.kinds[interviews[0].kind], position: interviews[0].position }) : '',
         })}
         action={<>
           <Link href={hrefs[step]} transitionTypes={['navegar']} className="btn-primary btn-lg">{next.action} <ArrowRight className="size-5" aria-hidden /></Link>

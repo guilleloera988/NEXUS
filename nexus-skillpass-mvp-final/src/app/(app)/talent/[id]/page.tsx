@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, BadgeCheck, Send } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, MessagesSquare, Send } from 'lucide-react';
 import { CompetencyHive, type HiveCell } from '@/components/competency-hive';
 import { credentialStory } from '@/components/credential-card';
+import { InterviewDialog } from '@/components/interview';
 import { InviteToChallengeForm } from '@/components/profile-client';
 import { Dialog } from '@/components/ui/interactive';
 import { Badge, StatusBadge } from '@/components/ui/primitives';
@@ -12,7 +13,7 @@ import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
-import type { Competency, PublicCredential } from '@/lib/types';
+import type { Competency, InterviewTarget, PublicCredential } from '@/lib/types';
 
 interface Talent {
   profile: { id: string; full_name: string; headline: string; bio: string; career: string; semester: number | null; location: string; interests: string[]; availability: string; hours_per_week: number | null; slug: string; skillpass_public: boolean; is_demo: boolean; university: string | null };
@@ -34,6 +35,8 @@ export default async function TalentProfilePage({ params }: PageProps<'/talent/[
   const me = await requireMe();
   const data = await read<Talent | null>('sp_talent_profile', { student_id: id });
   if (!data) notFound();
+  // Databases without migration 20261225000004 take no interview requests.
+  const interview = await read<InterviewTarget | null>('sp_public_interview', { student_id: id }).catch(() => null);
   const { t, locale } = await getMessages();
   const p = data.profile;
   const verified = new Map<string, { slug: string; name_es: string; name_en: string; level: number }>();
@@ -61,8 +64,12 @@ export default async function TalentProfilePage({ params }: PageProps<'/talent/[
               <div className="flex flex-col-reverse justify-end"><dt className="text-[15px] text-ink-300">{plural(t.nouns.projects, data.credentials.length)}</dt><dd className="figure gold-text text-4xl leading-none">{data.credentials.length}</dd></div>
             </dl>
             <div className="mt-6 flex flex-wrap items-center gap-3">
+              {interview?.can_ask && interview.organization && <InterviewDialog name={p.full_name} studentId={p.id} organization={interview.organization} className="btn-primary" />}
+              {interview?.viewer === 'company' && interview.request && !interview.can_ask && (
+                <Link href="/interviews" transitionTypes={['navegar']} className="btn-outline btn-linea"><MessagesSquare className="size-4" aria-hidden /> {t.interview.list.title}: {t.interview.status[interview.request.status].toLowerCase()}</Link>
+              )}
               {data.can_invite && data.invitable_challenges.length > 0 && (
-                <Dialog title={fmt(t.talent.inviteTitle, { name: p.full_name })} triggerClassName="btn-primary" trigger={<><Send className="size-4" aria-hidden /> {t.talent.invite}</>}>
+                <Dialog title={fmt(t.talent.inviteTitle, { name: p.full_name })} triggerClassName={interview?.can_ask ? 'btn-outline btn-linea' : 'btn-primary'} trigger={<><Send className="size-4" aria-hidden /> {t.talent.invite}</>}>
                   <InviteToChallengeForm studentId={p.id} challenges={data.invitable_challenges} />
                 </Dialog>
               )}

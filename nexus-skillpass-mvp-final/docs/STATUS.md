@@ -83,6 +83,17 @@ El rediseño había dejado el dorado liso. Por petición del responsable de prod
 
 Al publicar apareció un fallo que en local no se podía ver: las imágenes de cada credencial, página, reto e invitación respondían 500, porque una función publicada sólo lleva los archivos que su compilación anotó y faltaban las tipografías y el emblema. Corregido el mismo día (`36b4a15`); `e2e/shared-links.spec.ts` revisa ahora lo que lleva cada una.
 
+## Quiero entrevistar a … (25 dic 2026)
+
+**Listo, sin publicar** (falta el visto bueno). En producción aún no hay credenciales: el botón sólo aparecería en Talento verificado, a las 3 empresas verificadas y con los 3 estudiantes que ya están ahí. Antes de la primera credencial conviene la respuesta del abogado sobre las agencias de colocación ([LEGAL](LEGAL.md), punto 14). Es la segunda innovación de la propuesta de negocio: cada credencial compartida lleva un botón para pedir una entrevista, y AINDEV sabe cuántas terminan en trabajo. También trae empresas nuevas: quien recibe una credencial y no tiene cuenta se registra desde ahí. Cómo funciona: [UX-FLOWS](UX-FLOWS.md#entrevistas).
+
+- **Protege al estudiante.** Sólo le escriben empresas que AINDEV verificó. Decide si acepta, y hasta entonces no ven su correo. Puede apagarlo en Mi SkillPass → Privacidad.
+- **No se pierde a nadie.** La empresa que se registra desde una credencial vuelve a ella al terminar y deja su solicitud escrita; sale sola el día que AINDEV la verifica.
+- **AINDEV se entera.** Antes, nadie avisaba cuando se registraba una empresa o una universidad: había que entrar a mirar. Ahora llega un aviso (también por correo) que abre en ella, y dice a cuántos estudiantes quiere entrevistar.
+- **Se mide.** «Resultados» tiene una pestaña de entrevistas: pedidas, aceptadas, sin respuesta y cuántas personas se incorporaron.
+
+Para publicarlo hace falta aplicar `20261225000004_interview_requests.sql` en las dos bases y, en la demo, la función de reinicio con los datos nuevos (`node scripts/demo-restart.mjs`), en la misma transacción.
+
 ## Cierre con resultado (25 dic 2026)
 
 **Publicado el 25 dic** en producción y en la demo, con el visto bueno del responsable de producto ([DEPLOYMENT §9](DEPLOYMENT.md#9-despliegue-actual--producción)). Es la primera innovación de la propuesta de negocio: al terminar un reto, la empresa dice en tres toques si le sirvió, si contrataría a alguien del equipo y si haría otro. De ahí salen los casos para vender el siguiente. Cómo funciona y quién lee qué: [UX-FLOWS](UX-FLOWS.md#empresa).

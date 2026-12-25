@@ -63,9 +63,11 @@ export async function completeOnboarding(_prev: ActionState, fd: FormData): Prom
     }
   });
   if (!result.ok) return result;
-  // Whoever came for a challenge goes back to it to apply; everybody else starts at home.
+  // Whoever came for a challenge goes back to it to apply, and a company that came for somebody's credential, to ask for the
+  // interview; everybody else starts at home.
   const session = await getSession();
-  redirect(session?.mode === 'supabase' && session.challengeId ? `/challenges/${session.challengeId}` : '/dashboard');
+  const from = session?.mode === 'supabase' ? session : null;
+  redirect(from?.challengeId ? `/challenges/${from.challengeId}` : from?.credentialCode ? `/entrevista/${from.credentialCode}` : '/dashboard');
 }
 
 export async function updateProfile(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -86,7 +88,7 @@ export async function updatePrivacy(_prev: ActionState, fd: FormData): Promise<A
   return runAction(async () => {
     await write('sp_update_privacy', privacySchema.parse({
       skillpass_public: fdBool(fd, 'skillpass_public'), open_to_opportunities: fdBool(fd, 'open_to_opportunities'),
-      public_show_university: fdBool(fd, 'public_show_university'), public_show_career: fdBool(fd, 'public_show_career'),
+      public_show_university: fdBool(fd, 'public_show_university'), public_show_career: fdBool(fd, 'public_show_career'), interviews_open: fdBool(fd, 'interviews_open'),
     }));
     return { message: 'saved' };
   });

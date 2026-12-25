@@ -532,6 +532,8 @@ from public.credentials c where not exists(select 1 from public.validation_decis
 -- Notifications and activity history
 -- ---------------------------------------------------------------------------
 insert into public.notifications (user_id, kind, params, link, read_at, created_at) values
+  ('10000000-0000-4000-8000-000000000005','organization_waiting','{"organization":"Agroindustrias del Centro (DEMO)"}','/dashboard#20000000-0000-4000-8000-000000000006', null, now() - interval '2 days 10 minutes'),
+  ('10000000-0000-4000-8000-000000000005','interview_waiting','{"organization":"Agroindustrias del Centro (DEMO)","student":"María Torres"}','/dashboard#20000000-0000-4000-8000-000000000006', null, now() - interval '2 days'),
   ('10000000-0000-4000-8000-000000000001','challenge_assigned','{"challenge":"Automatización del proceso comercial"}','/workspace/40000000-0000-4000-8000-000000000001', now() - interval '47 days', now() - interval '48 days'),
   ('10000000-0000-4000-8000-000000000001','validation_completed','{"challenge":"Automatización del proceso comercial","outcome":"approved","hours":5}','/workspace/40000000-0000-4000-8000-000000000001?tab=validation', null, now() - interval '8 days'),
   ('10000000-0000-4000-8000-000000000002','validation_requested','{"student":"Diego Ramírez","challenge":"Automatización del proceso comercial","hours":8}','/validations/70000000-0000-4000-8000-000000000002', null, now() - interval '5 days'),
@@ -567,6 +569,17 @@ insert into public.challenge_outcomes (challenge_id, useful, would_hire, would_r
   ('40000000-0000-4000-8000-000000000002','yes','yes','yes','Revisar el inventario de la línea nos tomaba una mañana; ahora lo vemos en el tablero.', true,
    '10000000-0000-4000-8000-000000000003', now() - interval '84 days', now() - interval '84 days')
 on conflict (challenge_id) do nothing;
+
+-- Interviews: Nova asked for Valeria after that challenge and she joined; a company that AINDEV has not verified yet found María
+-- by her credential, and she hears of it the day it is verified.
+insert into public.interview_requests (id, student_id, organization_id, requested_by, credential_id, kind, position, message, status, student_note, result, result_by, result_at, created_at, sent_at, decided_at, updated_at) values
+  ('90000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000014','20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003','80000000-0000-4000-8000-000000000002',
+   'internship','Control de inventarios','Tus indicadores ya los usamos cada mañana. Queremos que sigas con nosotros en el equipo de almacén.','accepted','Puedo martes y jueves por la tarde.',
+   'hired','10000000-0000-4000-8000-000000000003', now() - interval '52 days', now() - interval '80 days', now() - interval '80 days', now() - interval '79 days', now() - interval '52 days'),
+  ('90000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000006','10000000-0000-4000-8000-000000000009','80000000-0000-4000-8000-000000000001',
+   'job','Analista de datos','Vimos tu tablero de inventario. Buscamos a alguien que ordene los datos de cada lote.','waiting','',
+   null, null, null, now() - interval '2 days', null, null, now() - interval '2 days')
+on conflict (id) do nothing;
 
 insert into public.incidents (reported_by, entity_type, entity_id, category, description, status, created_at) values
   ('10000000-0000-4000-8000-000000000014','profile',null,'incorrect_data','Mi semestre aparece desactualizado en un reporte institucional (incidente ficticio de demostración).','open', now() - interval '1 days');

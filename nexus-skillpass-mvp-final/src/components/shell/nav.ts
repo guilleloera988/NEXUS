@@ -25,7 +25,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
   const account: NavItem[] = [notifications, { href: '/help', label: N.help, icon: 'help', secondary: true }];
   const profile: NavItem = { href: '/profile', label: N.profile, icon: 'user' };
   const organization: NavItem = { href: '/organization', label: N.organization, icon: 'building' };
-  const talent: NavItem = { href: '/talent', label: N.talent, short: S.talent, icon: 'users' };
+  const talent: NavItem = { href: '/talent', label: N.talent, short: S.talent, icon: 'users', match: ['/talent', '/interviews'] };
   const validations: NavItem = { href: '/validations', label: N.validations, short: S.validations, icon: 'check', badge: counts.validations };
   switch (role) {
     case 'student':
@@ -33,7 +33,7 @@ export function navFor(role: Role, t: Messages, counts: { validations: number; n
         home,
         { href: '/challenges', label: N.discover, short: S.discover, icon: 'target', match: ['/challenges'] },
         { href: '/challenges?scope=participating', label: N.myChallenges, short: S.myChallenges, icon: 'briefcase', match: ['/workspace'] },
-        { href: '/my-skillpass', label: N.mySkillpass, short: S.mySkillpass, icon: 'award' },
+        { href: '/my-skillpass', label: N.mySkillpass, short: S.mySkillpass, icon: 'award', match: ['/my-skillpass', '/interviews'] },
         profile,
         ...account,
       ];

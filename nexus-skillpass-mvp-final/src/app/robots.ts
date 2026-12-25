@@ -11,7 +11,7 @@ const origin = () => {
 
 /** Areas behind a session. */
 const PRIVATE = ['/api/', '/dashboard', '/challenges', '/workspace', '/validations', '/my-skillpass',
-  '/profile', '/talent', '/organization', '/notifications', '/admin', '/onboarding', '/login', '/signup', '/auth/'];
+  '/profile', '/talent', '/interviews', '/organization', '/notifications', '/admin', '/onboarding', '/login', '/signup', '/auth/'];
 
 /**
  * Public marketing pages are indexable; private areas, verification pages and APIs are not. The robots that draw the
@@ -21,7 +21,7 @@ const PRIVATE = ['/api/', '/dashboard', '/challenges', '/workspace', '/validatio
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: '*', allow: ['/', '/demo'], disallow: ['/verify/', '/skillpass/', '/join/', '/retos/', '/og/', ...PRIVATE] },
+      { userAgent: '*', allow: ['/', '/demo'], disallow: ['/verify/', '/entrevista/', '/skillpass/', '/join/', '/retos/', '/og/', ...PRIVATE] },
       { userAgent: [...PREVIEW_ROBOTS], allow: '/', disallow: PRIVATE },
     ],
     sitemap: `${origin()}/sitemap.xml`,

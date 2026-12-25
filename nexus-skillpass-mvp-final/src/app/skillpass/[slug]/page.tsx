@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, BadgeCheck, FileText, ShieldCheck, UserRoundSearch } from 'lucide-react';
 import { CompetencyHive, type HiveCell } from '@/components/competency-hive';
 import { credentialStory } from '@/components/credential-card';
+import { InterviewBand } from '@/components/interview-band';
 import { DemoNotice, PublicDemoGuide } from '@/components/public-demo-guide';
 import { QrCode } from '@/components/qr-code';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
@@ -16,7 +17,7 @@ import { publicRead } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
 import { shareMeta } from '@/lib/server/share-image';
 import { publicUrl } from '@/lib/server/urls';
-import type { PublicSkillPass } from '@/lib/types';
+import type { InterviewTarget, PublicSkillPass } from '@/lib/types';
 
 const SLUG = /^[a-z0-9][a-z0-9-]{2,90}$/;
 
@@ -66,6 +67,9 @@ export default async function PublicSkillPassPage({ params, searchParams }: Page
     );
   }
   const p = data.profile;
+  // They are asked for an interview through a credential of theirs (migration 20261225000004), if they take requests.
+  const latest = data.credentials[0]?.code;
+  const interview = latest ? await publicRead<InterviewTarget>('sp_public_interview', { code: latest }, demo).catch(() => null) : null;
   const cells = [...data.competencies].sort((a, b) => b.level - a.level).slice(0, 11).map((k): HiveCell => ({ key: k.slug, label: competencyName(locale, k), level: k.level, state: 'verified' }));
   const figures = [
     { value: formatHours(locale, data.summary.verified_vath), label: t.skillpass.verifiedHours },
@@ -153,10 +157,12 @@ export default async function PublicSkillPassPage({ params, searchParams }: Page
         </div>
 
         <section className="no-print border-t border-ink-200 bg-white">
-          <div className="mx-auto flex max-w-[80rem] flex-col gap-4 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-10">
+          {latest && interview?.open ? (
+            <InterviewBand name={p.full_name} code={latest} demo={demo} t={t} className="mx-auto max-w-[80rem] px-5 py-10 sm:px-10" />
+          ) : <div className="mx-auto flex max-w-[80rem] flex-col gap-4 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-10">
             <div><h2 className="text-xl font-bold">{P.companyTitle}</h2><p className="mt-1 text-ink-600">{P.companyText}</p></div>
             <Link href="/?soy=empresa" className="btn-dark shrink-0">{P.companyAction} <ArrowRight className="size-4" aria-hidden /></Link>
-          </div>
+          </div>}
         </section>
       </main>
       <PublicFooter />

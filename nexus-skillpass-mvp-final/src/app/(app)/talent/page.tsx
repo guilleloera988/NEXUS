@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { ArrowRight, BadgeCheck, Lock, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Lock, MessagesSquare, Users } from 'lucide-react';
 import { FilterSelect, SearchFilters } from '@/components/ui/filters';
 import { Avatar, Badge, EmptyState, PageHeader } from '@/components/ui/primitives';
 import { AVAILABILITY } from '@/lib/constants';
@@ -26,7 +26,7 @@ interface TalentItem {
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '');
 
 export default async function TalentPage({ searchParams }: PageProps<'/talent'>) {
-  await requireMe();
+  const me = await requireMe();
   const { t, locale } = await getMessages();
   const T = t.talent;
   const sp = await searchParams;
@@ -41,7 +41,7 @@ export default async function TalentPage({ searchParams }: PageProps<'/talent'>)
 
   return (
     <>
-      <PageHeader title={T.title} subtitle={T.subtitle} />
+      <PageHeader title={T.title} subtitle={T.subtitle} actions={me.profile.role === 'company' ? <Link href="/interviews" transitionTypes={['navegar']} className="btn-outline"><MessagesSquare className="size-4" aria-hidden /> {t.interview.list.title}</Link> : undefined} />
       {!result.allowed ? <EmptyState icon={<Lock className="size-6" />} title={T.notAllowed} /> : (
         <>
           <SearchFilters t={t} q={filters.q} placeholder={T.search} active={active} clearHref="/talent">

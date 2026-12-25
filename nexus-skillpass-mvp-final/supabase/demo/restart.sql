@@ -31,14 +31,14 @@ begin
 
   truncate public.applications, public.assignments, public.audit_logs, public.challenge_competencies, public.challenge_deliverables, public.challenge_outcomes, public.challenges,
     public.competencies, public.competency_assessments, public.credentials, public.declared_skills, public.email_outbox, public.email_settings, public.evidence,
-    public.evidence_competencies, public.hour_certificates, public.incidents, public.invitations, public.legal_acceptances, public.notifications,
+    public.evidence_competencies, public.hour_certificates, public.incidents, public.interview_requests, public.invitations, public.legal_acceptances, public.notifications,
     public.organization_members, public.tasks, public.university_join_links, public.university_refusals, public.university_requests,
     public.validation_decisions, public.validation_request_items, public.validation_requests, public.vath_entries, public.vath_entry_evidence;
 
   -- What is left are the people, as sign-up created them, without what visitors wrote on them.
   update public.profiles p set role = 'student', full_name = left(btrim(u.raw_user_meta_data->>'full_name'), 160), headline = default, bio = default, location = default,
     university_id = null, university_verified_via = null, university_verified_at = null, career = default, semester = null, interests = default, availability = default,
-    hours_per_week = null, onboarding_completed = default, skillpass_public = default, open_to_opportunities = default, public_show_university = default,
+    hours_per_week = null, onboarding_completed = default, skillpass_public = default, open_to_opportunities = default, interviews_open = default, public_show_university = default,
     public_show_career = default, deleted_at = null, created_at = now()
   from auth.users u where u.id = p.id;
   -- With a WHERE, as every statement that comes from the app must have in Supabase (safeupdate).

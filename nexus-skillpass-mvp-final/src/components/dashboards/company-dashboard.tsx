@@ -2,10 +2,11 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowRight, Building2, Plus } from 'lucide-react';
 import { Avatar, Card, EmptyState, Figures, NextStep, PageHeader, ProgressBar, StatusBadge } from '@/components/ui/primitives';
-import { DOT, formatDate, formatHours } from '@/lib/format';
+import { DOT, firstName, formatDate, formatHours } from '@/lib/format';
 import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
+import { interviewsToDo } from '@/lib/interviews';
 import { companyStep, type CompanyStep } from '@/lib/next-step';
-import type { ChallengeStatus } from '@/lib/types';
+import type { AskedInterview, ChallengeStatus } from '@/lib/types';
 
 export interface CompanyDashboardData {
   organization: { id: string; name: string; verification_status: string; industry: string; location: string } | null;
@@ -17,8 +18,10 @@ export interface CompanyDashboardData {
   observed_talent: { code: string; issued_at: string; student_id: string; full_name: string; career: string; verified_hours: number; challenge_title: string; competencies: number }[];
 }
 
-/** `untold`: challenges that just finished and nobody has said how they went. */
-export function CompanyDashboard({ data, untold = [], t, locale, guide }: { data: CompanyDashboardData; untold?: { id: string; title: string }[]; t: Messages; locale: Locale; guide?: ReactNode }) {
+/** `untold`: challenges that just finished and nobody has said how they went; `interviews`: the ones the company asked for. */
+export function CompanyDashboard({ data, untold = [], interviews = [], t, locale, guide }: {
+  data: CompanyDashboardData; untold?: { id: string; title: string }[]; interviews?: AskedInterview[]; t: Messages; locale: Locale; guide?: ReactNode;
+}) {
   const C = t.dashboard.company;
   if (!data.organization) {
     return (
@@ -37,27 +40,31 @@ export function CompanyDashboard({ data, untold = [], t, locale, guide }: { data
   const staffed = data.challenges.find((c) => ['published', 'recruiting'].includes(c.status) && c.participants > 0 && Number(c.verified_hours) === 0);
   // Everybody accepted has their credential and the challenge is still open (the list tells the last six).
   const finished = data.challenges.find((c) => ['active', 'under_review'].includes(c.status) && c.participants > 0 && data.observed_talent.filter((x) => x.challenge_title === c.title).length >= c.participants);
+  const asked = interviewsToDo(interviews);
   const step = companyStep({ verified: org.verification_status === 'verified', canManage: data.can_manage, validations: data.stats.pending_validations, candidates: data.stats.pending_applications,
-    challenges: data.stats.challenges, staffed: staffed ? 1 : 0, finished: finished ? 1 : 0, untold: untold.length, drafts: draft ? 1 : 0 });
+    challenges: data.stats.challenges, staffed: staffed ? 1 : 0, finished: finished ? 1 : 0, untold: untold.length, drafts: draft ? 1 : 0,
+    interviews: { waiting: asked.waiting.length, write: asked.write.length, tell: asked.tell.length } });
   const next = C.next[step];
   const beside = waiting.length + candidates.length + data.observed_talent.length > 0;
   const hrefs: Partial<Record<CompanyStep, string>> = {
     review: waiting.length === 1 ? `/validations/${waiting[0].id}` : '/validations',
     candidates: candidates[0] ? `/challenges/${candidates[0].challenge_id}?tab=candidates` : '/challenges?scope=mine',
     start: `/challenges/${staffed?.id}`, finish: `/challenges/${finished?.id}?finish=1`, tell: `/challenges/${untold[0]?.id}#resultado`, draft: `/challenges/${draft?.id}`, pendingDraft: `/challenges/${draft?.id}`,
-    first: '/challenges/new', quiet: '/challenges/new', pending: '/challenges/new',
+    first: '/challenges/new', quiet: '/challenges/new', pending: '/challenges/new', pendingInterview: '/interviews', interview: '/interviews', interviewResult: '/interviews',
   };
   const href = hrefs[step];
   const challenge = (step === 'start' ? staffed : step === 'finish' ? finished : step === 'tell' ? untold[0] : draft)?.title ?? '';
-  const person = step === 'review' ? waiting[0]?.student_name : candidates[0]?.student_name;
-  const several = (step === 'review' ? data.stats.pending_validations : data.stats.pending_applications) > 1;
+  const interviewee = (step === 'pendingInterview' ? asked.waiting : step === 'interview' ? asked.write : step === 'interviewResult' ? asked.tell : [])[0];
+  const person = interviewee ? firstName(interviewee.student.name) : step === 'review' ? waiting[0]?.student_name : candidates[0]?.student_name;
+  const n = step === 'review' ? data.stats.pending_validations : step === 'interview' ? asked.write.length : data.stats.pending_applications;
+  const several = n > 1;
   return (
     <>
       <PageHeader title={org.name}
         actions={data.can_manage && !['first', 'quiet', 'pending'].includes(step) ? <Link href="/challenges/new" transitionTypes={['navegar']} className="btn-outline"><Plus className="size-4" aria-hidden /> {C.createChallenge}</Link> : undefined} />
 
-      <NextStep label={C.next.label} title={fmt(several && 'many' in next ? next.many : next.title, { name: person ?? '', challenge, n: step === 'review' ? data.stats.pending_validations : data.stats.pending_applications })}
-        text={fmt(next.text, { challenge, n: staffed?.participants ?? 0, max: staffed?.max_participants ?? 0 })}
+      <NextStep label={C.next.label} title={fmt(several && 'many' in next ? next.many : next.title, { name: person ?? '', challenge, n })}
+        text={fmt(next.text, { name: person ?? '', challenge, n: staffed?.participants ?? 0, max: staffed?.max_participants ?? 0 })}
         action={href && 'action' in next ? <Link href={href} transitionTypes={['navegar']} className="btn-primary btn-lg">{next.action} <ArrowRight className="size-5" aria-hidden /></Link> : undefined} />
       {guide && !published && <div className="mt-6">{guide}</div>}
 
@@ -68,6 +75,19 @@ export function CompanyDashboard({ data, untold = [], t, locale, guide }: { data
         { label: C.verifiedVath, value: formatHours(locale, data.stats.verified_vath), accent: true },
         { label: plural(t.nouns.credentialsIssued, data.stats.credentials), value: data.stats.credentials },
       ]} />}
+
+      {asked.open.length > 0 && (
+        <Card title={C.interviews} className="mt-6" action={<Link href="/interviews" className="trazo">{t.common.viewAll}</Link>}>
+          <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+            {asked.open.slice(0, 3).map((i) => (
+              <li key={i.id} className="flex items-center gap-3">
+                <Avatar name={i.student.name} />
+                <div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{i.student.name}</p><p className="text-sm text-ink-500">{i.position}{DOT}{t.interview.status[i.status].toLowerCase()}</p></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {data.challenges.length > 0 && (
         <div className={`mt-6 grid items-start gap-6 ${beside ? 'lg:grid-cols-[minmax(0,1fr)_26rem]' : ''}`}>

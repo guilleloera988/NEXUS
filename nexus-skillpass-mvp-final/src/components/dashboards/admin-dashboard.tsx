@@ -22,7 +22,8 @@ export const auditLabel = (t: Messages, action: string) => (t.myData.actions as 
 
 const sum = (r: Record<string, number> | null) => Object.values(r ?? {}).reduce((a, b) => a + Number(b), 0);
 
-export function AdminDashboard({ data, errors, t, locale }: { data: AdminOverview; errors?: AppErrorLog['summary'] | null; t: Messages; locale: Locale }) {
+/** `waiting`: how many students each organization wants to interview as soon as it is verified. */
+export function AdminDashboard({ data, errors, waiting = {}, t, locale }: { data: AdminOverview; errors?: AppErrorLog['summary'] | null; waiting?: Record<string, number>; t: Messages; locale: Locale }) {
   const A = t.dashboard.admin;
   const s = data.stats;
   return (
@@ -42,11 +43,12 @@ export function AdminDashboard({ data, errors, t, locale }: { data: AdminOvervie
           {data.pending_organizations.length === 0 ? <p className="text-ink-600">{A.noPending}</p> : (
             <ul className="divide-y divide-ink-200">
               {data.pending_organizations.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
+                <li key={o.id} id={o.id} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="font-bold">{o.name}</p>
                     <p className="text-sm text-ink-500">{[t.roles[o.kind as 'company' | 'university'] ?? o.kind, o.location, formatRelative(locale, o.created_at)].filter(Boolean).join(DOT)}</p>
                     {o.website && <a href={o.website} target="_blank" rel="noopener noreferrer nofollow" className="text-sm underline decoration-ink-300 underline-offset-4">{o.website.replace(/^https:\/\//, '')}</a>}
+                    {waiting[o.id] > 0 && <p className="mt-1 text-sm font-bold text-gold-700">{plural(t.interview.admin.wants, waiting[o.id])}</p>}
                   </div>
                   <OrganizationDecision id={o.id} name={o.name} status="pending" t={t} />
                 </li>

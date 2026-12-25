@@ -5,12 +5,13 @@ import { BrandLink } from '@/components/ui/brand';
 import { LocaleSwitch } from '@/components/shell/locale-switch';
 import { getMessages } from '@/lib/i18n/server';
 import { Alert } from '@/components/ui/primitives';
+import { firstName } from '@/lib/format';
 import { fmt } from '@/lib/i18n';
 import { getMe, getSession, publicRead, read } from '@/lib/server/backend';
 import { legalPending } from '@/lib/server/legal';
 import { signupLink } from '@/lib/server/signup-link';
 import { InvitationsPanel } from '@/components/invitations';
-import type { Lookups, MyUniversity, PendingInvitation, PublicChallenge, SkillPassMe } from '@/lib/types';
+import type { InterviewTarget, Lookups, MyUniversity, PendingInvitation, PublicChallenge, SkillPassMe } from '@/lib/types';
 import { OnboardingForm } from './onboarding-form';
 
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,8 @@ export default async function OnboardingPage() {
   const session = await getSession();
   const wanted = me.profile.role === 'student' && session?.mode === 'supabase' && session.challengeId
     ? await publicRead<PublicChallenge>('sp_public_challenge', { id: session.challengeId }).catch(() => null) : null;
+  const interview = me.profile.role === 'company' && session?.mode === 'supabase' && session.credentialCode
+    ? await publicRead<InterviewTarget>('sp_public_interview', { code: session.credentialCode }).catch(() => null) : null;
   // Databases without migration 20261203000002 attach invitations on their own and have no answer to give.
   const invitations = me.profile.role !== 'student' && me.profile.role !== 'admin'
     ? await read<PendingInvitation[]>('sp_my_invitations').catch(() => [])
@@ -55,6 +58,7 @@ export default async function OnboardingPage() {
         <h1 className="text-[2rem] font-extrabold leading-tight sm:text-4xl">{t.onboarding.title}</h1>
         <p className="mt-1.5 text-lg text-ink-600">{t.onboarding.subtitle}</p>
         {wanted && !wanted.closed && <Alert tone="gold" className="mt-6">{fmt(t.publicChallenge.onboardingNote, { title: wanted.title })}</Alert>}
+        {interview?.open && <Alert tone="gold" className="mt-6">{fmt(t.interview.onboardingNote, { name: firstName(interview.name) })}</Alert>}
         <div className="mt-7">{invitations.length > 0 && <InvitationsPanel invitations={invitations} context="onboarding" />}</div>
         {invitations.length > 0 && needsOrganization ? (
           // Whoever was invited has one thing to answer; registering an organization of their own is the exception.

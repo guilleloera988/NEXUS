@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight, CheckCircle2, ExternalLink, FileText, SearchX, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { CredentialCard, credentialStory } from '@/components/credential-card';
 import { HoursCertificate, VerificationBanner } from '@/components/hours-certificate';
+import { InterviewBand } from '@/components/interview-band';
 import { DemoNotice, PublicDemoGuide } from '@/components/public-demo-guide';
 import { PublicFooter, PublicHeader } from '@/components/shell/public-chrome';
 import { CopyButton, PrintButton } from '@/components/ui/interactive';
@@ -15,7 +16,7 @@ import { publicRead } from '@/lib/server/backend';
 import { isUuid } from '@/lib/server/demo-session';
 import { hoursText, shareMeta } from '@/lib/server/share-image';
 import { publicUrl } from '@/lib/server/urls';
-import type { PublicCertificate, PublicVerification } from '@/lib/types';
+import type { InterviewTarget, PublicCertificate, PublicVerification } from '@/lib/types';
 
 const CODE = /^SKP-\d{4}-[A-F0-9]{4}-[A-F0-9]{4}$/;
 /** Hours certificates (constancias) have their own code and are verified on the same page. */
@@ -70,7 +71,11 @@ export default async function VerifyCredentialPage({ params, searchParams }: Pag
   const { t, locale } = await getMessages();
   const P = t.publicPages;
   if (CERTIFICATE.test(code)) return <CertificatePage code={code} demo={demo} />;
-  const data = await load(code, demo);
+  const [data, interview] = await Promise.all([
+    load(code, demo),
+    // Only for a credential in force. Databases without migration 20261225000004 take no requests, and neither do some students.
+    CODE.test(code) ? publicRead<InterviewTarget>('sp_public_interview', { code }, demo).catch(() => null) : null,
+  ]);
   const url = await publicUrl(`/verify/${code}`, demo);
   const checked = data ? fmt(P.checkedAt, { date: formatDateTime(locale, data.verification.checked_at) }) : '';
   const evidence = data?.credential.public_evidence ?? [];
@@ -92,10 +97,12 @@ export default async function VerifyCredentialPage({ params, searchParams }: Pag
             <CredentialCard credential={data.credential} holder={data.holder.full_name} subtitle={[data.holder.career, data.holder.university].filter(Boolean).join(DOT)}
               verifyUrl={url} t={t} locale={locale}
               actions={<>
-                {data.holder.skillpass_slug && <Link href={`/skillpass/${data.holder.skillpass_slug}${demo ? `?demo=${demo}` : ''}`} className="btn-primary">{P.viewSkillpass} <ArrowRight className="size-4" aria-hidden /></Link>}
+                {data.holder.skillpass_slug && <Link href={`/skillpass/${data.holder.skillpass_slug}${demo ? `?demo=${demo}` : ''}`} className={interview?.open ? 'btn-outline btn-linea' : 'btn-primary'}>{P.viewSkillpass} <ArrowRight className="size-4" aria-hidden /></Link>}
                 <CopyButton value={url} label={t.skillpass.copyLink} className="btn-outline btn-linea" />
                 <PrintButton label={t.skillpass.print} className="btn-outline btn-linea" />
               </>} />
+
+            {data.verification.status === 'valid' && interview?.open && <InterviewBand name={data.holder.full_name} code={code} demo={demo} t={t} className="card card-pad mt-6" />}
 
             <div className={`mt-10 grid gap-10 print:mt-5 print:gap-6 print:text-[13px] ${evidence.length > 0 || data.credential.confidential ? 'md:grid-cols-2' : ''}`}>
               <section>

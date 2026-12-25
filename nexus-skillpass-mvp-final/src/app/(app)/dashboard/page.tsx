@@ -14,7 +14,7 @@ import { read } from '@/lib/server/backend';
 import { publicDemoUrl } from '@/lib/server/env';
 import { underWay } from '@/lib/progress';
 import { getMfaState } from '@/lib/server/mfa';
-import type { AppErrorLog, MyUniversity, PendingInvitation, SkillPassMe, UniversityPilot, Workspace } from '@/lib/types';
+import type { AdminInterviews, AppErrorLog, Interviews, MyUniversity, PendingInvitation, SkillPassMe, UniversityPilot, Workspace } from '@/lib/types';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getMessages();
@@ -38,27 +38,33 @@ export default async function DashboardPage() {
   ) : null);
   switch (me.profile.role) {
     case 'student': {
-      const [data, skillpass] = await Promise.all([read<StudentDashboardData>('sp_student_dashboard'), read<SkillPassMe>('sp_skillpass_me')]);
+      const [data, skillpass, interviews] = await Promise.all([
+        read<StudentDashboardData>('sp_student_dashboard'), read<SkillPassMe>('sp_skillpass_me'),
+        // Databases without migration 20261225000004 have no interviews.
+        read<Interviews>('sp_interviews').catch(() => null),
+      ]);
       const active = data.assignments.filter(underWay);
       // What the dashboard's own data does not say about the work under way: when it begins and what was sent back.
       const work = (await Promise.all(active.slice(0, 3).map((a) => read<Workspace | null>('sp_workspace', { challenge_id: a.challenge_id }).catch(() => null)))).filter((w) => w?.challenge && !w.forbidden) as Workspace[];
       return <StudentDashboard me={me} t={t} locale={locale} data={data} skillpass={skillpass} work={work}
+        interviews={interviews?.side === 'student' ? interviews.items.filter((i) => i.status === 'sent') : []}
         // Databases without migration 20261103000001 have no membership requests yet.
         membership={me.profile.university_id ? null : await read<MyUniversity>('sp_my_university').catch(() => null)} />;
     }
     case 'company':
     case 'supervisor': {
-      const [data, untold] = await Promise.all([
+      const [data, untold, interviews] = await Promise.all([
         read<CompanyDashboardData>('sp_company_dashboard'),
         // Databases without migration 20261225000002 keep no outcomes to ask for.
         read<{ id: string; title: string }[]>('sp_outcomes_pending').catch(() => []),
+        read<Interviews>('sp_interviews').catch(() => null),
       ]);
       const starting = guided && Boolean(data.organization) && !data.challenges.some((c) => c.status !== 'draft');
       const team = starting && role === 'company' ? await read<{ members: unknown[]; invitations: unknown[] } | null>('sp_org_overview').catch(() => null) : null;
       const done = role === 'company'
         ? [true, (team?.members.length ?? 0) > 1 || (team?.invitations.length ?? 0) > 0, (data.challenges ?? []).length > 0]
         : [true, starting && Boolean((await getMfaState()).factorId)];
-      return <>{pending}<CompanyDashboard t={t} locale={locale} data={data} untold={untold} guide={starting ? guide(done) : null} /></>;
+      return <>{pending}<CompanyDashboard t={t} locale={locale} data={data} untold={untold} interviews={interviews?.side === 'company' ? interviews.items : []} guide={starting ? guide(done) : null} /></>;
     }
     case 'university':
       return <>{pending}<UniversityDashboard t={t} locale={locale} data={await read<UniversityData>('sp_university_dashboard')} guide={guide([true])}
@@ -70,6 +76,7 @@ export default async function DashboardPage() {
     case 'admin':
       return <AdminDashboard t={t} locale={locale} data={await read<AdminOverview>('sp_admin_overview')}
         // Databases without migration 20261205000002 have no error log.
+        waiting={(await read<AdminInterviews>('sp_admin_interviews', { limit: 0 }).catch(() => null))?.waiting_for}
         errors={(await read<AppErrorLog>('sp_admin_app_errors', { status: 'open', limit: 0 }).catch(() => null))?.summary ?? null} />;
   }
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { interviewsToDo } from '@/lib/interviews';
 import { hoursFrom, startsLater, toCorrect, underWay } from '@/lib/progress';
 import type { Evidence } from '@/lib/types';
 import { companyStep, profileReady, studentRoute, studentStep, universityStep, type StudentSituation } from '@/lib/next-step';
+import type { AskedInterview } from '@/lib/types';
 
 const student = (change: { profile?: boolean; credential?: boolean; public?: boolean; draft?: number; pending?: number; applications?: number; active?: number; later?: boolean; back?: boolean; evidence?: number } = {}): StudentSituation => ({
   progress: { profile: change.profile ?? true, credential: change.credential ?? false, public: change.public ?? false },
@@ -67,6 +69,25 @@ describe("what comes next for a student", () => {
   });
 });
 
+describe('interviews', () => {
+  const DAY = 86_400_000;
+  const now = Date.parse('2027-02-01T12:00:00Z');
+  const asked = (days: number, change: Partial<AskedInterview> = {}): AskedInterview => ({
+    id: String(days), status: 'accepted', kind: 'job', position: 'Analista', message: '', note: '', result: null, asked_by: 'Laura Ríos', student: { name: 'María Torres', email: null, credential: null },
+    created_at: new Date(now - (days + 1) * DAY).toISOString(), sent_at: null, decided_at: new Date(now - days * DAY).toISOString(), ...change,
+  });
+  it('are the first thing a student hears of, whatever else is under way', () => {
+    expect(studentStep({ progress: { profile: true, credential: true, public: true }, stats: { draft_vath: 5, pending_vath: 0, open_applications: 0 }, activeChallenges: 1, toCorrect: true, interviews: 1 })).toBe('interview');
+  });
+  it('ask a company to write when they are accepted, and two weeks later what came out of them', () => {
+    const items = [asked(1), asked(8), asked(20), asked(20, { id: 'told', result: 'hired' }), asked(70), asked(0, { id: 'waiting', status: 'waiting', decided_at: null }), asked(0, { id: 'sent', status: 'sent', decided_at: null }), asked(2, { id: 'no', status: 'declined' })];
+    const { write, tell, waiting, open } = interviewsToDo(items, now);
+    expect([write, tell, waiting].map((l) => l.map((i) => i.id))).toEqual([['1'], ['20'], ['waiting']]);
+    // What it still has open: neither what ended nor what was turned down.
+    expect(open.map((i) => i.id)).toEqual(['1', '8', '20', '70', 'waiting', 'sent']);
+  });
+});
+
 describe('a participation', () => {
   it('is over once its challenge finishes, with or without a credential', () => {
     for (const challenge_status of ['published', 'recruiting', 'active', 'under_review']) expect(underWay({ status: 'active', challenge_status })).toBe(true);
@@ -92,6 +113,12 @@ describe('what comes next for a company', () => {
     expect(companyStep({ ...base, staffed: 1, candidates: 1 })).toBe('candidates');
     expect(companyStep({ ...base, finished: 1, untold: 1, drafts: 1 })).toBe('finish');
     expect(companyStep({ ...base, untold: 1, drafts: 1 })).toBe('tell');
+    // Somebody waits for a message more than a candidate waits for an answer; how it ended can wait.
+    const interviews = { waiting: 1, write: 1, tell: 1 };
+    expect(companyStep({ ...base, candidates: 1, interviews })).toBe('interview');
+    expect(companyStep({ ...base, validations: 1, interviews })).toBe('review');
+    expect(companyStep({ ...base, drafts: 1, interviews: { ...interviews, write: 0 } })).toBe('interviewResult');
+    expect(companyStep({ ...base, verified: false, drafts: 1, interviews })).toBe('pendingInterview');
   });
   it('never asks a supervisor for what only a manager can do', () => {
     expect(companyStep({ ...base, canManage: false, candidates: 5, challenges: 0 })).toBe('supervisorQuiet');

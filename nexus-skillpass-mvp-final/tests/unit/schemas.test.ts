@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  challengeSchema, fileEvidenceSchema, linkEvidenceSchema, organizationOnboardingSchema, outcomeSchema, resetSchema, revokeSchema, signupSchema, userRoleSchema, validationSchema, vathSchema,
+  challengeSchema, fileEvidenceSchema, linkEvidenceSchema, interviewSchema, organizationOnboardingSchema, outcomeSchema, resetSchema, revokeSchema, signupSchema, userRoleSchema, validationSchema, vathSchema,
 } from '@/lib/schemas';
 
 const ID = '40000000-0000-4000-8000-000000000001';
@@ -111,5 +111,15 @@ describe('how a challenge turned out', () => {
     expect(outcomeSchema.parse({ challenge_id: ID, useful: 'partly' })).toEqual({ challenge_id: ID, useful: 'partly', would_hire: null, would_repeat: null, change_note: '', quotable: false });
     expect(outcomeSchema.parse({ challenge_id: ID, useful: 'yes', would_hire: 'maybe', would_repeat: 'no', change_note: '  Un día. ', quotable: true })).toMatchObject({ would_hire: 'maybe', would_repeat: 'no', change_note: 'Un día.', quotable: true });
     for (const wrong of [{ useful: 'maybe' }, { useful: '' }, { useful: 'yes', would_hire: 'partly' }, { useful: 'yes', change_note: 'x'.repeat(401) }]) expect(outcomeSchema.safeParse({ challenge_id: ID, ...wrong }).success).toBe(false);
+  });
+});
+
+describe('a request for an interview', () => {
+  const input = { kind: 'job', position: 'Analista de datos' };
+  it('says whom, by a credential or by their profile, for what and of which kind', () => {
+    expect(interviewSchema.parse({ ...input, code: ' skp-2026-4a7c-91d2 ' })).toEqual({ ...input, code: 'SKP-2026-4A7C-91D2', message: '' });
+    expect(interviewSchema.parse({ ...input, student_id: ID, message: ' Hola ' })).toEqual({ ...input, student_id: ID, message: 'Hola' });
+    expect(issues(interviewSchema.safeParse({ ...input, student_id: ID, kind: '' }))).toEqual(['kind:field_required']);
+    for (const wrong of [input, { ...input, student_id: ID, position: 'x' }, { ...input, student_id: ID, message: 'x'.repeat(601) }]) expect(interviewSchema.safeParse(wrong).success).toBe(false);
   });
 });

@@ -23,9 +23,9 @@ export const HELP_FAQ: readonly { section: 'account' | 'skillpass' | 'privacy' |
     { id: 'secondFactor' }, { id: 'invitation', href: '/signup' },
   ] },
   { section: 'skillpass', items: [{ id: 'cost' }, { id: 'paid', href: '/challenges' }, { id: 'owner' }, { id: 'vath' }, { id: 'verify', href: '/verify' }, { id: 'official' }, { id: 'share', href: '/my-skillpass' }] },
-  { section: 'privacy', items: [{ id: 'whoSees', href: '/my-skillpass?tab=privacy' }, { id: 'myData', href: '/profile' }, { id: 'demo', href: '/demo' }] },
+  { section: 'privacy', items: [{ id: 'whoSees', href: '/my-skillpass?tab=privacy' }, { id: 'interviewMe', href: '/my-skillpass?tab=privacy' }, { id: 'myData', href: '/profile' }, { id: 'demo', href: '/demo' }] },
   { section: 'organizations', items: [
-    { id: 'orgVerification', href: '/organization' }, { id: 'mustPay' }, { id: 'result' }, { id: 'publish', href: '/challenges/new' }, { id: 'finish', href: '/challenges?scope=mine' }, { id: 'studentMissing', href: '/dashboard' },
+    { id: 'orgVerification', href: '/organization' }, { id: 'mustPay' }, { id: 'result' }, { id: 'publish', href: '/challenges/new' }, { id: 'finish', href: '/challenges?scope=mine' }, { id: 'interview', href: '/interviews' }, { id: 'studentMissing', href: '/dashboard' },
   ] },
 ];
 

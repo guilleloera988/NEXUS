@@ -116,6 +116,21 @@ Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni dup
 
 **Mi organización** (`/organization`): primero el equipo (invitar, «Cambiar rol», quitar, «Salir del equipo»), después los datos públicos. Sólo un responsable nombra o cambia a otro responsable, y nadie cambia su propio rol.
 
+## Entrevistas
+
+De ver el trabajo de alguien a hablar con esa persona. El botón **«Quiero entrevistar a María»** está bajo cada credencial vigente (`/verify/[código]`), en su página SkillPass y en su perfil de Talento verificado. Lleva a `/entrevista/[código]`, que dice a cada quien lo que le toca:
+
+| Quién lo abre | Qué encuentra |
+|---|---|
+| Alguien sin cuenta | Por qué sólo piden las empresas verificadas, «Registrar mi empresa» y los tres pasos. Al terminar el registro vuelve ahí. En la demo, «Probarlo como empresa». |
+| Quien administra una empresa | La solicitud: empleo, prácticas o proyecto, para qué puesto y un mensaje opcional. Si ya la pidió, en qué va. |
+| Alguien más de la empresa | Que la piden los responsables y gestores, y el enlace para compartirles. |
+| La propia persona | Cómo la encuentra una empresa y dónde cambiar quién puede pedirla. |
+
+**`/interviews`** reúne las de cada quien. El estudiante ve quién la pide, para qué y que AINDEV verificó a la empresa; acepta (y cada quien recibe el correo del otro) o dice «No, gracias». La empresa ve en qué va cada una, escribe a quien aceptó y puede retirar la que no tenga respuesta. Los dos lados pueden decir en qué quedó con un toque, y corregirlo.
+
+**En los inicios**: una solicitud es lo primero que ve el estudiante. La empresa ve quién aceptó (los primeros tres días) y, a las dos semanas, «¿En qué quedó la entrevista con María?». Si AINDEV aún no la verifica, que su solicitud ya está guardada.
+
 ## Supervisor
 
 **Validaciones** (`/validations`): lo pendiente arriba y «Ya revisadas» abajo. Cada avance (`/validations/[id]`) se resuelve en una pantalla:
@@ -141,15 +156,16 @@ Todo se calcula con registros reales y sólo con estudiantes de vinculación ver
 
 ## Administración (AINDEV)
 
-**Resumen**: primero lo que espera a AINDEV (organizaciones por verificar, incidentes, errores), después las cifras y la bitácora reciente. Verificar, rechazar o quitar la verificación pregunta antes y dice qué pasará.
+**Resumen**: primero lo que espera a AINDEV (organizaciones por verificar, con cuántos estudiantes quiere entrevistar cada una, incidentes, errores), después las cifras y la bitácora reciente. Verificar, rechazar o quitar la verificación pregunta antes y dice qué pasará.
 
-`/admin/[sección]`: búsqueda, estados, páginas y acciones (cambiar rol, revocar una credencial con motivo, editar competencias, atender incidentes). La bitácora se lee en palabras («Estado: Borrador → Convocatoria abierta»). **Resultados** (`/admin/outcomes`) reúne lo que dicen las empresas al terminar: cuántas respondieron, a cuántas les sirvió, cuántas contratarían y cuántas harían otro reto; cada respuesta como un caso, con «Copiar caso» si la empresa permitió citarla; y las que aún no responden. AINDEV recibe un aviso (también por correo) con cada primera respuesta. `/admin/errors` agrupa las fallas, las busca por la «ref» que vio la persona y las marca como resueltas.
+`/admin/[sección]`: búsqueda, estados, páginas y acciones (cambiar rol, revocar una credencial con motivo, editar competencias, atender incidentes). La bitácora se lee en palabras («Estado: Borrador → Convocatoria abierta»). **Resultados** (`/admin/outcomes`) reúne lo que dicen las empresas al terminar: cuántas respondieron, a cuántas les sirvió, cuántas contratarían y cuántas harían otro reto; cada respuesta como un caso, con «Copiar caso» si la empresa permitió citarla; y las que aún no responden. AINDEV recibe un aviso (también por correo) con cada primera respuesta. Su pestaña **Entrevistas** dice cuántas se pidieron, cuántas se aceptaron y cuántas personas se incorporaron, y quién lo dijo. `/admin/errors` agrupa las fallas, las busca por la «ref» que vio la persona y las marca como resueltas.
 
 ## Páginas públicas
 
 - **Reto** (`/retos/[id]`): lo que lee quien recibe el enlace sin tener cuenta, de una convocatoria publicada por una empresa verificada con información pública: el problema, los entregables, las condiciones y quién es la empresa; nunca quién lo supervisa ni quién participa. «Crear mi cuenta y postularme» conserva el reto hasta el final del registro, aunque el correo se confirme en otro dispositivo. Un estudiante con cuenta va directo al reto; cuando la convocatoria cierra, la página lo dice. Borradores, archivados y confidenciales piden iniciar sesión.
 - **Credencial** (`/verify/[código]`): primero el veredicto (válida, revocada o no encontrada), luego la credencial y una frase que cuenta qué se hizo y quién lo confirmó. En las confidenciales no salen empresa, fechas ni supervisor.
 - **SkillPass** (`/skillpass/[slug]`, sólo si la persona lo publica): su panal, sus cifras y sus proyectos.
+- **Entrevista** (`/entrevista/[código]`): ver [Entrevistas](#entrevistas).
 - **Constancia** (`/verify/CST-…`): vigente, desactualizada o revocada, con cada credencial que la respalda.
 
 Las tres se imprimen o se guardan como PDF en una hoja, con su fondo, su QR y sin movimiento a medias; con varios proyectos, ninguno se corta entre hojas.

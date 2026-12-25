@@ -62,6 +62,7 @@ export const privacySchema = z.object({
   open_to_opportunities: z.boolean(),
   public_show_university: z.boolean(),
   public_show_career: z.boolean(),
+  interviews_open: z.boolean(),
 });
 
 export const staffProfileSchema = z.object({ full_name: text(160, 1), headline: text(160).default(''), bio: text(1200).default('') });
@@ -142,6 +143,13 @@ export const outcomeSchema = z.object({
 export const applySchema = z.object({ challenge_id: uuid, motivation: text(2000, 20), availability_note: text(400).default('') });
 export const decisionSchema = z.object({ application_id: uuid, decision: z.enum(['shortlist', 'accept', 'reject']), note: text(1000).default('') });
 export const endAssignmentSchema = z.object({ assignment_id: uuid, reason: text(600, 5) });
+/** «Quiero entrevistar a …»: whom, by the code of a credential or by their profile, and for what. */
+export const interviewSchema = z.object({
+  code: z.string().trim().toUpperCase().max(40).optional(), student_id: uuid.optional(),
+  kind: z.enum(['job', 'internship', 'project'], 'field_required'), position: text(120, 2), message: text(600).default(''),
+}).refine((v) => v.code || v.student_id, { message: 'interview_unavailable' });
+export const interviewDecisionSchema = z.object({ interview_id: uuid, decision: z.enum(['accept', 'decline']), note: text(400).default('') });
+export const interviewResultSchema = z.object({ interview_id: uuid, result: z.enum(['hired', 'not_hired']) });
 export const inviteToChallengeSchema = z.object({ challenge_id: uuid, student_id: uuid, message: text(600).default('') });
 
 export const taskSchema = z.object({
@@ -216,7 +224,7 @@ export const competencySchema = z.object({
   description_es: text(400).default(''), description_en: text(400).default(''), is_active: z.boolean().default(true),
 });
 export const incidentSchema = z.object({
-  entity_type: z.enum(['credential', 'evidence', 'challenge', 'profile', 'validation', 'other']).default('other'),
+  entity_type: z.enum(['credential', 'evidence', 'challenge', 'profile', 'validation', 'interview', 'other']).default('other'),
   entity_id: optionalUuid,
   category: z.enum(['incorrect_data', 'misconduct', 'privacy', 'suspected_fraud', 'technical', 'other']),
   description: text(2000, 10),

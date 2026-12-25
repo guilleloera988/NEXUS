@@ -127,6 +127,7 @@ export function OutcomeCard({ challengeId, outcome, team, canCreate }: { challen
       {a.would_hire && a.would_hire !== 'no' && team.length > 0 && (
         <div className="mt-5 border-t border-ink-200 pt-4">
           <p className="text-sm font-semibold">{O.team}</p>
+          <p className="mt-0.5 text-sm text-ink-600">{O.teamHelp}</p>
           <ul className="mt-2.5 space-y-2.5">
             {team.map((p) => <li key={p.id}><Link href={`/talent/${p.id}`} className="flex items-center gap-3 font-semibold hover:underline"><Avatar name={p.name} size="sm" /> {p.name}</Link></li>)}
           </ul>

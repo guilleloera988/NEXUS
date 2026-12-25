@@ -53,12 +53,14 @@ export function LoginForm({ next, configured, captchaSiteKey = null, linkInvalid
   );
 }
 
-export function SignupForm({ configured, captchaSiteKey = null, initialType, legal = false, join = null, challenge = null }: {
+export function SignupForm({ configured, captchaSiteKey = null, initialType, legal = false, join = null, challenge = null, interview = null }: {
   configured: boolean; captchaSiteKey?: string | null; initialType: 'student' | 'company' | 'university'; legal?: boolean;
   /** A university sign-up link: the account is a student of that university. */
   join?: { token: string; university: string } | null;
   /** A shared challenge: the account is a student who wants to apply to it. */
   challenge?: { id: string; title: string; company: string } | null;
+  /** Somebody's credential: the account is a company that wants to interview them. */
+  interview?: { code: string; name: string } | null;
 }) {
   const { t } = useI18n();
   const [state, form] = useFormAction(signup);
@@ -72,7 +74,7 @@ export function SignupForm({ configured, captchaSiteKey = null, initialType, leg
   return (
     <>
       <h1 className="text-[2rem] font-extrabold leading-tight sm:text-4xl">{t.auth.signupTitle}</h1>
-      {!join && !challenge && <p className="mt-1.5 text-ink-600">{t.auth.signupSubtitle}</p>}
+      {!join && !challenge && !interview && <p className="mt-1.5 text-ink-600">{t.auth.signupSubtitle}</p>}
       <div className="mt-6">
         {!configured && <NotConfigured />}
         <form {...form} className="space-y-4">
@@ -87,6 +89,12 @@ export function SignupForm({ configured, captchaSiteKey = null, initialType, leg
               <input type="hidden" name="account_type" value="student" />
               <input type="hidden" name="challenge" value={challenge.id} />
               <Alert tone="gold">{fmt(t.publicChallenge.signupBanner, { title: challenge.title, company: challenge.company })}</Alert>
+            </>
+          ) : interview ? (
+            <>
+              <input type="hidden" name="account_type" value="company" />
+              <input type="hidden" name="credential" value={interview.code} />
+              <Alert tone="gold">{fmt(t.interview.signupBanner, { name: interview.name })}</Alert>
             </>
           ) : (
           <fieldset>

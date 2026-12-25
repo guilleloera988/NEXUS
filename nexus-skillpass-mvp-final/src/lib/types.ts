@@ -32,6 +32,8 @@ export interface Profile {
   open_to_opportunities: boolean;
   public_show_university: boolean;
   public_show_career: boolean;
+  /** Whether verified companies may ask them for an interview. Absent on databases without migration 20261225000004. */
+  interviews_open?: boolean;
   is_demo: boolean;
   created_at: string;
 }
@@ -252,6 +254,44 @@ export interface AdminOutcomes {
     answered_by: string | null; answered_by_role: string | null; answered_at: string; corrected_at: string;
   })[];
   waiting: { challenge_id: string; title: string; organization: string; is_demo: boolean; closed_at: string }[];
+}
+
+export type InterviewKind = 'job' | 'internship' | 'project';
+/** `waiting`: written by a company that AINDEV has not verified yet; the student hears of it when it is. */
+export type InterviewStatus = 'waiting' | 'sent' | 'accepted' | 'declined' | 'withdrawn';
+export type InterviewResult = 'hired' | 'not_hired';
+/** What the button «Quiero entrevistar a …» needs to say to whoever sees it (sp_public_interview). */
+export interface InterviewTarget {
+  name: string; is_demo: boolean;
+  /** Whether the student takes these requests. */
+  open: boolean;
+  /** `company`: runs one, and asks for it; `member`: works in one and does not. */
+  viewer: 'visitor' | 'self' | 'company' | 'member' | 'other';
+  organization: { name: string; status: 'pending' | 'verified' | 'rejected' } | null;
+  request: { id: string; status: InterviewStatus; position: string; result: InterviewResult | null } | null;
+  can_ask: boolean;
+}
+interface InterviewBase {
+  id: string; status: InterviewStatus; kind: InterviewKind; position: string; message: string;
+  /** What the student wrote when answering. */
+  note: string;
+  result: InterviewResult | null; sent_at: string | null; decided_at: string | null;
+}
+/** One's own interviews (sp_interviews). The e-mail address of the other side comes only with an accepted one. */
+export type ReceivedInterview = InterviewBase & {
+  organization: { name: string; industry: string; location: string; website: string; verified: boolean };
+  contact: { name: string; role: string; email: string | null };
+};
+export type AskedInterview = InterviewBase & { created_at: string; asked_by: string; student: { name: string; email: string | null; credential: string | null } };
+export type Interviews =
+  | { side: 'student'; open: boolean; items: ReceivedInterview[] }
+  | { side: 'company'; organization: { name: string; status: 'pending' | 'verified' | 'rejected' } | null; items: AskedInterview[] };
+export interface AdminInterviews {
+  summary: Record<'asked' | 'waiting' | 'sent' | 'accepted' | 'declined' | 'hired' | 'not_hired', number>;
+  items: { id: string; status: InterviewStatus; kind: InterviewKind; position: string; result: InterviewResult | null; result_side: 'student' | 'company' | null;
+    organization: string; student: string; asked_by: string; created_at: string; sent_at: string | null; decided_at: string | null; result_at: string | null }[];
+  /** Requests that wait for AINDEV to verify their company, by organization. */
+  waiting_for: Record<string, number>;
 }
 
 export interface Task {

@@ -4,7 +4,7 @@ import { contentSecurityPolicy, newNonce } from '@/lib/csp';
 import { DEMO_COOKIE, verifyDemoSession } from '@/lib/server/demo-session';
 import { captchaSiteKey, demoMode, supabaseConfig } from '@/lib/server/env';
 
-const PRIVATE = /^\/(dashboard|challenges|workspace|validations|profile|my-skillpass|talent|organization|notifications|admin|onboarding|mfa|legal\/accept|pilot)(\/|$)/;
+const PRIVATE = /^\/(dashboard|challenges|workspace|validations|profile|my-skillpass|talent|interviews|organization|notifications|admin|onboarding|mfa|legal\/accept|pilot)(\/|$)/;
 
 function supabaseOrigin() {
   try {

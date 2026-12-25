@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
+import { isCredentialCode } from '@/lib/credentials/code';
+import { firstName } from '@/lib/format';
 import { isJoinToken } from '@/lib/join-link';
 import { legalEntity } from '@/lib/legal/config';
 import { publicRead } from '@/lib/server/backend';
 import { captchaSiteKey, supabaseConfig } from '@/lib/server/env';
 import { getMessages } from '@/lib/i18n/server';
 import { isUuid } from '@/lib/server/demo-session';
-import type { PublicChallenge, PublicJoinLink } from '@/lib/types';
+import type { InterviewTarget, PublicChallenge, PublicJoinLink } from '@/lib/types';
 import { SignupForm } from '../auth-forms';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,5 +26,9 @@ export default async function SignupPage({ searchParams }: PageProps<'/signup'>)
   const id = !join && isUuid(params.challenge) ? params.challenge : null;
   const wanted = id ? await publicRead<PublicChallenge>('sp_public_challenge', { id }).catch(() => null) : null;
   const challenge = wanted && !wanted.closed ? { id: wanted.id, title: wanted.title, company: wanted.organization.name } : null;
-  return <SignupForm configured={Boolean(supabaseConfig())} captchaSiteKey={captchaSiteKey()} initialType={join || challenge ? 'student' : type} legal={Boolean(legalEntity())} join={join} challenge={challenge} />;
+  // And «Quiero entrevistar a …» (/entrevista/<code>) sends companies, to ask for the interview when they finish.
+  const code = !join && !challenge && isCredentialCode(params.credential) ? params.credential : null;
+  const target = code ? await publicRead<InterviewTarget>('sp_public_interview', { code }).catch(() => null) : null;
+  const interview = code && target?.open ? { code, name: firstName(target.name) } : null;
+  return <SignupForm configured={Boolean(supabaseConfig())} captchaSiteKey={captchaSiteKey()} initialType={join || challenge ? 'student' : interview ? 'company' : type} legal={Boolean(legalEntity())} join={join} challenge={challenge} interview={interview} />;
 }
