@@ -106,7 +106,7 @@ Todas las cuentas aceptan la versión nueva la siguiente vez que entren; las ace
       cobrar por esto sin preguntarlo.
     - Añadir al aviso la finalidad (recibir solicitudes de entrevista) y que, al aceptar, se comparte el correo con esa empresa.
     - Decir en los términos que la entrevista y lo que siga es entre la empresa y la persona, y que nadie puede cobrarle.
-15. **Avisos de retos** (aviso, secciones 3 y 4; construido el 28 dic, **sin publicar**): cuando una empresa abre un
+15. **Avisos de retos** (aviso, secciones 3 y 4; desde el 28 dic): cuando una empresa abre un
     reto, la plataforma compara lo que pide con el perfil de cada estudiante (competencias, intereses, carrera y
     horas) y avisa a quienes van con él, aquí y por correo. Dos decisiones:
     - Añadirlo al aviso como finalidad que la persona puede rechazar sin perder el servicio, y decir cómo: Mi SkillPass

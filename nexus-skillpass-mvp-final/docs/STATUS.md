@@ -30,7 +30,7 @@ Leyenda: **COMPLETE** (funcional, persistente, probado) · **PARTIAL** (funciona
 | — | Incidentes (reporte y gestión) | **PARTIAL** | Reporte desde la app y gestión en admin; sin notificaciones por correo ni SLA. |
 | — | Seed (`npm run seed`) local y Supabase | **COMPLETE** | Supabase probado contra el stack local oficial. |
 | — | Pruebas (lint, tipos, unitarias, BD, E2E) y CI | **COMPLETE** | CI en `.github/workflows/skillpass-quality.yml`. |
-| — | Deployment Vercel + Supabase | **COMPLETE** | Producción en https://skillpass.aindev.com.mx (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, 33 migraciones (la 33.ª, `20261225000004`, aplicada el 25 dic; detalle en DEPLOYMENT §9), sin datos demo). Demo en https://skillpass-demo.vercel.app. Ver DEPLOYMENT §8–9. Ambos en planes gratuitos: pasar a Pro antes de abrir a usuarios reales. |
+| — | Deployment Vercel + Supabase | **COMPLETE** | Producción en https://skillpass.aindev.com.mx (Vercel `skillpass-prod` + Supabase `aapwypujznnkxkjdbmsu`, `NEXUS_DEMO_MODE=off`, 34 migraciones (la 34.ª, `20261228000001`, aplicada el 28 dic; detalle en DEPLOYMENT §9), sin datos demo). Demo en https://skillpass-demo.vercel.app. Ver DEPLOYMENT §8–9. Ambos en planes gratuitos: pasar a Pro antes de abrir a usuarios reales. |
 | — | Dominio `skillpass.aindev.com.mx` + SSL | **COMPLETE** | CNAME a Vercel (HostGator); certificado de Vercel con renovación automática; asignado al proyecto de producción el 8 oct; Auth de producción con *Site URL* y *Redirect URL* del dominio. |
 | — | Correo transaccional propio (SMTP) | **COMPLETE** | Resend con dominio `aindev.com.mx` verificado (DKIM/SPF en HostGator), remitente `noreply@aindev.com.mx`; envío real probado el 8 oct. Plan gratuito: 100 correos/día. |
 | — | Aviso de privacidad, términos, acuerdos de IP | **BLOCKED** | Decisión legal de AINDEV. |
@@ -85,7 +85,7 @@ Al publicar apareció un fallo que en local no se podía ver: las imágenes de c
 
 ## Hay un reto que va contigo (28 dic 2026)
 
-**Listo, sin publicar** (falta el visto bueno). Es la tercera innovación de la propuesta de negocio. Hasta ahora un estudiante tenía que volver a entrar para encontrar un reto, y una empresa publicaba y esperaba. Ahora, al abrirse la convocatoria, SkillPass avisa a quienes van con ella.
+**Publicado el 28 dic** en producción y en la demo, con el visto bueno del responsable de producto ([DEPLOYMENT §9](DEPLOYMENT.md#9-despliegue-actual--producción)). En producción no hay ninguna convocatoria abierta: el primer aviso sale con la primera. Es la tercera innovación de la propuesta de negocio. Hasta ahora un estudiante tenía que volver a entrar para encontrar un reto, y una empresa publicaba y esperaba. Ahora, al abrirse la convocatoria, SkillPass avisa a quienes van con ella.
 
 - **A quien de verdad va.** 50 puntos o más de compatibilidad («Eres compatible») y al menos la mitad de las competencias que pide. No a quien dijo que no está disponible, ya se postuló o apagó los avisos. Una vez por reto, primero a quien mejor va y hasta 20 personas por lugar, para que la empresa no reciba quinientas postulaciones.
 - **La empresa lo ve al momento.** «Avisamos a 12 estudiantes que van con este reto. Ya se postularon 3.» Nunca quiénes son. Si no va con nadie, lo dice y propone compartir el enlace.
