@@ -93,6 +93,12 @@ momento de su ventana de 15 minutos), así que lo acumulado durante la espera de
 unos 30 minutos después. Hasta el 23 dic era una tarea diaria (`crons`, lo único que el plan Hobby permite con
 ellas) y en el ensayo general los últimos avisos de la noche llegaron hasta la mañana siguiente.
 
+Los avisos de retos (`challenge_match`) pueden esperar: van después de todo lo demás, como máximo uno al día por
+persona y 30 al día entre todos, para no quitarle correos del plan gratuito (100 al día) a las confirmaciones de
+cuenta. Lo que no cabe sale al día siguiente, hasta tres días. Un aviso no sale si la convocatoria ya cerró, la
+persona ya se postuló o los apagó. Con un plan mayor se sube el tope sin desplegar:
+`insert into public.platform_settings (key, value) values ('challenge_match_emails', '1000') on conflict (key) do update set value = excluded.value, updated_at = now();`
+
 Revisión rápida en la base (SQL Editor): `select status, error, count(*) from public.email_outbox group by 1, 2;`
 
 ### 3.2 Credenciales Open Badges 3.0
@@ -385,7 +391,7 @@ Qué revisar ante una caída (también va en cada issue del respaldo):
 
 ## 11. Soporte
 
-El canal de soporte es el buzón **soporte@aindev.com.mx** (`src/lib/support.ts`). La plataforma se lo da a cualquiera que necesite ayuda, así que debe existir y alguien de AINDEV debe leerlo.
+El canal de soporte es el buzón **soporte@aindev.com.mx** (`src/lib/support.ts`). La plataforma se lo da a cualquiera que necesite ayuda, así que debe existir y alguien de AINDEV debe leerlo. El correo de `aindev.com.mx` lo maneja Titan, contratado en HostGator. El 25 dic esta dirección y `privacidad@` rebotaban («User unknown»); el responsable de producto las creó y desde el 28 dic Titan las acepta.
 
 - **Dónde aparece**: en el centro de ayuda `/help` (guías por rol, preguntas frecuentes y cómo escribirnos), en «Ayuda» de la navegación y en «Ayuda y soporte» del menú de usuario, en el pie de las páginas públicas, en el inicio de sesión («¿Problemas para entrar?»), en «Revisa tu correo», en la verificación en dos pasos («¿Perdiste el acceso a tu app?»), en la página de error y en la de página no encontrada. Desde la página de error el asunto del correo lleva la «ref», que se busca en Administración → Errores ([§10](#10-monitoreo-caídas-y-errores)).
 - **Correos**: los avisos por correo ([§3.1](#31-avisos-por-correo)) llevan `Reply-To: soporte@aindev.com.mx` y la línea «¿Dudas? Responde a este correo o escríbenos a …». Las plantillas de confirmación de cuenta y de recuperación de contraseña (`supabase/templates/`) también lo mencionan; en Supabase se cambian en Authentication → Emails o por la Management API (`mailer_templates_confirmation_content` y `mailer_templates_recovery_content`).

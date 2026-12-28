@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, BadgeCheck, Pencil, Users } from 'lucide-react';
 import { FinishChallenge, OutcomeCard } from '@/components/challenge-outcome';
-import { ApplyPanel, CandidateCard, EndAssignmentDialog, MatchBreakdown, StatusControl, WithdrawButton } from '@/components/challenge-panels';
+import { ApplyPanel, CandidateCard, EndAssignmentDialog, MatchBreakdown, ReachNote, StatusControl, WithdrawButton } from '@/components/challenge-panels';
 import { ChallengeCompetencies, ChallengeDeliverables, ChallengeTerms, ChallengeTexts, FactList, challengeFacts } from '@/components/challenge-sections';
 import { CopyButton, WhatsAppLink } from '@/components/ui/interactive';
 import { Alert, Avatar, Card, EmptyState, HexProgress, LinkTabs, StatusBadge } from '@/components/ui/primitives';
@@ -15,7 +15,7 @@ import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
 import { publicUrl } from '@/lib/server/urls';
-import type { ChallengeDetail, ChallengeOutcome } from '@/lib/types';
+import type { ChallengeDetail, ChallengeOutcome, ChallengeReach } from '@/lib/types';
 
 export async function generateMetadata({ params }: PageProps<'/challenges/[id]'>): Promise<Metadata> {
   const { id } = await params;
@@ -28,10 +28,12 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const me = await requireMe();
-  const [data, outcome] = await Promise.all([
+  const [data, outcome, reach] = await Promise.all([
     read<ChallengeDetail | null>('sp_challenge', { id }),
     // What closing it means and how it went. Databases without migration 20261225000002 know nothing of it.
     ['company', 'supervisor', 'admin'].includes(me.profile.role) ? read<ChallengeOutcome | null>('sp_challenge_outcome', { challenge_id: id }).catch(() => null) : null,
+    // Whom the call reached: for who runs the challenge (the rest are refused), and only since migration 20261228000001.
+    ['company', 'admin'].includes(me.profile.role) ? read<ChallengeReach | null>('sp_challenge_reach', { challenge_id: id }).catch(() => null) : null,
   ]);
   if (!data) notFound();
   const { t, locale } = await getMessages();
@@ -106,6 +108,7 @@ export default async function ChallengePage({ params, searchParams }: PageProps<
                     <FinishChallenge challengeId={c.id} outcome={outcome} startOpen={sp.finish === '1'}
                       className={`w-full ${outcome && outcome.team > 0 && outcome.without_credential.length === 0 ? 'btn-primary' : 'btn-outline'}`} />
                   ) : undefined}
+                  reach={reach && c.status === 'recruiting' ? <ReachNote reach={reach} shared={Boolean(shareUrl)} /> : undefined}
                   later={startsLater(c.start_date, mexicoToday()) ? { date: formatDate(locale, c.start_date), from: formatDate(locale, hoursFrom(c.start_date)) } : undefined}
                   missing={missingForPublish(c, { competencies: data.competencies.length, deliverables: data.deliverables.length })} />
               </Card>

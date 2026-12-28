@@ -118,7 +118,7 @@ const en: Messages = {
         text: 'Do a real project with a company. They confirm your hours and your skills, and you keep a credential anyone can check with a QR code.',
         cta: 'Create my account', stepsTitle: 'From your first challenge to your credential',
         steps: [
-          { title: 'Choose a challenge', text: 'Verified companies publish real problems, with clear dates and conditions.' },
+          { title: 'Choose a challenge', text: 'Verified companies publish real problems, with clear dates and conditions. We let you know when one that suits you opens.' },
           { title: 'Log your progress', text: 'Record your hours with a photo, a file or a link that backs them.' },
           { title: 'The company confirms it', text: 'Your supervisor reviews each entry and assesses what they saw in your work.' },
           { title: 'Share your SkillPass', text: 'Every credential has its code and QR. Send it on WhatsApp, add it to LinkedIn or print it.' },
@@ -131,7 +131,7 @@ const en: Messages = {
         cta: 'Publish a challenge', stepsTitle: 'From a pending task to a finished project',
         steps: [
           { title: 'Publish a challenge', text: 'Start from a ready-made example and adjust it: what you need, by when and who supervises.' },
-          { title: 'Choose who takes part', text: 'Each candidate comes with their compatibility explained, point by point.' },
+          { title: 'Choose who takes part', text: 'We tell the students who fit your challenge, and each candidate comes with their compatibility explained.' },
           { title: 'Review on one screen', text: 'Evidence, hours and skills are approved, adjusted or returned right there.' },
           { title: 'Keep the result', text: 'You get the deliverables and, if somebody convinces you, you ask for an interview right there.' },
         ],
@@ -258,7 +258,7 @@ const en: Messages = {
     title: 'Complete your profile',
     subtitle: 'Only what is needed. You can change it whenever you want.', stepOf: 'Step {n} of 2', more: 'Add more (optional)',
     student: {
-      steps: [{ title: 'About you', text: 'This is what the company sees when you apply.' }, { title: 'What you know and what interests you', text: 'With this we show you first the challenges that fit you best.' }],
+      steps: [{ title: 'About you', text: 'This is what the company sees when you apply.' }, { title: 'What you know and what interests you', text: 'With this we show you first the challenges that fit you best and let you know when one opens.' }],
       university: 'University', universityHelp: 'It will see your participation, hours and verified competencies; never your private evidence. If your account uses your institutional e-mail you are linked at once; otherwise it reviews your request with your name, e-mail, program and semester.',
       membership: {
         verified_email_domain: 'Link verified with your institutional e-mail.', verified_university: 'Your university confirmed the link.',
@@ -417,7 +417,7 @@ const en: Messages = {
         full_name: 'Name', role: 'Account type', headline: 'Headline', location: 'City', university: 'University', career: 'Program', semester: 'Semester', bio: 'About you',
         interests: 'Areas of interest', availability: 'Availability', hours_per_week: 'Hours per week', university_verified_via: 'Who confirmed your university', university_verified_at: 'University confirmed',
         onboarding_completed: 'Profile completed', skillpass_public: 'Public SkillPass page', slug: 'Address of your page', public_show_university: 'Show my university', public_show_career: 'Show my program',
-        open_to_opportunities: 'Appear in Verified talent', interviews_open: 'Get interview requests', created_at: 'Created', updated_at: 'Last change',
+        open_to_opportunities: 'Appear in Verified talent', interviews_open: 'Get interview requests', challenge_alerts: 'Get notices of challenges that suit you', created_at: 'Created', updated_at: 'Last change',
       } },
       declared_skills: { title: 'Skills you declared', fields: { competency: 'Skill', since: 'Since' } },
       university_requests: { title: 'Requests to universities', fields: { university: 'University', status: 'Status', requested_at: 'Sent', decided_at: 'Resolved' } },
@@ -427,6 +427,7 @@ const en: Messages = {
         challenge: 'Challenge', organization: 'Company', status: 'Status', match_score: 'Match (out of 100)', motivation: 'Why you want to take part', availability_note: 'Availability note',
         decision_note: 'Comment from the company', created_at: 'Sent', decided_at: 'Resolved',
       } },
+      challenge_matches: { title: 'Challenges we told you about', fields: { challenge: 'Challenge', organization: 'Company', match_score: 'Compatibility (out of 100)', told_at: 'Told' } },
       participations: { title: 'Challenges you take part in', fields: { challenge: 'Challenge', organization: 'Company', team_role: 'Role in the team', status: 'Status', started_at: 'Start', completed_at: 'End' } },
       tasks: { title: 'Tasks', fields: {
         title: 'Task', challenge: 'Challenge', status: 'Status', due_date: 'Due date', assigned_to_me: 'Assigned to you', created_by_me: 'Created by you', created_at: 'Created', description: 'Description',
@@ -608,7 +609,7 @@ const en: Messages = {
       title: 'Administration', subtitle: 'What waits for AINDEV and how the platform is doing.',
       byRoles: { student: 'students', company: 'from companies', supervisor: 'supervisors', university: 'from universities' },
       via: { email_domain: 'Institutional e-mail', join_link: 'Sign-up link' },
-      changes: { status: 'Status', kind: 'Type', name: 'Name', title: 'Title', hours: 'Hours', evidence: 'Evidence', vath_entries: 'Hour entries', outcome: 'Outcome', verified_hours: 'Verified hours', note: 'Note', match_score: 'Compatibility', code: 'Code', role: 'Role', member_role: 'Role', verification_status: 'Verification', email: 'E-mail', reason: 'Reason', enabled: 'On', decision: 'Decision', activity_date: 'Date', auto_approve: 'Automatic approval', credential: 'Credential', expires_at: 'Expires', hours_goal: 'Hours goal', is_public: 'Public', open_to_opportunities: 'Visible to companies', interviews_open: 'Gets interview requests', publication_policy: 'Publication permissions', result: 'Result', scanned: 'Checked by the antivirus', skillpass_public: 'Public page', slug: 'Identifier', student_email_domains: 'Institutional e-mails', total_hours: 'Hours', verification_enabled: 'Public verification', version: 'Version', via: 'By', useful: 'It was useful', would_hire: 'Would hire', would_repeat: 'Would do another', quotable: 'May be quoted' },
+      changes: { status: 'Status', kind: 'Type', name: 'Name', title: 'Title', hours: 'Hours', evidence: 'Evidence', vath_entries: 'Hour entries', outcome: 'Outcome', verified_hours: 'Verified hours', note: 'Note', match_score: 'Compatibility', code: 'Code', role: 'Role', member_role: 'Role', verification_status: 'Verification', email: 'E-mail', reason: 'Reason', enabled: 'On', decision: 'Decision', activity_date: 'Date', auto_approve: 'Automatic approval', credential: 'Credential', expires_at: 'Expires', hours_goal: 'Hours goal', is_public: 'Public', open_to_opportunities: 'Visible to companies', interviews_open: 'Gets interview requests', challenge_alerts: 'Gets notices of challenges', publication_policy: 'Publication permissions', result: 'Result', scanned: 'Checked by the antivirus', skillpass_public: 'Public page', slug: 'Identifier', student_email_domains: 'Institutional e-mails', total_hours: 'Hours', verification_enabled: 'Public verification', version: 'Version', via: 'By', useful: 'It was useful', would_hire: 'Would hire', would_repeat: 'Would do another', quotable: 'May be quoted' },
       verifyTitle: 'Verify {name}?', verifyText: 'It will be able to publish challenges and invite its team. A company will also see the students who agreed to appear in Verified talent. Its managers get a notice.',
       rejectTitle: 'Reject {name}?', rejectText: 'It will not be able to publish. Its managers get a notice and you can verify it later.',
       unverify: 'Remove verification', unverifyTitle: 'Remove the verification of {name}?', unverifyText: 'It will stop publishing challenges and seeing talent. Its managers get a notice.',
@@ -819,6 +820,7 @@ const en: Messages = {
     neverPublic: 'Never published: email, hours per activity, supervisor comments, private evidence or drafts.',
     credentialPublic: 'Anyone with the link can check it', credentialHidden: 'It is hidden: nobody can check it', disableVerification: 'Hide', enableVerification: 'Show it again',
     interviewsOpen: 'Get interview requests', interviewsOpenHelp: 'Only from companies AINDEV verified. They get your email only if you accept.',
+    challengeAlerts: 'Tell me about the challenges that suit me', challengeAlertsHelp: 'When a company opens one. By email, once a day at most.',
     verificationNote: 'Whoever has the code or QR of a credential can check it: they see your name, the project, the hours and the competencies.',
     pageIsPrivate: 'Your page is private: only you see it', pageIsPublic: 'Your page is public', qrAlt: 'QR code that opens {url}',
     revokedOn: 'Revoked on {date}', publicEvidence: 'Public evidence', makeEvidencePublicHint: 'You can show on your credential the evidence the company approved: mark it as public under “Progress”, inside the challenge.',
@@ -910,7 +912,7 @@ const en: Messages = {
         intro: 'Turn real projects with companies into verified experience you can prove.',
         steps: [
           { title: 'Create your account', text: 'Sign up as a Student and confirm your e-mail. If your university sent you a sign-up link, use it. With your university e-mail you are linked right away; with another one, your university approves the request.', cta: 'Create account' },
-          { title: 'Complete your profile', text: 'Two steps: about you, and what you know and like. That is how we show you the challenges that match you best first.', cta: 'Edit my profile' },
+          { title: 'Complete your profile', text: 'Two steps: about you, and what you know and like. That is how we show you first the challenges that match you best and let you know when one opens.', cta: 'Edit my profile' },
           { title: 'Apply to a challenge', text: 'In “Explore challenges” you see how well each one matches you and why. Press “Apply to challenge” and say in a few lines what you can bring.', cta: 'Explore challenges' },
           { title: 'Log your progress', text: 'Once you are accepted, open the challenge and press “Log progress”: what you did, how long it took, and a photo, a file or a link that backs it up.', cta: 'My challenges' },
           { title: 'Send it to your supervisor', text: 'Choose “Save and send”, or gather several entries and press “Submit for validation”. Your supervisor confirms the hours and assesses what they saw; we e-mail you when they answer.', cta: 'My challenges' },
@@ -929,7 +931,7 @@ const en: Messages = {
           { title: 'Register your organization', text: 'Create a “Company” account with your work e-mail and the organization’s full website. AINDEV verifies it before you can publish challenges, invite your team or see talent.', cta: 'My organization' },
           { title: 'Invite whoever will supervise', text: 'Once the company is verified, invite from “My organization” whoever will review the work: they sign up with that e-mail and accept the invitation.', cta: 'My organization' },
           { title: 'Create a challenge', text: 'Start from an example and adjust it in three steps: what you need, what you will get, and with which dates and conditions. You can save it as a draft; the form tells you what is missing to publish it.', cta: 'Create challenge' },
-          { title: 'Choose who takes part', text: 'In “Candidates”, every application comes with its match explained. Accept whoever you want, and when the team is ready press “Start the work”.', cta: 'My challenges' },
+          { title: 'Choose who takes part', text: 'When you open applications we tell the students who fit your challenge. In “Candidates”, every application comes with its match explained. Accept whoever you want, and when the team is ready press “Start the work”.', cta: 'My challenges' },
           { title: 'Follow and validate', text: 'Open the challenge to see how everyone is doing. Your supervisor reviews the progress in “Validations” and, at the end, issues each student’s credential. Once everybody has it, press “Finish the challenge” and tell us how it went.', cta: 'Validations' },
           { title: 'Find verified talent', text: 'In “Verified talent” you see students who chose to appear there, with their proven experience, and you can invite them to apply.', cta: 'Verified talent' },
         ],
@@ -987,6 +989,7 @@ const en: Messages = {
     vath: { q: 'What are verified hours (VATH)?', a: 'Hours of work tied to a real activity, with evidence, that the challenge supervisor confirmed one by one. Credentials call them VATH (Verified Applied Talent Hours). They are not academic credits, social service, official internships or government certifications.' },
       verify: { q: 'How do I check a credential or a certificate?', a: 'Enter its code (SKP-… for a credential, CST-… for a certificate) in “Verify”, or scan its QR code. No account needed.', cta: 'Verify' },
       official: { q: 'Is SkillPass an official certification?', a: 'No. SkillPass records experience verified within the platform; it does not replace degrees, academic credits or official certifications.' },
+      newChallenges: { q: 'How do I hear of a new challenge?', a: 'When a company opens one that suits you we let you know here and by email, once a day at most. It suits you if you have at least half of the competencies it asks for and your compatibility is 50 or more, so it helps to keep your profile up to date. You can turn these notices off in My SkillPass → Privacy.', cta: 'Explore challenges' },
       share: { q: 'How do I share my experience?', a: 'In “My SkillPass”, press “Share” on your credential: on WhatsApp, on LinkedIn, with a link or with the Open Badge file. You can also download it as a PDF or publish your page with everything you have proven.', cta: 'My SkillPass' },
       whoSees: { q: 'Who can see my data?', a: 'Your university, if your link is verified, sees your basic profile, your credentials and your hour totals. A company sees your profile when you apply to one of its challenges or, if you turn it on, in Verified talent. Only your team and the people in charge of the challenge see your evidence (and AINDEV, which runs the platform), except what you choose to show on your public SkillPass.', cta: 'My privacy' },
       interviewMe: { q: 'Who can ask me for an interview?', a: 'Only companies AINDEV verified: from a credential you shared, from your profile in Verified talent, or because you already worked with them. You decide whether to accept, and until then they do not see your email. Nobody should charge you for an interview. You can stop getting requests in My SkillPass → Privacy.', cta: 'My privacy' },
@@ -995,6 +998,7 @@ const en: Messages = {
       orgVerification: { q: 'Why does my organization say “Pending verification”?', a: 'AINDEV reviews every company and university before it can publish challenges, invite its team or see student data. Meanwhile you can prepare your challenges as drafts. If you need us to review it, write to us.', cta: 'My organization' },
       mustPay: { q: 'Do I have to pay the student?', a: 'You decide, and you say it before anybody applies: pay, a stipend, support in kind, a prize or no compensation. For fair work, a challenge without compensation cannot go over 60 hours.' },
       result: { q: 'Who owns the result of the challenge?', a: 'You choose it when you create it: who owns the work, whether it is confidential and whether the student can show it. They read it before applying, so nobody is surprised at the end.' },
+      reach: { q: 'How do students hear of my challenge?', a: 'As soon as you open applications we tell the ones who have what you ask for, and the challenge page shows you how many. For their privacy we do not tell you who they are until they apply. You can also share the challenge link on WhatsApp.', cta: 'My challenges' },
       finish: { q: 'What happens when I finish a challenge?', a: 'It stays in your history, nobody can log progress any more and it cannot be reopened. If somebody has no credential yet, we tell you first. When you finish you may answer three questions: AINDEV reads them and, if the result was useful, whoever took part will know. Your sentence is only quoted if you allow it.', cta: 'My challenges' },
       interview: { q: 'How do I interview somebody I saw on SkillPass?', a: 'Open their credential or profile and use “I want to interview…”. Say whether it is a job, an internship or a project. If they accept, each of you gets the other’s email and you agree on a time. Your company has to be verified; if it is not yet, we keep your request and send it as soon as we confirm it.', cta: 'My interviews' },
       publish: { q: 'Why can’t I publish my challenge?', a: 'Your company must be verified and the challenge, complete: what the student will do, industry, location (except remote ones), way of working, at least one competency and one deliverable, supervisor and dates. The form and the challenge page tell you what is missing.', cta: 'Create challenge' },
@@ -1124,6 +1128,23 @@ const en: Messages = {
     uptimeNote: 'Site outages are watched by an outside monitor (Better Stack) every 3 minutes from four regions, which sends an e-mail even when the platform does not answer; a backup check on GitHub Actions also watches the domain’s certificate.',
     dashboardAlert: '{n} open errors ({hits} occurrences in 24 h).', dashboardAlertOne: '1 open error ({hits} occurrences in 24 h).', dashboardLink: 'Review errors',
   },
+  /** A challenge and the students it suits (migration 20261228000001). */
+  match: {
+    /** Why it suits somebody: how much of what it asks for they have. */
+    have: { one: 'You have the competency it asks for.', all: 'You have the {asked} competencies it asks for.', some: 'You have {have} of the {asked} competencies it asks for.' },
+    next: { title: '“{challenge}” suits you', text: 'It is a challenge from {organization}. {have}', action: 'See the challenge' },
+    company: {
+      before: { draft: 'When you publish it we tell the students who fit it.', published: 'When you open them we tell the students who fit your challenge.' },
+      told: { one: 'We told one student who fits this challenge.', other: 'We told {n} students who fit this challenge.' }, applied: { one: 'One has already applied.', other: '{n} have already applied.' },
+      nobody: 'There are no students yet with what you ask for.', nobodyShare: 'There are no students yet with what you ask for. Share the link so that it reaches more people.',
+    },
+    admin: {
+      tab: 'Calls', subtitle: 'How many students we told when each challenge opened, and what came of it.', calls: 'Calls', told: 'Notices to students', applied: 'Applied', accepted: 'Accepted', share: '{n}% of the notices',
+      reached: { one: '{n} notice', other: '{n} notices' }, applications: { one: '{n} application', other: '{n} applications' }, acceptances: { one: '{n} person accepted', other: '{n} people accepted' },
+      nobody: 'No students', asks: 'Look for students with {competencies}.', open: { one: 'No student fits one of the open calls yet.', other: 'No student fits {n} of the open calls yet.' },
+      unavailable: 'This view is not available yet.', empty: 'No call has opened yet', emptyText: 'When a company opens a challenge, you will see here how many students we told and how many applied.',
+    },
+  },
   notifications: {
     title: 'Notifications', markAll: 'Mark all as read', markOne: 'Mark as read', empty: 'You have no notifications', emptyText: 'Here you will see what happens with your challenges and your account.', unread: '{n} unread', allRead: 'You are all caught up.',
     /** What a review ended in, as the end of the sentence `validation_completed`. */
@@ -1146,7 +1167,7 @@ const en: Messages = {
       organization_waiting: '{organization} registered and is waiting for you to verify it.', interview_waiting: '{organization} wants to interview {student}. Verify the company so the request reaches them.',
       interview_requested: '{organization} wants to interview you: {position}.', interview_accepted: '{student} accepted the interview for “{position}”. You can write to them now.',
       interview_declined: '{student} cannot take the interview for “{position}” for now.', interview_withdrawn: '{organization} withdrew its interview request.', interview_hired: '{student} joined {organization} after an interview.',
-      challenge_outcome_received: '{organization} told how “{challenge}” went.',
+      challenge_outcome_received: '{organization} told how “{challenge}” went.', challenge_match: 'There is a challenge that suits you: “{challenge}”, from {organization}.',
       app_error: 'Platform error: {name} in {route}. Review it under Errors.', fallback: 'You have a new update.',
     },
   },
@@ -1269,8 +1290,13 @@ const en: Messages = {
     footer: 'You receive this e-mail because you have a SkillPass account. You can turn e-mail notices off in the Notifications section.',
     footerInvitation: 'You receive this e-mail because someone at {organization} entered your address to invite you. If you did not expect it, you can ignore it.',
     privacy: 'Privacy notice',
+    /** Challenges that suit the person (kind challenge_match), when the message brings nothing else. */
+    match: {
+      subjectMany: 'There are {n} challenges that suit you', introMany: 'These challenges opened and they suit you:', line: '“{challenge}”, from {organization}', open: 'See the challenge', openAll: 'See the challenges',
+      footer: 'We write because your profile has what it asks for, once a day at most.', footerMany: 'We write because your profile has what they ask for, once a day at most.', stop: 'Stop telling me about challenges',
+    },
     settings: {
-      title: 'E-mail notices', text: 'We write to you when there is something for you to do or an answer you are waiting for: applications, validations, credentials and invitations.',
+      title: 'E-mail notices', text: 'We write to you when there is something for you to do or an answer you are waiting for: applications, validations, credentials, invitations and interviews.',
       enabled: 'Receive e-mail notices', language: 'Language of the e-mails', auto: 'The one I signed up in', save: 'Save', saving: 'Saving…', saved: 'Preferences saved.',
     },
   },

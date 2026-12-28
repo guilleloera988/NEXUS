@@ -116,6 +116,16 @@ Reglas de las horas: con evidencia, hasta 16 por día, sin fechas futuras ni dup
 
 **Mi organización** (`/organization`): primero el equipo (invitar, «Cambiar rol», quitar, «Salir del equipo»), después los datos públicos. Sólo un responsable nombra o cambia a otro responsable, y nadie cambia su propio rol.
 
+## Un reto que va contigo
+
+Cuando una empresa abre su convocatoria, SkillPass avisa a los estudiantes que van con ella ([DATABASE](DATABASE.md#skills-match-reglas-sin-ia) dice a quién).
+
+1. **La empresa** lee antes de abrirla que se va a avisar, y al abrirla cuántos avisos salieron, en «Estado del reto». Después, cuántos de ellos se postularon. Si no va con nadie, se lo dice y le propone compartir el enlace.
+2. **El estudiante** recibe «Hay un reto que va contigo» en sus notificaciones y por correo, como máximo uno al día. Abre la página del reto, donde ve su compatibilidad explicada y se postula. Si aún no está en ninguno, su siguiente paso en Inicio nombra el que más le va, con las competencias que ya tiene.
+3. **AINDEV** ve cada convocatoria en `/admin/outcomes?tab=calls`: avisos, postulaciones y aceptados, y qué competencias pide la que no va con nadie.
+
+Se apaga en Mi SkillPass → Privacidad («Avisarme de los retos que van conmigo») o desde el enlace de cada correo.
+
 ## Entrevistas
 
 De ver el trabajo de alguien a hablar con esa persona. El botón **«Quiero entrevistar a María»** está bajo cada credencial vigente (`/verify/[código]`), en su página SkillPass y en su perfil de Talento verificado. Lleva a `/entrevista/[código]`, que dice a cada quien lo que le toca:
@@ -158,7 +168,7 @@ Todo se calcula con registros reales y sólo con estudiantes de vinculación ver
 
 **Resumen**: primero lo que espera a AINDEV (organizaciones por verificar, con cuántos estudiantes quiere entrevistar cada una, incidentes, errores), después las cifras y la bitácora reciente. Verificar, rechazar o quitar la verificación pregunta antes y dice qué pasará.
 
-`/admin/[sección]`: búsqueda, estados, páginas y acciones (cambiar rol, revocar una credencial con motivo, editar competencias, atender incidentes). La bitácora se lee en palabras («Estado: Borrador → Convocatoria abierta»). **Resultados** (`/admin/outcomes`) reúne lo que dicen las empresas al terminar: cuántas respondieron, a cuántas les sirvió, cuántas contratarían y cuántas harían otro reto; cada respuesta como un caso, con «Copiar caso» si la empresa permitió citarla; y las que aún no responden. AINDEV recibe un aviso (también por correo) con cada primera respuesta. Su pestaña **Entrevistas** dice cuántas se pidieron, cuántas se aceptaron y cuántas personas se incorporaron, y quién lo dijo. `/admin/errors` agrupa las fallas, las busca por la «ref» que vio la persona y las marca como resueltas.
+`/admin/[sección]`: búsqueda, estados, páginas y acciones (cambiar rol, revocar una credencial con motivo, editar competencias, atender incidentes). La bitácora se lee en palabras («Estado: Borrador → Convocatoria abierta»). **Resultados** (`/admin/outcomes`) reúne lo que dicen las empresas al terminar: cuántas respondieron, a cuántas les sirvió, cuántas contratarían y cuántas harían otro reto; cada respuesta como un caso, con «Copiar caso» si la empresa permitió citarla; y las que aún no responden. AINDEV recibe un aviso (también por correo) con cada primera respuesta. Su pestaña **Convocatorias** dice a cuántos estudiantes se avisó de cada reto y cuántos se postularon. **Entrevistas** dice cuántas se pidieron, cuántas se aceptaron y cuántas personas se incorporaron, y quién lo dijo. `/admin/errors` agrupa las fallas, las busca por la «ref» que vio la persona y las marca como resueltas.
 
 ## Páginas públicas
 

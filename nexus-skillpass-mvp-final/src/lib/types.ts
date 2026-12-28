@@ -34,6 +34,8 @@ export interface Profile {
   public_show_career: boolean;
   /** Whether verified companies may ask them for an interview. Absent on databases without migration 20261225000004. */
   interviews_open?: boolean;
+  /** Whether they hear of the challenges that suit them. Absent on databases without migration 20261228000001. */
+  challenge_alerts?: boolean;
   is_demo: boolean;
   created_at: string;
 }
@@ -292,6 +294,17 @@ export interface AdminInterviews {
     organization: string; student: string; asked_by: string; created_at: string; sent_at: string | null; decided_at: string | null; result_at: string | null }[];
   /** Requests that wait for AINDEV to verify their company, by organization. */
   waiting_for: Record<string, number>;
+}
+
+/** How many students a call reached when it opened, and how many of them applied (sp_challenge_reach; null for the calls from before). */
+export interface ChallengeReach { told: number; applied: number }
+
+/** The same for every call, for AINDEV (sp_admin_reach). */
+export interface AdminReach {
+  summary: Record<'calls' | 'told' | 'applied' | 'accepted' | 'nobody', number>;
+  items: { id: string; title: string; organization: string; status: ChallengeStatus; matched_at: string; is_demo: boolean; told: number; applied: number; accepted: number;
+    /** What it asks for, when it is open and suits nobody. */
+    asks: { name_es: string; name_en: string }[] | null }[];
 }
 
 export interface Task {

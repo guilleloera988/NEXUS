@@ -7,7 +7,7 @@ type Row = Record<string, unknown>;
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 let db: TestDb;
-const APP_TABLES = 37;
+const APP_TABLES = 38;
 
 const challengeInput = (overrides: Json = {}) => ({
   organization_id: ORGS.nova,
@@ -3108,5 +3108,252 @@ describe('«Quiero entrevistar a …» (December 2026)', () => {
       }
     }
     for (const fn of ['sp_request_interview', 'sp_decide_interview', 'sp_interviews', 'sp_admin_interviews']) await expectError(rpc(db, null, fn, {}), /permission denied/);
+  });
+});
+
+describe('a challenge and the students it suits (December 2026)', () => {
+  const id = (n: number) => `10000000-0000-4000-8000-0000000014${String(n).padStart(2, '0')}`;
+  const BOSS = id(99);
+  const [ANA, BETO, CARO, ELI, FER, GABI, IRIS] = [1, 2, 3, 4, 5, 6, 7].map(id);
+  let org: string;
+  let call: string;
+
+  const signUp = (who: string, name: string, type: string) => db.query('insert into auth.users(id, email, email_confirmed_at, raw_user_meta_data) values ($1, $2, now(), $3::jsonb)',
+    [who, `${name.toLowerCase()}@avisos.test`, JSON.stringify({ full_name: name, account_type: type })]);
+  const student = async (who: string, name: string, skills: number[], input: Json = {}) => {
+    await signUp(who, name, 'student');
+    await rpc(db, who, 'sp_complete_onboarding', { full_name: name, career: 'Ingeniería en Sistemas', interests: ['software'], availability: 'part_time', hours_per_week: 20, skill_ids: skills.map(COMP), ...input });
+  };
+  /** 40 hours in 4 weeks, open to every program: whoever has the hours and the interest starts with 40 points. */
+  const save = async (title: string, asks: number[], input: Json = {}) => (await rpc<Json>(db, BOSS, 'sp_save_challenge', challengeInput({
+    organization_id: org, supervisor_id: BOSS, title, tags: ['software'], target_careers: [], competencies: asks.map((n) => ({ competency_id: COMP(n), required_level: 3 })), ...input }))).id as string;
+  const move = (challenge: string, status: string) => rpc(db, BOSS, 'sp_set_challenge_status', { challenge_id: challenge, status });
+  const open = async (title: string, asks: number[], input: Json = {}) => { const challenge = await save(title, asks, input); await move(challenge, 'recruiting'); return challenge; };
+  const told = async (challenge: string) => (await db.query<Row>(`select p.full_name as name, m.score from public.challenge_matches m join public.profiles p on p.id = m.student_id
+    where m.challenge_id = $1 order by m.score desc, p.id`, [challenge])).rows;
+  const notices = async (who: string) => (await db.query<Row>("select params, link from public.notifications where kind = 'challenge_match' and user_id = $1 order by created_at, id", [who])).rows;
+  const reach = (actor: string | null, challenge: string) => rpc<Json | null>(db, actor, 'sp_challenge_reach', { challenge_id: challenge });
+
+  beforeAll(async () => {
+    await signUp(BOSS, 'Jefa', 'company');
+    org = (await rpc<Json>(db, BOSS, 'sp_complete_onboarding', { full_name: 'Jefa', headline: 'Dirección', organization_name: 'Talleres del Norte', industry: 'manufacturing', location: 'Aguascalientes', website: 'https://talleres.example' })).organization_id;
+    await rpc(db, USERS.admin, 'sp_admin_set_org_status', { organization_id: org, status: 'verified' });
+    await student(ANA, 'Ana', [1, 2, 3, 4]);
+    await student(BETO, 'Beto', [1, 2]);
+    await student(CARO, 'Caro', [1]);
+    await student(ELI, 'Eli', [1, 2, 3, 4], { availability: 'not_available' });
+    await student(FER, 'Fer', [1, 2, 3, 4]);
+    await rpc(db, FER, 'sp_update_privacy', { challenge_alerts: false });
+    await student(GABI, 'Gabi', [1, 2, 3, 4]);
+    await db.query('update public.profiles set onboarding_completed = false where id = $1', [GABI]);
+  });
+
+  it('tells nobody while it is only announced, and whoever it suits the moment its call opens', async () => {
+    call = await save('Tablero de pedidos', [1, 2, 3, 4]);
+    await move(call, 'published');
+    expect(await told(call)).toEqual([]);
+    expect(await reach(BOSS, call)).toBeNull();
+
+    await move(call, 'recruiting');
+    // Half of what it asks for and 50 points. Not Caro (one of four), who is not available, who turned the notices off, an
+    // unfinished profile nor the people of the demo, although Maria has the four.
+    expect(await told(call)).toEqual([{ name: 'Ana', score: 76 }, { name: 'Beto', score: 58 }]);
+    expect(await notices(ANA)).toEqual([{ link: `/challenges/${call}`, params: { challenge: 'Tablero de pedidos', organization: 'Talleres del Norte', weeks: 4, hours: 40, modality: 'hybrid', compensation: 'stipend', asked: 4, have: 4, score: 76 } }]);
+    expect((await notices(BETO))[0].params).toMatchObject({ have: 2, asked: 4, score: 58 });
+    for (const who of [CARO, ELI, FER, GABI]) expect(await notices(who)).toEqual([]);
+    // The same number the page shows them.
+    for (const [who, score] of [[ANA, 76], [BETO, 58], [CARO, 49]] as const) expect((await rpc<Json>(db, who, 'sp_challenge', { id: call })).match.score).toBe(score);
+  });
+
+  it('fifty points are not enough without half of what it asks for', async () => {
+    const wide = await open('Reto con cinco competencias', [1, 2, 3, 5, 6]);
+    // Beto: two of five, 54 points.
+    expect((await rpc<Json>(db, BETO, 'sp_challenge', { id: wide })).match.score).toBe(54);
+    expect((await told(wide)).map((x) => x.name)).toEqual(['Ana']);
+  });
+
+  it('once for each person: opening it again reaches only who came later', async () => {
+    await student(IRIS, 'Iris', [1, 2, 3]);
+    await move(call, 'published');
+    await move(call, 'recruiting');
+    expect((await told(call)).map((x) => x.name)).toEqual(['Ana', 'Iris', 'Beto']);
+    expect((await notices(ANA)).filter((x) => x.link === `/challenges/${call}`)).toHaveLength(1);
+    expect(await notices(IRIS)).toHaveLength(1);
+  });
+
+  it('the company reads how many, never who; and how many of them applied', async () => {
+    expect(await reach(BOSS, call)).toEqual({ told: 3, applied: 0 });
+    const { id: application } = await rpc<Json>(db, ANA, 'sp_apply', { challenge_id: call, motivation: 'He armado tableros en la escuela y quiero uno que se use.' });
+    // Caro applies on her own: she does not count as told.
+    await rpc(db, CARO, 'sp_apply', { challenge_id: call, motivation: 'Quiero aprender lo que me falta con un caso real.' });
+    expect(await reach(BOSS, call)).toEqual({ told: 3, applied: 1 });
+    expect(await reach(USERS.admin, call)).toEqual({ told: 3, applied: 1 });
+    for (const who of [USERS.laura, ANA, USERS.elena]) await expectError(reach(who, call), /forbidden/);
+    await expectError(reach(null, call), /permission denied/);
+    await rpc(db, ANA, 'sp_withdraw_application', { application_id: application });
+    expect(await reach(BOSS, call)).toEqual({ told: 3, applied: 0 });
+    // Who already said something about it is not told again, not even after withdrawing.
+    await db.query('delete from public.challenge_matches where challenge_id = $1', [call]);
+    await move(call, 'published');
+    await move(call, 'recruiting');
+    expect((await told(call)).map((x) => x.name)).toEqual(['Iris', 'Beto']);
+  });
+
+  it('AINDEV sees what came of every call, and what the ones that suit nobody ask for', async () => {
+    const nobody = await open('Soldadura submarina', [11, 13, 14]);
+    const data = await rpc<Json>(db, USERS.admin, 'sp_admin_reach');
+    const mine = (challenge: string) => data.items.find((x: Json) => x.id === challenge);
+    expect(mine(nobody)).toMatchObject({ title: 'Soldadura submarina', organization: 'Talleres del Norte', told: 0, applied: 0, accepted: 0, asks: expect.arrayContaining([{ name_es: expect.any(String), name_en: expect.any(String) }]) });
+    expect(mine(nobody).asks).toHaveLength(3);
+    expect(mine(call)).toMatchObject({ told: 2, applied: 0, asks: null });
+    // The most recent first; the summary adds them all up, the two of the demo included.
+    expect(data.items[0].id).toBe(nobody);
+    expect(data.summary).toMatchObject({ calls: data.items.length, told: data.items.reduce((n: number, x: Json) => n + x.told, 0), nobody: 1 });
+    // The demo's call told five, two of them applied; an earlier test may have deleted one of those accounts.
+    expect(mine(CHALLENGE(4))).toMatchObject({ told: (await told(CHALLENGE(4))).length, applied: 2 });
+    for (const who of [BOSS, ANA, USERS.elena]) await expectError(rpc(db, who, 'sp_admin_reach'), /admin_only/);
+  });
+
+  it('the best first, and not more than the places can take', async () => {
+    await db.query(`insert into auth.users(id, email, raw_user_meta_data) select ('10000000-0000-4000-8000-0000000015' || lpad(g::text, 2, '0'))::uuid, 'grupo' || g || '@avisos.test',
+      jsonb_build_object('full_name', 'Grupo ' || g, 'account_type', 'student') from generate_series(1, 35) g`);
+    await db.query(`update public.profiles set onboarding_completed = true, interests = array['software'], hours_per_week = case when full_name like 'Grupo 1%' then 5 else 20 end where full_name like 'Grupo %'`);
+    await db.query('insert into public.declared_skills(student_id, competency_id) select id, $1 from public.profiles where full_name like $2', [COMP(16), 'Grupo %']);
+    const small = await open('Reto de un lugar', [16], { max_participants: 1 });
+    const people = await told(small);
+    expect(people).toHaveLength(30);
+    // Eleven of them (1 and 10 to 19) have fewer hours than it needs: they come last, and five are left out.
+    expect(people.slice(0, 24).every((x) => x.score === 76)).toBe(true);
+    expect(people.slice(24).map((x) => x.score)).toEqual([69, 69, 69, 69, 69, 69]);
+    expect(await told(await open('Reto de dos lugares', [16], { max_participants: 2 }))).toHaveLength(35);
+  });
+
+  it('a failure on the way never stops the company from opening its call', async () => {
+    await db.exec(`create function public.test_fails() returns trigger language plpgsql as $$ begin raise exception 'sin espacio'; end $$;
+      create trigger test_fails before insert on public.notifications for each row when (new.kind = 'challenge_match') execute function public.test_fails();`);
+    const challenge = await open('Reto que se abre igual', [1, 2]);
+    await db.exec('drop trigger test_fails on public.notifications; drop function public.test_fails();');
+    expect((await db.query<Row>('select status, matched_at from public.challenges where id = $1', [challenge])).rows).toEqual([{ status: 'recruiting', matched_at: null }]);
+    expect(await told(challenge)).toEqual([]);
+    expect(await reach(BOSS, challenge)).toBeNull();
+  });
+
+  it('recommends the best of all the open ones, not the best of any twelve', async () => {
+    await db.query(`insert into public.challenges(organization_id, title, status, created_by, estimated_vath, duration_weeks, published_at)
+      select $1, 'Relleno ' || g, 'recruiting', $2, 40, 4, now() from generate_series(1, 14) g`, [org, BOSS]);
+    await db.query("insert into public.challenge_competencies(challenge_id, competency_id) select id, $1 from public.challenges where title like 'Relleno %'", [COMP(13)]);
+    const best = await open('El que más le va', [1, 2]);
+    const { recommended } = await rpc<Json>(db, BETO, 'sp_student_dashboard');
+    expect(recommended).toHaveLength(12);
+    expect(recommended[0]).toMatchObject({ id: best, match: { score: 76 } });
+    const scores = recommended.map((x: Json) => x.match.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    await db.query("delete from public.challenges where title like 'Relleno %'");
+  });
+
+  it('is the student\'s to turn off, is part of their data and goes with their account', async () => {
+    const before = (await db.query<Row>('select interviews_open, open_to_opportunities from public.profiles where id = $1', [BETO])).rows[0];
+    await rpc(db, BETO, 'sp_update_privacy', { challenge_alerts: false });
+    expect((await db.query<Row>('select challenge_alerts, interviews_open, open_to_opportunities from public.profiles where id = $1', [BETO])).rows[0]).toEqual({ challenge_alerts: false, ...before });
+    const count = (await notices(BETO)).length;
+    await open('Reto mientras no quiere avisos', [1, 2]);
+    expect(await notices(BETO)).toHaveLength(count);
+    await rpc(db, BETO, 'sp_update_privacy', { challenge_alerts: true });
+
+    const data = await rpc<Json>(db, BETO, 'sp_export_my_data');
+    expect(data.challenge_matches).toEqual(expect.arrayContaining([{ challenge: 'Tablero de pedidos', organization: 'Talleres del Norte', match_score: 58, told_at: expect.any(String) }]));
+    expect(data.profile.challenge_alerts).toBe(true);
+
+    await db.exec('begin');
+    // With an application of their own the account stays, without the person.
+    expect((await db.query<{ r: string }>('select public.sp_forget_account($1) as r', [ANA])).rows[0].r).toBe('anonymized');
+    expect((await db.query<Row>('select 1 from public.challenge_matches where student_id = $1', [ANA])).rows).toEqual([]);
+    await db.exec('rollback');
+  });
+
+  describe('by e-mail', () => {
+    const GATE = 'email-gate-for-matches';
+    const claim = (extra: Json = {}) => rpc<Json[]>(db, null, 'sp_email_claim', { gate: GATE, cooldown: 0, ...extra });
+    const send = async (batches: Json[]) => { await rpc(db, null, 'sp_email_done', { gate: GATE, results: batches.map((b) => ({ batch_id: b.batch_id, ok: true })) }); return batches.map((b) => [b.to, b.items.map((i: Json) => i.kind)]); };
+    const room = (n: number) => db.query("insert into public.platform_settings(key, value) values ('challenge_match_emails', to_jsonb($1::int)) on conflict (key) do update set value = excluded.value", [n]);
+    const state = async (who: string) => (await db.query<Row>("select status, error from public.email_outbox where user_id = $1 and kind = 'challenge_match' order by created_at, id", [who])).rows;
+    const MATCH = ['challenge_match'];
+
+    beforeAll(async () => {
+      await db.query('delete from public.email_outbox');
+      await db.query("update public.profiles set challenge_alerts = false where full_name like 'Grupo %'");
+      await db.query("insert into public.platform_settings(key, value) values ('email_gate', to_jsonb(encode(sha256(convert_to($1, 'UTF8')), 'hex')))", [GATE]);
+    });
+    afterAll(async () => { await db.query("delete from public.platform_settings where key in ('email_gate', 'challenge_match_emails')"); await db.query('delete from public.email_outbox'); });
+
+    it('goes after what somebody is waiting for, best match first and only while there is room', async () => {
+      await room(1);
+      await open('Correo 1', [1, 2, 3]);
+      await db.query("insert into public.notifications(user_id, kind, params, link) values ($1, 'challenge_assigned', '{}', '/challenges')", [CARO]);
+      // Ana and Iris have the three; Beto, two. Caro's came later and goes first.
+      expect(await send(await claim({ limit: 1 }))).toEqual([['caro@avisos.test', ['challenge_assigned']]]);
+      expect(await send(await claim())).toEqual([['ana@avisos.test', MATCH]]);
+      expect(await claim()).toEqual([]);
+      expect(await state(IRIS)).toEqual([{ status: 'pending', error: null }]);
+      // Tomorrow, or with a bigger plan, the rest.
+      await room(3);
+      expect(await send(await claim())).toEqual([['iris@avisos.test', MATCH], ['beto@avisos.test', MATCH]]);
+      expect(await claim()).toEqual([]);
+    });
+
+    it('takes 30 a day when nobody has said how many', async () => {
+      await db.query("delete from public.platform_settings where key = 'challenge_match_emails'");
+      await db.query('delete from public.email_outbox');
+      await db.query("update auth.users set email_confirmed_at = now() where email like 'grupo%'");
+      await db.query("update public.profiles set challenge_alerts = true where full_name like 'Grupo %'");
+      await open('Correo para el grupo', [16], { max_participants: 5 });
+      expect(await send(await claim({ limit: 50 }))).toHaveLength(30);
+      expect(await claim({ limit: 50 })).toEqual([]);
+      expect((await db.query<{ n: number }>("select count(*)::int as n from public.email_outbox where status = 'pending'")).rows[0].n).toBe(5);
+      await db.query("update public.email_outbox set sent_at = sent_at - interval '25 hours' where status = 'sent'");
+      expect(await send(await claim({ limit: 50 }))).toHaveLength(5);
+      await db.query("update public.profiles set challenge_alerts = false where full_name like 'Grupo %'");
+      await db.query('delete from public.email_outbox');
+      await room(100);
+    });
+
+    it('one a day for each person; with something else to tell them, it goes along', async () => {
+      await open('Correo 2', [1, 2, 3, 4]);
+      expect((await send(await claim())).map(([to]) => to)).toEqual(['ana@avisos.test', 'iris@avisos.test', 'beto@avisos.test']);
+      await open('Correo 3', [1, 2, 3, 4]);
+      expect(await claim()).toEqual([]);
+      await db.query("insert into public.notifications(user_id, kind, params, link) values ($1, 'challenge_assigned', '{}', '/challenges')", [IRIS]);
+      expect(await send(await claim())).toEqual([['iris@avisos.test', ['challenge_match', 'challenge_assigned']]]);
+      await db.query("update public.email_outbox set sent_at = sent_at - interval '21 hours' where status = 'sent'");
+      expect(await send(await claim())).toEqual([['ana@avisos.test', MATCH], ['beto@avisos.test', MATCH]]);
+    });
+
+    it('is not sent once the call closed, they applied or they turned the notices off', async () => {
+      await db.query('delete from public.email_outbox');
+      const closes = await open('Correo 4', [1, 2, 3, 4]);
+      await move(closes, 'published');
+      const stays = await open('Correo 5', [1, 2, 3, 4]);
+      await rpc(db, ANA, 'sp_apply', { challenge_id: stays, motivation: 'Lo vi en la plataforma antes de que llegara el correo.' });
+      await rpc(db, BETO, 'sp_update_privacy', { challenge_alerts: false });
+      // (The company hears of Ana's application, as always.)
+      const batches = (await claim()).filter((b) => b.to !== 'jefa@avisos.test');
+      expect(batches.map((b) => [b.to, b.items.map((i: Json) => i.params.challenge)])).toEqual([['iris@avisos.test', ['Correo 5']]]);
+      expect(await state(ANA)).toEqual([{ status: 'skipped', error: 'closed' }, { status: 'skipped', error: 'closed' }]);
+      expect(await state(BETO)).toEqual([{ status: 'skipped', error: 'closed' }, { status: 'skipped', error: 'closed' }]);
+      expect(await state(IRIS)).toEqual([{ status: 'skipped', error: 'closed' }, { status: 'pending', error: null }]);
+      await rpc(db, BETO, 'sp_update_privacy', { challenge_alerts: true });
+    });
+  });
+
+  it('nobody reads the table nor the inner functions through the API', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect((await db.query<Row>("select has_table_privilege($1, 'public.challenge_matches', 'select, insert, update, delete') as v", [role])).rows[0].v).toBe(false);
+      for (const fn of ['sp_match(uuid, uuid)', 'sp_on_challenge_open()']) {
+        expect({ role, fn, v: (await db.query<Row>("select has_function_privilege($1, $2, 'execute') as v", [role, `public.${fn}`])).rows[0].v }).toEqual({ role, fn, v: false });
+      }
+    }
+    await expectError(sql(db, BOSS, 'select * from public.challenge_matches'), /permission denied/);
+    await expectError(sql(db, BOSS, 'select public.sp_match($1, $2)', [ANA, call]), /permission denied/);
+    await expectError(rpc(db, null, 'sp_admin_reach', {}), /permission denied/);
   });
 });

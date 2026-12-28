@@ -13,7 +13,7 @@ test.setTimeout(150_000);
 
 const { app = '', supabase = '' } = ACCOUNT_SERVER ?? {};
 const PASSWORD = 'Una-clave-de-prueba-2026';
-const EMAIL = { university: 'vinculacion@primeros-dias.example', company: 'direccion@primeros-dias.example', aindev: 'aindev@primeros-dias.example', supervisor: 'supervisor@primeros-dias.example', student: 'ana@primeros-dias.example', recruiter: 'seleccion@primeros-dias.example' };
+const EMAIL = { university: 'vinculacion@primeros-dias.example', company: 'direccion@primeros-dias.example', aindev: 'aindev@primeros-dias.example', supervisor: 'supervisor@primeros-dias.example', student: 'ana@primeros-dias.example', recruiter: 'seleccion@primeros-dias.example', waiting: 'espera@primeros-dias.example' };
 const NEXT = 'Lo que sigue';
 const errors: string[][] = [];
 let visitors = 0;
@@ -146,6 +146,8 @@ test('AINDEV verifies both, and the company invites its supervisor and publishes
   await company.getByRole('button', { name: 'Guardar cambios' }).click();
   await company.getByRole('button', { name: 'Publicar', exact: true }).click();
   await expect(company.getByText('Convocatoria abierta').first()).toBeVisible();
+  // Nobody has signed up yet: it says so, and what to do about it.
+  await expect(company.getByText('Todavía no hay estudiantes que vayan con lo que pides. Comparte el enlace para que llegue a más.')).toBeVisible();
   await expect(company.getByRole('link', { name: 'Ver cómo se ve' })).toHaveAttribute('href', `${app}/retos/${challenge}`);
 });
 
@@ -339,14 +341,58 @@ test('a company that had never heard of SkillPass opens the credential and ends 
   await expect(aindev.getByText('Empresa que Llega quiere entrevistar a Ana Estudiante')).toBeVisible();
   await expect(aindev.getByText('Lo dijo la empresa')).toBeVisible();
 
-  // With her job, she stops taking requests: the credential stays valid, without the button.
+  // With her job, she stops taking requests and notices: the credential stays valid, without the button.
   await student.goto('/my-skillpass?tab=privacy');
   await student.getByLabel('Recibir solicitudes de entrevista').uncheck();
+  await student.getByLabel('Avisarme de los retos que van conmigo').uncheck();
   await student.getByRole('button', { name: 'Guardar' }).click();
   await expect(student.getByText('Guardado').first()).toBeVisible();
   await recruiter.goto(`/verify/${code}`);
   await expect(recruiter.getByRole('heading', { name: 'Credencial válida' })).toBeVisible();
   await expect(recruiter.getByRole('link', { name: 'Quiero entrevistar a Ana' })).toHaveCount(0);
+});
+
+test('somebody who was waiting for a challenge hears of the one that suits them', async ({ browser }) => {
+  const waiting = await visitor(browser, true);
+  await waiting.goto('/signup');
+  await signUp(waiting, 'Beto Espera', EMAIL.waiting);
+  await waiting.getByLabel('Carrera').fill('Ingeniería Industrial');
+  await waiting.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(waiting.getByText('te avisamos cuando se abre uno', { exact: false })).toBeVisible();
+  for (const skill of ['Mapeo de procesos', 'Comunicación', 'Resolución de problemas']) await waiting.locator('label').filter({ hasText: new RegExp(`^${skill}$`) }).first().click();
+  await waiting.getByRole('button', { name: 'Guardar y continuar' }).click();
+  await waiting.waitForURL(/\/(dashboard|challenges)/);
+  await waiting.goto('/dashboard');
+  await expect(nextStep(waiting, 'Tu siguiente paso')).toContainText('Elige tu primer reto');
+
+  const company = await signIn(browser, EMAIL.company);
+  await company.goto('/challenges/new');
+  await company.getByRole('button', { name: /Mejorar un proceso/ }).click();
+  await company.getByLabel('Nombre del reto').fill('Menos filas en el almacén');
+  for (let i = 0; i < 2; i += 1) await company.getByRole('button', { name: 'Siguiente' }).click();
+  await company.getByLabel('Supervisor del reto').selectOption({ label: 'Carlos Supervisor · Supervisor' });
+  await company.getByRole('button', { name: 'Publicar', exact: true }).click();
+  // Ana has what it asks for too, but she turned the notices off.
+  await expect(company.getByText('Avisamos a un estudiante que va con este reto.')).toBeVisible();
+  await expect(company.locator('main')).not.toContainText('Beto');
+
+  await waiting.goto('/dashboard');
+  await expect(nextStep(waiting, 'Tu siguiente paso')).toContainText('«Menos filas en el almacén» va contigo');
+  await expect(nextStep(waiting, 'Tu siguiente paso')).toContainText('Es un reto de Industria de los Primeros Días. Tienes las 3 competencias que pide.');
+  await waiting.goto('/notifications');
+  await waiting.getByText('Hay un reto que va contigo: «Menos filas en el almacén», de Industria de los Primeros Días.').click();
+  await expect(waiting.getByRole('heading', { level: 1, name: 'Menos filas en el almacén' })).toBeVisible();
+  await waiting.getByLabel('¿Por qué quieres participar?').fill('Trabajé un verano en un almacén y sé dónde se forman las filas.');
+  await waiting.getByRole('button', { name: 'Enviar postulación' }).click();
+  await expect(waiting.getByText('Tu postulación')).toBeVisible();
+  await company.reload();
+  await expect(company.getByText('Avisamos a un estudiante que va con este reto. Ya se postuló uno.')).toBeVisible();
+
+  // AINDEV sees both calls: this one, and the one that opened when there was nobody.
+  const aindev = await signIn(browser, EMAIL.aindev, { factor: true });
+  await aindev.goto('/admin/outcomes?tab=calls');
+  await expect(aindev.getByRole('listitem').filter({ hasText: 'Menos filas en el almacén' })).toContainText('1 aviso · 1 postulación');
+  await expect(aindev.getByRole('listitem').filter({ hasText: 'Mejora de un proceso que se atora' })).toContainText('Sin estudiantes');
 });
 
 test('nobody found an error on the way', () => {

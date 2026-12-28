@@ -88,7 +88,7 @@ export default async function MySkillPassPage({ searchParams }: PageProps<'/my-s
                 </>
               ) : (
                 <ConfirmForm action={updatePrivacy} danger={false} notice={S.published} trigger={<><Globe className="size-4" aria-hidden /> {S.publish}</>} triggerClassName="btn-primary" title={S.publishTitle} text={S.publishText} confirm={S.publish}
-                  values={{ skillpass_public: 'true', open_to_opportunities: String(p.open_to_opportunities), public_show_university: String(p.public_show_university), public_show_career: String(p.public_show_career), interviews_open: String(p.interviews_open ?? true) }} />
+                  values={{ skillpass_public: 'true', open_to_opportunities: String(p.open_to_opportunities), public_show_university: String(p.public_show_university), public_show_career: String(p.public_show_career), interviews_open: String(p.interviews_open ?? true), challenge_alerts: String(p.challenge_alerts ?? true) }} />
               )}
             </div>
           </div>

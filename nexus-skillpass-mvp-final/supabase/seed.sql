@@ -237,7 +237,7 @@ select ('40000000-0000-4000-8000-00000000000' || ch)::uuid, ('30000000-0000-4000
   ('3','01',3),('3','02',3),('3','20',3),('3','07',2),
   ('4','09',3),('4','02',3),('4','15',3),('4','18',3),
   ('5','09',3),('5','21',3),('5','02',3),('5','19',3),
-  ('6','17',3),('6','12',2),('6','18',3),
+  ('6','17',3),('6','12',2),('6','18',3),('6','02',3),
   ('7','08',3),('7','15',3),
   ('8','12',3),('8','17',3),('8','18',3)
 ) as x(ch, c, lvl)
@@ -532,6 +532,8 @@ from public.credentials c where not exists(select 1 from public.validation_decis
 -- Notifications and activity history
 -- ---------------------------------------------------------------------------
 insert into public.notifications (user_id, kind, params, link, read_at, created_at) values
+  ('10000000-0000-4000-8000-000000000001','challenge_match','{"challenge":"Análisis del alta de proveedores","organization":"Bajío Logistics Hub (DEMO)","weeks":6,"hours":48,"modality":"remote","compensation":"stipend","asked":4,"have":3,"score":75}','/challenges/40000000-0000-4000-8000-000000000004', null, now() - interval '6 days'),
+  ('10000000-0000-4000-8000-000000000001','challenge_match','{"challenge":"Prototipo para medir el consumo de energía","organization":"Nova Manufacturing (DEMO)","weeks":8,"hours":64,"modality":"onsite","compensation":"paid","asked":4,"have":3,"score":73}','/challenges/40000000-0000-4000-8000-000000000003', now() - interval '9 days', now() - interval '10 days'),
   ('10000000-0000-4000-8000-000000000005','organization_waiting','{"organization":"Agroindustrias del Centro (DEMO)"}','/dashboard#20000000-0000-4000-8000-000000000006', null, now() - interval '2 days 10 minutes'),
   ('10000000-0000-4000-8000-000000000005','interview_waiting','{"organization":"Agroindustrias del Centro (DEMO)","student":"María Torres"}','/dashboard#20000000-0000-4000-8000-000000000006', null, now() - interval '2 days'),
   ('10000000-0000-4000-8000-000000000001','challenge_assigned','{"challenge":"Automatización del proceso comercial"}','/workspace/40000000-0000-4000-8000-000000000001', now() - interval '47 days', now() - interval '48 days'),
@@ -569,6 +571,14 @@ insert into public.challenge_outcomes (challenge_id, useful, would_hire, would_r
   ('40000000-0000-4000-8000-000000000002','yes','yes','yes','Revisar el inventario de la línea nos tomaba una mañana; ahora lo vemos en el tablero.', true,
    '10000000-0000-4000-8000-000000000003', now() - interval '84 days', now() - interval '84 days')
 on conflict (challenge_id) do nothing;
+
+-- The two calls that are open, and whom each one reached the day it opened.
+update public.challenges set matched_at = published_at where id in ('40000000-0000-4000-8000-000000000003','40000000-0000-4000-8000-000000000004') and matched_at is null;
+insert into public.challenge_matches (challenge_id, student_id, score, told_at)
+select ('40000000-0000-4000-8000-00000000000' || ch)::uuid, ('10000000-0000-4000-8000-0000000000' || st)::uuid, score, now() - make_interval(days => ago) from (values
+  ('3','01',73,10),('3','13',73,10),('4','01',75,6),('4','17',70,6),('4','16',67,6),('4','11',58,6),('4','14',54,6)
+) as x(ch, st, score, ago)
+on conflict do nothing;
 
 -- Interviews: Nova asked for Valeria after that challenge and she joined; a company that AINDEV has not verified yet found María
 -- by her credential, and she hears of it the day it is verified.

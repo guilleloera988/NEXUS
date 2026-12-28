@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
-import { BadgeCheck, ChevronDown, Circle, CircleDot, Send } from 'lucide-react';
+import { BadgeCheck, BellRing, ChevronDown, Circle, CircleDot, Send } from 'lucide-react';
 import { applyToChallenge, decideApplication, endAssignment, setChallengeStatus, withdrawApplication } from '@/actions/challenges';
 import { CHALLENGE_TRANSITIONS } from '@/lib/constants';
 import { DOT, competencyName, formatRelative } from '@/lib/format';
-import { fmt } from '@/lib/i18n';
+import { fmt, plural } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n/client';
 import { opensChallenge, type PublishRequirement } from '@/lib/challenge-readiness';
-import type { CandidateApplication, ChallengeStatus, Match } from '@/lib/types';
+import type { CandidateApplication, ChallengeReach, ChallengeStatus, Match } from '@/lib/types';
 import { ActionForm, Field, SubmitButton } from './ui/form';
 import { Dialog } from './ui/interactive';
 import { Avatar, HexProgress, StatusBadge } from './ui/primitives';
@@ -86,12 +86,26 @@ export function PublishChecklist({ missing, title, id }: { missing: readonly Pub
   );
 }
 
-export function StatusControl({ challengeId, status, missing = [], later, finish }: {
+/** How many students heard of the call the day it opened. Never who: they are nobody's candidates until they apply. */
+export function ReachNote({ reach, shared }: { reach: ChallengeReach; shared: boolean }) {
+  const { t } = useI18n();
+  const R = t.match.company;
+  return (
+    <p className="mt-3 flex items-start gap-2.5 rounded-[4px] bg-gold-50 px-3.5 py-3 text-[15px] leading-snug text-ink-800">
+      <BellRing className="mt-0.5 size-4.5 shrink-0 text-gold-700" aria-hidden />
+      <span>{reach.told === 0 ? (shared ? R.nobodyShare : R.nobody) : <>{plural(R.told, reach.told)}{reach.applied > 0 && <> <strong>{plural(R.applied, reach.applied)}</strong></>}</>}</span>
+    </p>
+  );
+}
+
+export function StatusControl({ challengeId, status, missing = [], later, finish, reach }: {
   challengeId: string; status: ChallengeStatus; missing?: readonly PublishRequirement[];
   /** The dates of a challenge planned for later, already written: nobody can log hours before `from`. */
   later?: { date: string; from: string };
   /** The way to finish it, which asks before: it takes the place of the plain button. */
   finish?: ReactNode;
+  /** What came of telling the students it suits, while the call is open. */
+  reach?: ReactNode;
 }) {
   const { t } = useI18n();
   const checklistId = useId();
@@ -102,7 +116,8 @@ export function StatusControl({ challengeId, status, missing = [], later, finish
   const anyBlocked = options.some(blocked);
   return (
     <div>
-      <p className="text-ink-700">{t.challenges.statusHelp[status]}</p>
+      <p className="text-ink-700">{t.challenges.statusHelp[status]}{(status === 'draft' || status === 'published') && !anyBlocked && ` ${t.match.company.before[status]}`}</p>
+      {reach}
       {later && ['published', 'recruiting', 'active'].includes(status) && (
         <p className="mt-2 text-[15px] text-ink-600">{fmt(t.challenges.startsLater, later)} <Link href={`/challenges/${challengeId}/edit?step=3`} className="link">{t.challenges.changeDates}</Link></p>
       )}

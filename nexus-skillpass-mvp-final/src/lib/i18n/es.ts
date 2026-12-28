@@ -118,7 +118,7 @@ const es = {
         text: 'Haz un proyecto real con una empresa. Ella confirma tus horas y tus habilidades, y tú te quedas con una credencial que cualquiera comprueba con un QR.',
         cta: 'Crear mi cuenta', stepsTitle: 'De tu primer reto a tu credencial',
         steps: [
-          { title: 'Elige un reto', text: 'Empresas verificadas publican problemas reales, con fechas y condiciones claras.' },
+          { title: 'Elige un reto', text: 'Empresas verificadas publican problemas reales, con fechas y condiciones claras. Te avisamos cuando se abre uno que va contigo.' },
           { title: 'Registra tus avances', text: 'Anota tus horas con una foto, un archivo o un enlace que las respalde.' },
           { title: 'La empresa los confirma', text: 'Tu supervisor revisa cada avance y evalúa lo que vio en tu trabajo.' },
           { title: 'Comparte tu SkillPass', text: 'Cada credencial trae su código y su QR. Mándala por WhatsApp, agrégala a LinkedIn o imprímela.' },
@@ -131,7 +131,7 @@ const es = {
         cta: 'Publicar un reto', stepsTitle: 'De un pendiente a un proyecto resuelto',
         steps: [
           { title: 'Publica un reto', text: 'Parte de un ejemplo listo y ajústalo: qué necesitas, para cuándo y quién lo supervisa.' },
-          { title: 'Elige quién participa', text: 'Cada candidato llega con su compatibilidad explicada, punto por punto.' },
+          { title: 'Elige quién participa', text: 'Avisamos a los estudiantes que van con tu reto, y cada candidato llega con su compatibilidad explicada.' },
           { title: 'Revisa en una sola pantalla', text: 'Evidencias, horas y habilidades se aprueban, ajustan o devuelven ahí mismo.' },
           { title: 'Quédate con el resultado', text: 'Recibes los entregables y, si alguien te convence, le pides una entrevista ahí mismo.' },
         ],
@@ -258,7 +258,7 @@ const es = {
     title: 'Completa tu perfil',
     subtitle: 'Solo lo necesario. Puedes cambiarlo cuando quieras.', stepOf: 'Paso {n} de 2', more: 'Agregar más (opcional)',
     student: {
-      steps: [{ title: 'Sobre ti', text: 'Es lo que verá la empresa cuando te postules.' }, { title: 'Lo que sabes y lo que te interesa', text: 'Con esto te mostramos primero los retos más compatibles contigo.' }],
+      steps: [{ title: 'Sobre ti', text: 'Es lo que verá la empresa cuando te postules.' }, { title: 'Lo que sabes y lo que te interesa', text: 'Con esto te mostramos primero los retos más compatibles contigo y te avisamos cuando se abre uno.' }],
       university: 'Universidad', universityHelp: 'Verá tu participación, tus horas y tus competencias verificadas; nunca tus evidencias privadas. Si tu cuenta usa tu correo institucional quedas vinculado al instante; si no, revisará tu solicitud con tu nombre, correo, carrera y semestre.',
       membership: {
         verified_email_domain: 'Vinculación verificada con tu correo institucional.', verified_university: 'Tu universidad confirmó tu vinculación.',
@@ -417,7 +417,7 @@ const es = {
         full_name: 'Nombre', role: 'Tipo de cuenta', headline: 'Titular', location: 'Ciudad', university: 'Universidad', career: 'Carrera', semester: 'Semestre', bio: 'Acerca de ti',
         interests: 'Áreas de interés', availability: 'Disponibilidad', hours_per_week: 'Horas por semana', university_verified_via: 'Quién confirmó tu universidad', university_verified_at: 'Universidad confirmada',
         onboarding_completed: 'Perfil completado', skillpass_public: 'Página SkillPass pública', slug: 'Dirección de tu página', public_show_university: 'Mostrar mi universidad', public_show_career: 'Mostrar mi carrera',
-        open_to_opportunities: 'Aparecer en Talento verificado', interviews_open: 'Recibir solicitudes de entrevista', created_at: 'Creado', updated_at: 'Último cambio',
+        open_to_opportunities: 'Aparecer en Talento verificado', interviews_open: 'Recibir solicitudes de entrevista', challenge_alerts: 'Recibir avisos de retos que van contigo', created_at: 'Creado', updated_at: 'Último cambio',
       } },
       declared_skills: { title: 'Habilidades que declaraste', fields: { competency: 'Habilidad', since: 'Desde' } },
       university_requests: { title: 'Solicitudes a universidades', fields: { university: 'Universidad', status: 'Estado', requested_at: 'Enviada', decided_at: 'Resuelta' } },
@@ -427,6 +427,7 @@ const es = {
         challenge: 'Reto', organization: 'Empresa', status: 'Estado', match_score: 'Compatibilidad (de 100)', motivation: 'Por qué quieres participar', availability_note: 'Nota de disponibilidad',
         decision_note: 'Comentario de la empresa', created_at: 'Enviada', decided_at: 'Resuelta',
       } },
+      challenge_matches: { title: 'Retos de los que te avisamos', fields: { challenge: 'Reto', organization: 'Empresa', match_score: 'Compatibilidad (de 100)', told_at: 'Avisado' } },
       participations: { title: 'Retos en los que participas', fields: { challenge: 'Reto', organization: 'Empresa', team_role: 'Rol en el equipo', status: 'Estado', started_at: 'Inicio', completed_at: 'Término' } },
       tasks: { title: 'Tareas', fields: {
         title: 'Tarea', challenge: 'Reto', status: 'Estado', due_date: 'Fecha límite', assigned_to_me: 'Asignada a ti', created_by_me: 'Creada por ti', created_at: 'Creada', description: 'Descripción',
@@ -608,7 +609,7 @@ const es = {
       title: 'Administración', subtitle: 'Lo que espera a AINDEV y cómo va la plataforma.',
       byRoles: { student: 'estudiantes', company: 'de empresas', supervisor: 'supervisores', university: 'de universidades' },
       via: { email_domain: 'Correo institucional', join_link: 'Enlace de registro' },
-      changes: { status: 'Estado', kind: 'Tipo', name: 'Nombre', title: 'Título', hours: 'Horas', evidence: 'Evidencias', vath_entries: 'Registros de horas', outcome: 'Resultado', verified_hours: 'Horas verificadas', note: 'Nota', match_score: 'Compatibilidad', code: 'Código', role: 'Rol', member_role: 'Rol', verification_status: 'Verificación', email: 'Correo', reason: 'Motivo', enabled: 'Activo', decision: 'Decisión', activity_date: 'Fecha', auto_approve: 'Aprobación automática', credential: 'Credencial', expires_at: 'Vence', hours_goal: 'Meta de horas', is_public: 'Pública', open_to_opportunities: 'Visible para empresas', interviews_open: 'Recibe solicitudes de entrevista', publication_policy: 'Permisos de publicación', result: 'Resultado', scanned: 'Revisado por el antivirus', skillpass_public: 'Página pública', slug: 'Identificador', student_email_domains: 'Correos institucionales', total_hours: 'Horas', verification_enabled: 'Verificación pública', version: 'Versión', via: 'Por', useful: 'Le sirvió', would_hire: 'Contrataría', would_repeat: 'Haría otro reto', quotable: 'Se puede citar' },
+      changes: { status: 'Estado', kind: 'Tipo', name: 'Nombre', title: 'Título', hours: 'Horas', evidence: 'Evidencias', vath_entries: 'Registros de horas', outcome: 'Resultado', verified_hours: 'Horas verificadas', note: 'Nota', match_score: 'Compatibilidad', code: 'Código', role: 'Rol', member_role: 'Rol', verification_status: 'Verificación', email: 'Correo', reason: 'Motivo', enabled: 'Activo', decision: 'Decisión', activity_date: 'Fecha', auto_approve: 'Aprobación automática', credential: 'Credencial', expires_at: 'Vence', hours_goal: 'Meta de horas', is_public: 'Pública', open_to_opportunities: 'Visible para empresas', interviews_open: 'Recibe solicitudes de entrevista', challenge_alerts: 'Recibe avisos de retos', publication_policy: 'Permisos de publicación', result: 'Resultado', scanned: 'Revisado por el antivirus', skillpass_public: 'Página pública', slug: 'Identificador', student_email_domains: 'Correos institucionales', total_hours: 'Horas', verification_enabled: 'Verificación pública', version: 'Versión', via: 'Por', useful: 'Le sirvió', would_hire: 'Contrataría', would_repeat: 'Haría otro reto', quotable: 'Se puede citar' },
       verifyTitle: '¿Verificar a {name}?', verifyText: 'Podrá publicar retos e invitar a su equipo. Si es una empresa, también verá a los estudiantes que aceptaron aparecer en Talento verificado. A sus responsables les llega un aviso.',
       rejectTitle: '¿Rechazar a {name}?', rejectText: 'No podrá publicar. A sus responsables les llega un aviso y puedes verificarla después.',
       unverify: 'Quitar verificación', unverifyTitle: '¿Quitar la verificación a {name}?', unverifyText: 'Dejará de publicar retos y de ver talento. A sus responsables les llega un aviso.',
@@ -819,6 +820,7 @@ const es = {
     neverPublic: 'Nunca se publican: correo, horas por actividad, comentarios de supervisores, evidencias privadas ni borradores.',
     credentialPublic: 'Cualquiera con el enlace puede comprobarla', credentialHidden: 'Está oculta: nadie puede comprobarla', disableVerification: 'Ocultar', enableVerification: 'Volver a mostrarla',
     interviewsOpen: 'Recibir solicitudes de entrevista', interviewsOpenHelp: 'Solo de empresas que AINDEV verificó. Reciben tu correo únicamente si aceptas.',
+    challengeAlerts: 'Avisarme de los retos que van conmigo', challengeAlertsHelp: 'Cuando una empresa abre uno. Por correo, como máximo una vez al día.',
     verificationNote: 'Quien tenga el código o el QR de una credencial puede comprobarla: ve tu nombre, el proyecto, las horas y las competencias.',
     pageIsPrivate: 'Tu página es privada: solo tú la ves', pageIsPublic: 'Tu página es pública', qrAlt: 'Código QR que abre {url}',
     revokedOn: 'Revocada el {date}', publicEvidence: 'Evidencia pública', makeEvidencePublicHint: 'Puedes mostrar en tu credencial las evidencias que la empresa aprobó: márcalas como públicas en «Avances», dentro del reto.',
@@ -910,7 +912,7 @@ const es = {
         intro: 'Convierte proyectos reales con empresas en experiencia verificada que puedes demostrar.',
         steps: [
           { title: 'Crea tu cuenta', text: 'Regístrate como Estudiante y confirma tu correo. Si tu universidad te mandó un enlace de registro, entra por ahí. Con tu correo institucional quedas vinculado al momento; con otro, tu universidad aprueba la solicitud.', cta: 'Crear cuenta' },
-          { title: 'Completa tu perfil', text: 'Son dos pasos: sobre ti, y lo que sabes y te interesa. Con eso te mostramos primero los retos más compatibles contigo.', cta: 'Editar mi perfil' },
+          { title: 'Completa tu perfil', text: 'Son dos pasos: sobre ti, y lo que sabes y te interesa. Con eso te mostramos primero los retos más compatibles contigo y te avisamos cuando se abre uno.', cta: 'Editar mi perfil' },
           { title: 'Postúlate a un reto', text: 'En «Explorar retos» ves qué tan compatible eres con cada uno y por qué. Pulsa «Postularme» y cuenta en pocas líneas qué puedes aportar.', cta: 'Explorar retos' },
           { title: 'Registra tus avances', text: 'Cuando te acepten, abre el reto y pulsa «Registrar avance»: qué hiciste, cuánto tardaste y una foto, un archivo o un enlace que lo respalde.', cta: 'Mis retos' },
           { title: 'Envíalos a tu supervisor', text: 'Elige «Guardar y enviar», o junta varios y pulsa «Enviar a validación». Tu supervisor confirma las horas y evalúa lo que vio; te avisamos por correo cuando responda.', cta: 'Mis retos' },
@@ -929,7 +931,7 @@ const es = {
           { title: 'Registra tu organización', text: 'Crea una cuenta «Empresa» con tu correo de trabajo y el sitio web completo de la organización. AINDEV la verifica antes de que puedas publicar retos, invitar a tu equipo o ver talento.', cta: 'Mi organización' },
           { title: 'Invita a quien supervisará', text: 'Con la empresa verificada, invita desde «Mi organización» a quien revisará el trabajo: se registra con ese correo y acepta la invitación.', cta: 'Mi organización' },
           { title: 'Crea un reto', text: 'Parte de un ejemplo y ajústalo en tres pasos: qué necesitas, qué te van a entregar, y con qué fechas y condiciones. Puedes guardarlo como borrador; el formulario te dice qué falta para publicarlo.', cta: 'Crear reto' },
-          { title: 'Elige quién participa', text: 'En «Candidatos», cada postulación trae su compatibilidad explicada. Acepta a quien quieras, y cuando el equipo esté listo pulsa «Empezar el trabajo».', cta: 'Mis retos' },
+          { title: 'Elige quién participa', text: 'Al abrir la convocatoria avisamos a los estudiantes que van con tu reto. En «Candidatos», cada postulación trae su compatibilidad explicada. Acepta a quien quieras, y cuando el equipo esté listo pulsa «Empezar el trabajo».', cta: 'Mis retos' },
           { title: 'Acompaña y valida', text: 'Abre el reto para ver cómo va cada quien. Tu supervisor revisa los avances en «Validaciones» y, al terminar, emite la credencial de cada estudiante. Cuando todos la tengan, pulsa «Terminar el reto» y cuéntanos cómo te fue.', cta: 'Validaciones' },
           { title: 'Encuentra talento verificado', text: 'En «Talento verificado» ves a estudiantes que aceptaron aparecer ahí, con su experiencia comprobada, y puedes invitarlos a tus retos.', cta: 'Talento verificado' },
         ],
@@ -987,6 +989,7 @@ const es = {
     vath: { q: '¿Qué son las horas verificadas (VATH)?', a: 'Horas de trabajo ligadas a una actividad real, con evidencia, que el supervisor del reto confirmó una por una. En las credenciales aparecen como VATH (Verified Applied Talent Hours). No equivalen a créditos académicos, servicio social, prácticas profesionales oficiales ni certificaciones gubernamentales.' },
       verify: { q: '¿Cómo compruebo una credencial o una constancia?', a: 'Escribe su código (SKP-… para una credencial, CST-… para una constancia) en «Verificar», o escanea su QR. No hace falta una cuenta.', cta: 'Verificar' },
       official: { q: '¿SkillPass es una certificación oficial?', a: 'No. SkillPass registra experiencia verificada dentro de la plataforma; no sustituye títulos, créditos académicos ni certificaciones oficiales.' },
+      newChallenges: { q: '¿Cómo me entero de un reto nuevo?', a: 'Cuando una empresa abre uno que va contigo te avisamos aquí y por correo, como máximo una vez al día. Va contigo si tienes al menos la mitad de las competencias que pide y tu compatibilidad es de 50 o más; por eso conviene tener tu perfil al día. Puedes apagar estos avisos en Mi SkillPass → Privacidad.', cta: 'Explorar retos' },
       share: { q: '¿Cómo comparto mi experiencia?', a: 'En «Mi SkillPass», pulsa «Compartir» en tu credencial: por WhatsApp, en LinkedIn, con un enlace o con el archivo Open Badge. También puedes descargarla en PDF o publicar tu página con todo lo que has comprobado.', cta: 'Mi SkillPass' },
       whoSees: { q: '¿Quién puede ver mis datos?', a: 'Tu universidad, si tu vinculación está verificada, ve tu perfil básico, tus credenciales y tus totales de horas. Una empresa ve tu perfil cuando te postulas a uno de sus retos o, si lo activas, en Talento verificado. Tus evidencias solo las ven tu equipo y los responsables del reto (y AINDEV, que administra la plataforma), salvo las que decidas mostrar en tu SkillPass público.', cta: 'Mi privacidad' },
       interviewMe: { q: '¿Quién puede pedirme una entrevista?', a: 'Solo empresas que AINDEV verificó: desde una credencial que compartiste, desde tu perfil en Talento verificado o porque ya trabajaste con ellas. Tú decides si aceptas, y hasta entonces no ven tu correo. Nadie debe cobrarte por una entrevista. Puedes dejar de recibir solicitudes en Mi SkillPass → Privacidad.', cta: 'Mi privacidad' },
@@ -995,6 +998,7 @@ const es = {
       orgVerification: { q: '¿Por qué mi organización dice «Pendiente de verificación»?', a: 'AINDEV revisa cada empresa y universidad antes de que pueda publicar retos, invitar a su equipo o ver datos de estudiantes. Mientras tanto puedes preparar tus retos como borradores. Si necesitas que la revisemos, escríbenos.', cta: 'Mi organización' },
       mustPay: { q: '¿Tengo que pagarle al estudiante?', a: 'Tú lo decides, y lo dices antes de que alguien se postule: pago, apoyo económico, en especie, un premio o ninguna compensación. Por trabajo justo, un reto sin compensación no puede pasar de 60 horas.' },
       result: { q: '¿De quién es el resultado del reto?', a: 'Lo eliges al crearlo: de quién es el trabajo, si es confidencial y si el estudiante puede mostrarlo. Lo lee antes de postularse, y así nadie se lleva sorpresas al final.' },
+      reach: { q: '¿Cómo se enteran los estudiantes de mi reto?', a: 'En cuanto abres la convocatoria les avisamos a los que van con lo que pides, y en la página del reto ves a cuántos. Por privacidad no te decimos quiénes son hasta que se postulan. También puedes compartir el enlace del reto por WhatsApp.', cta: 'Mis retos' },
       finish: { q: '¿Qué pasa cuando termino un reto?', a: 'Queda en tu historial, ya nadie registra avances y no se puede reabrir. Si alguien aún no tiene su credencial, te lo decimos antes. Al terminar puedes responder tres preguntas: las lee AINDEV y, si el resultado te sirvió, quien participó se entera. Tu frase solo se cita si lo permites.', cta: 'Mis retos' },
       interview: { q: '¿Cómo entrevisto a alguien que vi en SkillPass?', a: 'Abre su credencial o su perfil y usa «Quiero entrevistar a…». Di si es un empleo, unas prácticas o un proyecto. Si acepta, cada quien recibe el correo del otro y ustedes se ponen de acuerdo. Tu empresa tiene que estar verificada; si aún no lo está, guardamos tu solicitud y sale en cuanto la confirmemos.', cta: 'Mis entrevistas' },
       publish: { q: '¿Por qué no puedo publicar mi reto?', a: 'Tu empresa debe estar verificada y el reto, completo: qué va a hacer el estudiante, industria, ubicación (salvo los remotos), forma de trabajo, al menos una competencia y un entregable, supervisor y fechas. El formulario y la página del reto te dicen qué falta.', cta: 'Crear reto' },
@@ -1125,6 +1129,23 @@ const es = {
     uptimeNote: 'Las caídas del sitio las vigila un monitor externo (Better Stack) cada 3 minutos desde cuatro regiones, que avisa por correo aunque la plataforma no responda; una revisión de respaldo en GitHub Actions vigila además el certificado del dominio.',
     dashboardAlert: '{n} errores abiertos ({hits} ocurrencias en 24 h).', dashboardAlertOne: '1 error abierto ({hits} ocurrencias en 24 h).', dashboardLink: 'Revisar errores',
   },
+  /** A challenge and the students it suits (migration 20261228000001). */
+  match: {
+    /** Why it suits somebody: how much of what it asks for they have. */
+    have: { one: 'Tienes la competencia que pide.', all: 'Tienes las {asked} competencias que pide.', some: 'Tienes {have} de las {asked} competencias que pide.' },
+    next: { title: '«{challenge}» va contigo', text: 'Es un reto de {organization}. {have}', action: 'Ver el reto' },
+    company: {
+      before: { draft: 'Al publicarlo avisamos a los estudiantes que van con él.', published: 'Al abrirla avisamos a los estudiantes que van con tu reto.' },
+      told: { one: 'Avisamos a un estudiante que va con este reto.', other: 'Avisamos a {n} estudiantes que van con este reto.' }, applied: { one: 'Ya se postuló uno.', other: 'Ya se postularon {n}.' },
+      nobody: 'Todavía no hay estudiantes que vayan con lo que pides.', nobodyShare: 'Todavía no hay estudiantes que vayan con lo que pides. Comparte el enlace para que llegue a más.',
+    },
+    admin: {
+      tab: 'Convocatorias', subtitle: 'A cuántos estudiantes les avisamos al abrirse cada reto, y qué salió de ahí.', calls: 'Convocatorias', told: 'Avisos a estudiantes', applied: 'Se postularon', accepted: 'Aceptados', share: '{n} % de los avisos',
+      reached: { one: '{n} aviso', other: '{n} avisos' }, applications: { one: '{n} postulación', other: '{n} postulaciones' }, acceptances: { one: '{n} aceptado', other: '{n} aceptados' },
+      nobody: 'Sin estudiantes', asks: 'Busca estudiantes con {competencies}.', open: { one: 'Una convocatoria abierta aún no va con ningún estudiante.', other: '{n} convocatorias abiertas aún no van con ningún estudiante.' },
+      unavailable: 'Esta vista todavía no está disponible.', empty: 'Todavía no se abre ninguna convocatoria', emptyText: 'Cuando una empresa abra un reto, aquí verás a cuántos estudiantes les avisamos y cuántos se postularon.',
+    },
+  },
   notifications: {
     title: 'Notificaciones', markAll: 'Marcar todas como leídas', markOne: 'Marcar como leída', empty: 'No tienes notificaciones', emptyText: 'Aquí verás lo que pasa con tus retos y tu cuenta.', unread: '{n} sin leer', allRead: 'Estás al día.',
     /** What a review ended in, as the end of the sentence `validation_completed`. */
@@ -1147,7 +1168,7 @@ const es = {
       organization_waiting: '{organization} se registró y espera que la verifiques.', interview_waiting: '{organization} quiere entrevistar a {student}. Verifica la empresa para que le llegue.',
       interview_requested: '{organization} quiere entrevistarte: {position}.', interview_accepted: '{student} aceptó la entrevista para «{position}». Ya puedes escribirle.',
       interview_declined: '{student} no puede por ahora con la entrevista para «{position}».', interview_withdrawn: '{organization} retiró su solicitud de entrevista.', interview_hired: '{student} se incorporó a {organization} después de una entrevista.',
-      challenge_outcome_received: '{organization} contó cómo le fue con «{challenge}».',
+      challenge_outcome_received: '{organization} contó cómo le fue con «{challenge}».', challenge_match: 'Hay un reto que va contigo: «{challenge}», de {organization}.',
       app_error: 'Error en la plataforma: {name} en {route}. Revísalo en «Errores».', fallback: 'Tienes una nueva actualización.',
     },
   },
@@ -1270,8 +1291,13 @@ const es = {
     footer: 'Recibes este correo porque tienes una cuenta en SkillPass. Puedes desactivar los avisos por correo en la sección Notificaciones.',
     footerInvitation: 'Recibes este correo porque alguien de {organization} escribió tu dirección para invitarte. Si no lo esperabas, puedes ignorarlo.',
     privacy: 'Aviso de privacidad',
+    /** Challenges that suit the person (kind challenge_match), when the message brings nothing else. */
+    match: {
+      subjectMany: 'Hay {n} retos que van contigo', introMany: 'Se abrieron estos retos y van contigo:', line: '«{challenge}», de {organization}', open: 'Ver el reto', openAll: 'Ver los retos',
+      footer: 'Te escribimos porque tu perfil va con lo que pide, como máximo una vez al día.', footerMany: 'Te escribimos porque tu perfil va con lo que piden, como máximo una vez al día.', stop: 'Ya no quiero avisos de retos',
+    },
     settings: {
-      title: 'Avisos por correo', text: 'Te escribimos cuando hay algo que te toca hacer o una respuesta que esperas: postulaciones, validaciones, credenciales e invitaciones.',
+      title: 'Avisos por correo', text: 'Te escribimos cuando hay algo que te toca hacer o una respuesta que esperas: postulaciones, validaciones, credenciales, invitaciones y entrevistas.',
       enabled: 'Recibir avisos por correo', language: 'Idioma de los correos', auto: 'El de mi registro', save: 'Guardar', saving: 'Guardando…', saved: 'Preferencias guardadas.',
     },
   },

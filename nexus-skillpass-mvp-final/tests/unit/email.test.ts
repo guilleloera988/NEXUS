@@ -3,7 +3,8 @@ import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dictionaries } from '@/lib/i18n';
-import { noticeText, renderEmail, type EmailBatch } from '@/lib/email/render';
+import { matchText, noticeText, renderEmail, type EmailBatch } from '@/lib/email/render';
+import { DOT } from '@/lib/format';
 
 /*
  * E-mail notices (migration 20261114000001): templates, the dispatcher and the preferences. The provider
@@ -116,6 +117,52 @@ describe('templates', () => {
     expect(mail.text).toContain(`See my notifications: ${ORIGIN}/notifications`);
     expect(mail.html.match(/<li /g)).toHaveLength(3);
     expect(mail.html).toContain('<html lang="en">');
+  });
+
+  describe('a challenge that suits them', () => {
+    const match = (over: Record<string, unknown> = {}, link = '/challenges/abc', n = 1) => item('challenge_match', { challenge: 'Tablero de pedidos', organization: 'Talleres del Norte', weeks: 4, hours: 40.5, modality: 'remote', compensation: 'stipend', asked: 4, have: 3, score: 81, ...over }, link, n);
+
+    it('says what it is and why it suits them, opens it, and tells how to stop these notices', () => {
+      const mail = renderEmail(batch({ items: [match()] }), ORIGIN, { privacy: true });
+      expect(mail.subject).toBe('Hay un reto que va contigo: «Tablero de pedidos», de Talleres del Norte');
+      expect(mail.text).toContain(['4 semanas', '40.5 h', 'Remoto', dictionaries.es.enums.compensation.stipend].join(DOT));
+      expect(mail.text).toContain('Tienes 3 de las 4 competencias que pide.');
+      expect(mail.text).toContain(`Ver el reto: ${ORIGIN}/challenges/abc`);
+      expect(mail.text).toContain(`Ya no quiero avisos de retos: ${ORIGIN}/my-skillpass?tab=privacy`);
+      expect(mail.html).toContain(`<a href="${ORIGIN}/my-skillpass?tab=privacy"`);
+      expect(mail.text).toContain('como máximo una vez al día');
+      expect(mail.text).not.toContain(dictionaries.es.email.footer);
+      expect(mail.text.trimEnd().split('\n').pop()).toBe(`Aviso de privacidad: ${ORIGIN}/legal/privacy`);
+    });
+
+    it('several are one message, each with its own link', () => {
+      const mail = renderEmail(batch({ locale: 'en', items: [match(), match({ challenge: 'Stock map', asked: 2, have: 2 }, '/challenges/def', 2)] }), ORIGIN);
+      expect(mail.subject).toBe('There are 2 challenges that suit you');
+      expect(mail.html.match(/<li /g)).toHaveLength(2);
+      for (const link of ['/challenges/abc', '/challenges/def']) { expect(mail.html).toContain(`<a href="${ORIGIN}${link}"`); expect(mail.text).toContain(`  ${ORIGIN}${link}`); }
+      expect(mail.text).toContain(`See the challenges: ${ORIGIN}/challenges\n`);
+    });
+
+    it('next to other notices it is one more line, and they stop where they all do', () => {
+      const mail = renderEmail(batch({ items: [match(), item('challenge_assigned', { challenge: 'Otro' }, '/workspace/x', 2)] }), ORIGIN);
+      expect(mail.subject).toBe('Tienes 2 avisos nuevos en SkillPass');
+      expect(mail.text).toContain('- Hay un reto que va contigo: «Tablero de pedidos», de Talleres del Norte.');
+      expect(mail.text).toContain(dictionaries.es.email.footer);
+      expect(mail.text).not.toContain('Ya no quiero');
+    });
+
+    it('says it well with one competency or all of them, and copes with what is missing or was written by a user', () => {
+      const why = (asked: number, have: number) => matchText('es', { params: { asked, have } }).why;
+      expect([why(1, 1), why(3, 3), why(4, 2), why(0, 0)]).toEqual(['Tienes la competencia que pide.', 'Tienes las 3 competencias que pide.', 'Tienes 2 de las 4 competencias que pide.', '']);
+      expect(matchText('es', { params: { weeks: 1, hours: 'x', modality: '__proto__', compensation: 'constructor' } })).toEqual({ name: '«…», de …', facts: '1 semana', why: '' });
+      const evil = '<img src=x>';
+      for (const items of [[match({ challenge: evil, organization: evil }, '//evil.example')], [match({ challenge: evil }, 'https://evil.example'), match({}, '/challenges/def', 2)]]) {
+        const mail = renderEmail(batch({ items }), ORIGIN);
+        expect(mail.html).not.toContain('<img');
+        expect(mail.html).not.toContain('evil.example');
+        expect(mail.html).toContain(`href="${ORIGIN}/challenges"`);
+      }
+    });
   });
 
   it('invitations explain who invites, to what and how to join', () => {

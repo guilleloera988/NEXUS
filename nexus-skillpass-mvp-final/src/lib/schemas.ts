@@ -63,6 +63,7 @@ export const privacySchema = z.object({
   public_show_university: z.boolean(),
   public_show_career: z.boolean(),
   interviews_open: z.boolean(),
+  challenge_alerts: z.boolean(),
 });
 
 export const staffProfileSchema = z.object({ full_name: text(160, 1), headline: text(160).default(''), bio: text(1200).default('') });

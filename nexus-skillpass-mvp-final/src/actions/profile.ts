@@ -89,6 +89,7 @@ export async function updatePrivacy(_prev: ActionState, fd: FormData): Promise<A
     await write('sp_update_privacy', privacySchema.parse({
       skillpass_public: fdBool(fd, 'skillpass_public'), open_to_opportunities: fdBool(fd, 'open_to_opportunities'),
       public_show_university: fdBool(fd, 'public_show_university'), public_show_career: fdBool(fd, 'public_show_career'), interviews_open: fdBool(fd, 'interviews_open'),
+      challenge_alerts: fdBool(fd, 'challenge_alerts'),
     }));
     return { message: 'saved' };
   });

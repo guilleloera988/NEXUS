@@ -4,6 +4,7 @@ import { CompetencyHive, type HiveCell } from '@/components/competency-hive';
 import { Card, EmptyState, Figures, HexProgress, NextStep, PageHeader, ProgressBar, Route, StatusBadge } from '@/components/ui/primitives';
 import { competencyName, formatDate, formatHours, formatRelative, mexicoToday } from '@/lib/format';
 import { fmt, plural, type Locale, type Messages } from '@/lib/i18n';
+import { suits, whyItSuits } from '@/lib/match';
 import { profileReady, studentRoute, studentStep, type StudentStep } from '@/lib/next-step';
 import { hoursFrom, startsLater, toCorrect, underWay } from '@/lib/progress';
 import type { ApplicationStatus, Match, Me, MyUniversity, ReceivedInterview, SkillPassMe, Workspace } from '@/lib/types';
@@ -52,7 +53,9 @@ export function StudentDashboard({ me, data, skillpass, membership, t, locale, w
     waitingSelection: '/challenges', apply: '/challenges', publish: '/my-skillpass?tab=privacy', share: '/my-skillpass',
   };
   const hours = plural(t.counts.hours, formatHours(locale, step === 'submit' ? data.stats.draft_vath : data.stats.pending_vath));
-  const next = S.next[step];
+  // The first challenge is easier to choose by its name.
+  const best = step === 'apply' ? data.recommended.find((c) => suits(c.match)) : undefined;
+  const next = best ? t.match.next : S.next[step];
   const cells = studentCells(skillpass, locale, 7);
 
   return (
@@ -60,13 +63,13 @@ export function StudentDashboard({ me, data, skillpass, membership, t, locale, w
       <PageHeader title={fmt(t.dashboard.hello, { name: me.profile.full_name.split(' ')[0] })} />
       <UniversityRequestStatus membership={membership} t={t} className="mb-5" />
 
-      <NextStep label={S.next.label} title={fmt(step === 'interview' && interviews.length > 1 ? S.next.interview.many : next.title, { n: interviews.length, organization: interviews[0]?.organization.name ?? '', date: formatDate(locale, startsOn), supervisor: back?.challenge.supervisor?.full_name ?? t.roles.supervisor })}
+      <NextStep label={S.next.label} title={fmt(step === 'interview' && interviews.length > 1 ? S.next.interview.many : next.title, { n: interviews.length, organization: interviews[0]?.organization.name ?? '', date: formatDate(locale, startsOn), supervisor: back?.challenge.supervisor?.full_name ?? t.roles.supervisor, challenge: best?.title ?? '' })}
         text={fmt(step === 'interview' && interviews.length > 1 ? S.next.interview.textMany : step === 'submit' && Number(data.stats.draft_vath) === 0 ? S.next.submit.onlyEvidence : step === 'waitingReview' && Number(data.stats.pending_vath) === 0 ? S.next.waitingReview.onlyEvidence : next.text, {
-          hours, challenge: active[0]?.title ?? '', from: formatDate(locale, hoursFrom(startsOn)), comment: back?.evidence?.review_comment ?? '', evidence: plural(t.counts.evidence, unsentEvidence),
+          hours, organization: best?.organization_name ?? '', have: best ? whyItSuits(t, best.match) : '', challenge: active[0]?.title ?? '', from: formatDate(locale, hoursFrom(startsOn)), comment: back?.evidence?.review_comment ?? '', evidence: plural(t.counts.evidence, unsentEvidence),
           position: interviews[0] ? fmt(t.interview.list.forWhat, { kind: t.interview.kinds[interviews[0].kind], position: interviews[0].position }) : '',
         })}
         action={<>
-          <Link href={hrefs[step]} transitionTypes={['navegar']} className="btn-primary btn-lg">{next.action} <ArrowRight className="size-5" aria-hidden /></Link>
+          <Link href={best ? `/challenges/${best.id}` : hrefs[step]} transitionTypes={['navegar']} className="btn-primary btn-lg">{next.action} <ArrowRight className="size-5" aria-hidden /></Link>
           {step === 'submit' && <Link href={workspace('&new=1')} transitionTypes={['navegar']} className="btn-outline btn-linea btn-lg">{S.next.log.action}</Link>}
         </>}
         aside={<div className="w-full lg:w-80"><Route dark label={S.route.label} steps={S.route.steps.map((label, i) => ({ label, state: states[i] }))} /></div>} />

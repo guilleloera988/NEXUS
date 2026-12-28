@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { MessageSquareQuote } from 'lucide-react';
 import { AdminInterviews } from '@/components/admin-interviews';
+import { AdminReach } from '@/components/admin-reach';
 import { CopyButton } from '@/components/ui/interactive';
 import { Badge, Card, EmptyState, Figures, LinkTabs, PageHeader } from '@/components/ui/primitives';
 import { DOT, formatHours, formatRelative } from '@/lib/format';
@@ -10,7 +11,7 @@ import { fmt, plural } from '@/lib/i18n';
 import { getMessages } from '@/lib/i18n/server';
 import { requireMe } from '@/lib/server/access';
 import { read } from '@/lib/server/backend';
-import type { AdminInterviews as Interviews, AdminOutcomes } from '@/lib/types';
+import type { AdminInterviews as Interviews, AdminOutcomes, AdminReach as Reach } from '@/lib/types';
 
 const PAGE_SIZE = 20;
 const TONES = { yes: 'success', partly: 'gold', maybe: 'gold', no: 'neutral' } as const;
@@ -27,7 +28,11 @@ export default async function AdminOutcomesPage({ searchParams }: PageProps<'/ad
   const { t, locale } = await getMessages();
   const O = t.outcome.admin;
   const { page: raw, tab } = await searchParams;
-  const tabs = <LinkTabs label={O.title} active={tab === 'interviews' ? 'interviews' : 'challenges'} tabs={[{ key: 'challenges', label: t.interview.admin.challengesTab, href: '/admin/outcomes' }, { key: 'interviews', label: t.interview.admin.tab, href: '/admin/outcomes?tab=interviews' }]} />;
+  const tabs = <LinkTabs label={O.title} active={tab === 'interviews' || tab === 'calls' ? tab : 'challenges'} tabs={[{ key: 'challenges', label: t.interview.admin.challengesTab, href: '/admin/outcomes' },
+    { key: 'calls', label: t.match.admin.tab, href: '/admin/outcomes?tab=calls' }, { key: 'interviews', label: t.interview.admin.tab, href: '/admin/outcomes?tab=interviews' }]} />;
+  if (tab === 'calls') {
+    return <><PageHeader title={O.title} subtitle={t.match.admin.subtitle} />{tabs}<AdminReach data={await read<Reach>('sp_admin_reach').catch(() => null)} t={t} locale={locale} /></>;
+  }
   if (tab === 'interviews') {
     return <><PageHeader title={O.title} subtitle={t.interview.admin.subtitle} />{tabs}<AdminInterviews data={await read<Interviews>('sp_admin_interviews').catch(() => null)} t={t} locale={locale} /></>;
   }
